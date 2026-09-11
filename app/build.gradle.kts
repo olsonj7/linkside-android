@@ -22,8 +22,8 @@ android {
         applicationId = "com.linkside.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 7
-        versionName = "0.1.6"
+        versionCode = 8
+        versionName = "0.1.7"
 
         buildConfigField(
             "String",
@@ -69,7 +69,8 @@ android {
                 "\"https://linkside-ios-production.up.railway.app\"",
             )
             signingConfig = signingConfigs.getByName("release")
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
