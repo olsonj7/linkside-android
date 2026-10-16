@@ -1,10 +1,12 @@
 package com.linkside.app.ui.components
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
@@ -20,12 +22,15 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.linkside.app.R
 import com.linkside.app.ui.theme.LinksideColors
 
 @Composable
@@ -70,7 +75,7 @@ fun SectionHeader(
     }
 }
 
-/** In-app wordmark — matches iOS `LinksideWordmark` (flag pennant on the leading "l"). */
+/** Official Linkside wordmark from brand SVG (docs/linkside-wordmark-*.svg). */
 @Composable
 fun LinksideWordmark(
     modifier: Modifier = Modifier,
@@ -78,7 +83,13 @@ fun LinksideWordmark(
     color: Color = LinksideColors.TextPrimary,
     textAlign: TextAlign = TextAlign.Center,
 ) {
-    val flagColor = LinksideColors.Accent
+    val useLightGlyph = color.luminance() > 0.5f
+    val resId = if (useLightGlyph) {
+        R.drawable.linkside_wordmark_light
+    } else {
+        R.drawable.linkside_wordmark_dark
+    }
+    val height = (fontSize * 1.15f).dp
     val alignment = when (textAlign) {
         TextAlign.Start -> Alignment.CenterStart
         TextAlign.End -> Alignment.CenterEnd
@@ -89,34 +100,14 @@ fun LinksideWordmark(
         modifier = modifier,
         contentAlignment = alignment,
     ) {
-        // Size the overlay to the text itself (same as iOS `.overlay(alignment: .topLeading)`).
-        Box {
-            Text(
-                text = "linkside",
-                fontSize = fontSize.sp,
-                // iOS: .system(size:weight:.semibold, design:.rounded)
-                // Android has no SF Rounded; SansSerif + SemiBold is the system stand-in.
-                fontFamily = FontFamily.SansSerif,
-                fontWeight = FontWeight.SemiBold,
-                color = color,
-                letterSpacing = (-0.3).sp,
-            )
-            Canvas(modifier = Modifier.matchParentSize()) {
-                val fs = fontSize.sp.toPx()
-                // Ratios copied from iOS LinksideWordmark
-                val x = fs * 0.16f
-                val y = fs * 0.05f
-                val w = fs * 0.26f
-                val h = fs * 0.18f
-                val path = Path().apply {
-                    moveTo(x, y)
-                    lineTo(x + w, y + h / 2f)
-                    lineTo(x, y + h)
-                    close()
-                }
-                drawPath(path, color = flagColor)
-            }
-        }
+        Image(
+            painter = painterResource(resId),
+            contentDescription = "Linkside",
+            modifier = Modifier
+                .height(height)
+                .aspectRatio(266.04f / 73.67f),
+            contentScale = ContentScale.Fit,
+        )
     }
 }
 

@@ -18,6 +18,10 @@ object GoogleSignInHelper {
      * Explicit "Continue with Google" button flow.
      * Uses [GetSignInWithGoogleOption] (full account picker), not One Tap —
      * One Tap often returns "No credentials available" for first-time sign-in.
+     *
+     * Requires an Android OAuth client in the same Google Cloud project as
+     * [BuildConfig.GOOGLE_WEB_CLIENT_ID], with package `com.linkside.app` and the
+     * Play App Signing SHA-1 (Play Console → Setup → App signing).
      */
     suspend fun signIn(context: Context): Result<String> = withContext(Dispatchers.Main) {
         try {
@@ -38,16 +42,26 @@ object GoogleSignInHelper {
                 Result.failure(ApiException("Unexpected Google credential type"))
             }
         } catch (e: GetCredentialCancellationException) {
-            Result.failure(e)
+            // Play Services also reports OAuth/SHA-1 misconfiguration (e.g. "[16] Account reauth
+            // failed") as a cancellation after an account is picked.
+            val message = e.message.orEmpty()
+            if (message.isBlank() || message.contains("cancelled by the user", ignoreCase = true)) {
+                Result.failure(e)
+            } else {
+                Result.failure(ApiException("Google sign-in failed: $message"))
+            }
         } catch (e: NoCredentialException) {
             Result.failure(
                 ApiException(
-                    "No Google accounts available. Sign into a Google account on this device, " +
-                        "and confirm the Android OAuth client SHA-1 is registered in Google Cloud.",
+                    "Google sign-in isn’t available on this build. In Google Cloud (project for " +
+                        "client ${BuildConfig.GOOGLE_WEB_CLIENT_ID.substringBefore('.')}), add an " +
+                        "Android OAuth client for package com.linkside.app with the Play App " +
+                        "Signing SHA-1 from Play Console → Setup → App signing.",
                 ),
             )
         } catch (e: Exception) {
-            Result.failure(ApiException(e.message ?: "Google sign-in failed"))
+            val detail = e.message?.takeIf { it.isNotBlank() } ?: e.javaClass.simpleName
+            Result.failure(ApiException("Google sign-in failed: $detail"))
         }
     }
 }
