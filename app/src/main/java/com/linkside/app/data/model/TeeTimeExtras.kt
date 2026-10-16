@@ -151,8 +151,6 @@ data class AppNotification(
 
     fun isRoundRecap(): Boolean = type == "round_recap"
 
-    fun isContestWinner(): Boolean = type == "contest_winner"
-
     /** Chat message / poll notifications that should open the relevant chat thread. */
     fun opensChat(): Boolean =
         type == "tee_time_message" ||
@@ -174,6 +172,24 @@ data class MarkNotificationsReadRequest(
 data class DeviceTokenRequest(
     val token: String,
     val platform: String = "android",
+)
+
+/** Push + SMS category opt-outs. Categories: invites, rsvps, messages, reminders. */
+data class NotificationPrefsResponse(
+    val ok: Boolean,
+    val prefs: Map<String, Boolean> = emptyMap(),
+    val error: String? = null,
+)
+
+data class NotificationPrefRequest(
+    val category: String,
+    val enabled: Boolean,
+)
+
+data class AvatarsResponse(
+    val ok: Boolean,
+    val avatars: Map<String, String?> = emptyMap(),
+    val error: String? = null,
 )
 
 data class LinkPhoneRequest(

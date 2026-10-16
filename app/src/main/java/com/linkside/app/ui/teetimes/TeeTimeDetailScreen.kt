@@ -93,6 +93,7 @@ fun TeeTimeDetailScreen(
     myScore: Int?,
     scorecards: List<TeeTimeScorecard> = emptyList(),
     courseWebsiteUrl: String? = null,
+    inviteeAvatars: Map<String, String> = emptyMap(),
     isLoading: Boolean,
     isUploadingPhoto: Boolean,
     isSavingScore: Boolean,
@@ -332,9 +333,11 @@ fun TeeTimeDetailScreen(
             }
 
             items(sortedInvites, key = { it.phone ?: it.userId ?: it.name }) { invite ->
+                val avatarUrl = invite.userId?.let(inviteeAvatars::get)
                 if (canActOnInvites && invite.isHost != true) {
                     HostInviteRow(
                         invite = invite,
+                        avatarUrl = avatarUrl,
                         onBump = { onBumpInvite(invite) },
                         onToggleInviteAccess = { onToggleInviteAccess(invite) },
                         onSendLinksideInvite = { onSendLinksideInvite(invite) },
@@ -345,6 +348,7 @@ fun TeeTimeDetailScreen(
                         name = invite.name,
                         status = invite.inviteStatus,
                         isHost = invite.isHost == true,
+                        avatarUrl = avatarUrl,
                         showStatusPill = !isTripTeeTime,
                     )
                 }
@@ -603,6 +607,7 @@ private fun ManageResponseRow(
 @Composable
 private fun HostInviteRow(
     invite: Invite,
+    avatarUrl: String?,
     onBump: () -> Unit,
     onToggleInviteAccess: () -> Unit,
     onSendLinksideInvite: () -> Unit,
@@ -623,7 +628,7 @@ private fun HostInviteRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ProfileAvatarView(name = invite.name, size = 40.dp)
+        ProfileAvatarView(name = invite.name, remoteUrl = avatarUrl, size = 40.dp)
         Column(modifier = Modifier.weight(1f)) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),

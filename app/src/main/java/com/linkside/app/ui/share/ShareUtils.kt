@@ -15,7 +15,7 @@ import java.io.File
 import java.io.FileOutputStream
 
 object ShareLinks {
-    /** Play Store listing for Android invite / contest shares. */
+    /** Play Store listing for Android invite shares. */
     const val INSTALL_URL = "https://play.google.com/store/apps/details?id=com.linkside.app"
 }
 

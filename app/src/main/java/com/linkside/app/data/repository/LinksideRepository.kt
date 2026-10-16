@@ -5,9 +5,6 @@ import com.linkside.app.data.api.PhoneUtils
 import com.linkside.app.data.api.runApi
 import com.linkside.app.data.model.AddInvitesRequest
 import com.linkside.app.data.model.AddInvitesResponse
-import com.linkside.app.data.model.ContestClaimRequest
-import com.linkside.app.data.model.ContestLeaderboard
-import com.linkside.app.data.model.ContestWin
 import com.linkside.app.data.model.ContactStatus
 import com.linkside.app.data.model.ContactStatusRequest
 import com.linkside.app.data.model.CreateFriendGroupRequest
@@ -27,7 +24,6 @@ import com.linkside.app.data.model.ManualInvite
 import com.linkside.app.data.model.AppNotification
 import com.linkside.app.data.model.OptInMessageRequest
 import com.linkside.app.data.model.Photo
-import com.linkside.app.data.model.ReferralSummary
 import com.linkside.app.data.model.RemoveInviteRequest
 import com.linkside.app.data.model.RoundSummary
 import com.linkside.app.data.model.SaveGolfersRequest
@@ -737,6 +733,33 @@ class LinksideRepository(
         runApi { api.unregisterDeviceToken() }
     }
 
+    suspend fun updateSmsConsent(enabled: Boolean) {
+        val response = runApi { if (enabled) api.grantSmsConsent() else api.revokeSmsConsent() }
+        if (!response.ok) throw ApiException(response.error ?: "Failed to update SMS preference")
+    }
+
+    /** Missing categories default to enabled (opt-out model). */
+    suspend fun fetchNotificationPrefs(): Map<String, Boolean> {
+        val response = runApi { api.fetchNotificationPrefs() }
+        if (!response.ok) throw ApiException(response.error ?: "Failed to load notification preferences")
+        return response.prefs
+    }
+
+    suspend fun updateNotificationPref(category: String, enabled: Boolean) {
+        val response = runApi {
+            api.updateNotificationPref(com.linkside.app.data.model.NotificationPrefRequest(category, enabled))
+        }
+        if (!response.ok) throw ApiException(response.error ?: "Failed to save notification preference")
+    }
+
+    /** userId → avatar URL; users without an avatar are omitted. */
+    suspend fun fetchAvatars(userIds: Collection<String>): Map<String, String> {
+        if (userIds.isEmpty()) return emptyMap()
+        val response = runApi { api.fetchAvatars(userIds.distinct().joinToString(",")) }
+        if (!response.ok) throw ApiException(response.error ?: "Failed to load avatars")
+        return response.avatars.mapNotNull { (id, url) -> url?.takeIf { it.isNotBlank() }?.let { id to it } }.toMap()
+    }
+
     suspend fun fetchTournaments(): List<Tournament> {
         val response = runApi { api.fetchTournaments() }
         if (!response.ok) throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to fetch tournaments")
@@ -791,67 +814,5 @@ class LinksideRepository(
             throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to withdraw")
         }
         return response.participant
-    }
-
-    suspend fun fetchReferralSummary(): ReferralSummary {
-        val response = runApi { api.fetchReferralSummary() }
-        if (!response.ok) {
-            throw ApiException(response.error ?: "Failed to load referral summary")
-        }
-        return ReferralSummary(
-            invitedCount = response.invitedCount,
-            joinedCount = response.joinedCount,
-        )
-    }
-
-    suspend fun fetchContestLeaderboard(month: String? = null): ContestLeaderboard {
-        val response = runApi { api.fetchContestLeaderboard(month) }
-        if (!response.ok || response.month.isNullOrBlank() || response.prize.isNullOrBlank()) {
-            throw ApiException(response.error ?: "Failed to load contest leaderboard")
-        }
-        return ContestLeaderboard(
-            month = response.month,
-            prize = response.prize,
-            daysLeft = response.daysLeft,
-            minJoinsToWin = response.minJoinsToWin,
-            leaderboard = response.leaderboard,
-            myRank = response.myRank,
-            myCount = response.myCount,
-        )
-    }
-
-    suspend fun fetchMyContestClaim(): ContestWin? {
-        val response = runApi { api.fetchMyContestClaim() }
-        if (!response.ok) {
-            throw ApiException(response.error ?: "Failed to load contest claim")
-        }
-        return response.win
-    }
-
-    suspend fun claimContestPrize(
-        month: String,
-        name: String,
-        email: String?,
-        address: String,
-        city: String?,
-        state: String?,
-        zip: String?,
-    ) {
-        val response = runApi {
-            api.claimContestPrize(
-                ContestClaimRequest(
-                    month = month,
-                    name = name,
-                    email = email,
-                    address = address,
-                    city = city,
-                    state = state,
-                    zip = zip,
-                ),
-            )
-        }
-        if (!response.ok) {
-            throw ApiException(response.error ?: "Failed to submit claim")
-        }
     }
 }
