@@ -59,6 +59,7 @@ import com.linkside.app.push.PushNotificationHelper
 import com.linkside.app.push.PushRoute
 import com.linkside.app.push.PushRouter
 import com.linkside.app.push.PushTokenManager
+import com.linkside.app.push.TeeTimeReminders
 import com.linkside.app.ui.auth.LinkEmailScreen
 import com.linkside.app.ui.golfers.ContactPickerSheet
 import com.linkside.app.ui.golfers.EditGroupScreen
@@ -273,6 +274,12 @@ fun MainTabShell(
 
     LaunchedEffect(teeTimeState.teeTimes, user.id) {
         teeTimeViewModel.loadScorecardsForCurrentRounds(user)
+    }
+
+    LaunchedEffect(teeTimeState.teeTimes, teeTimeState.hasLoadedTeeTimes, user.id) {
+        if (teeTimeState.hasLoadedTeeTimes) {
+            TeeTimeReminders.schedule(context, teeTimeState.teeTimes.filterNot { it.isDeclinedBy(user) })
+        }
     }
 
     LaunchedEffect(ideaState.errorMessage, notificationsState.errorMessage, tournamentState.errorMessage) {
@@ -1123,6 +1130,7 @@ fun MainTabShell(
                             scope.launch {
                                 PushTokenManager.unregisterFromServer(app.linksideRepository)
                                 PushTokenManager.clearCache(context)
+                                TeeTimeReminders.cancelAll(context)
                                 golfersViewModel.clearLocalData()
                                 authViewModel.deleteAccount {}
                             }

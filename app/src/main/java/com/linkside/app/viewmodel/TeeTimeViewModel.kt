@@ -23,6 +23,8 @@ import java.time.Instant
 
 data class TeeTimeUiState(
     val teeTimes: List<TeeTime> = emptyList(),
+    /** True once tee times have loaded successfully at least once. */
+    val hasLoadedTeeTimes: Boolean = false,
     val courseSearchResults: List<GolfCourse> = emptyList(),
     val isSearchingCourses: Boolean = false,
     val isLoading: Boolean = false,
@@ -58,7 +60,9 @@ class TeeTimeViewModel(
                 val user = currentUser
                 val filtered = all.filter { !it.isDeclinedBy(user) || it.isActiveDeclined(user) }
                 val scores = repository.fetchRoundScores()
-                _uiState.update { it.copy(teeTimes = filtered, roundScores = scores, isLoading = false) }
+                _uiState.update {
+                    it.copy(teeTimes = filtered, roundScores = scores, isLoading = false, hasLoadedTeeTimes = true)
+                }
             } catch (e: Exception) {
                 _uiState.update { it.copy(isLoading = false, errorMessage = e.message) }
             }

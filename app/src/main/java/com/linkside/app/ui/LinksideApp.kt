@@ -24,6 +24,7 @@ import com.linkside.app.ui.navigation.MainTabShell
 import com.linkside.app.ui.navigation.Routes
 import com.linkside.app.ui.navigation.decodeRoute
 import com.linkside.app.push.PushTokenManager
+import com.linkside.app.push.TeeTimeReminders
 import com.linkside.app.ui.splash.SplashScreen
 import com.linkside.app.viewmodel.AuthViewModel
 import com.linkside.app.viewmodel.GolfersViewModel
@@ -76,6 +77,7 @@ fun LinksideApp(
         scope.launch {
             PushTokenManager.unregisterFromServer(app.linksideRepository)
             PushTokenManager.clearCache(context)
+            TeeTimeReminders.cancelAll(context)
             golfersViewModel.clearLocalData()
             authViewModel.signOut()
         }
