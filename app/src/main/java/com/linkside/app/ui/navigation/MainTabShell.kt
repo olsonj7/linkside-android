@@ -527,6 +527,10 @@ fun MainTabShell(
                             scorecards = teeTimeState.teeTimeScorecards[id].orEmpty(),
                             courseWebsiteUrl = teeTime.courseId?.let { teeTimeState.courseWebsites[it] },
                             inviteeAvatars = rememberAvatars(app.linksideRepository, teeTime.invites.map { it.userId }),
+                            canEditTeamName = teeTime.creatorId == user.id ||
+                                teeTime.myInvite(user) != null ||
+                                tripState.trips.firstOrNull { it.id == teeTime.tripId }?.isHost(user) == true,
+                            onSaveTeamName = { name -> teeTimeViewModel.updateTeamName(id, name) },
                             isLoading = teeTimeState.isLoading,
                             isUploadingPhoto = teeTimeState.isUploadingPhoto,
                             isSavingScore = teeTimeState.isSavingScore,
@@ -1273,6 +1277,10 @@ fun MainTabShell(
                             scorecards = teeTimeState.teeTimeScorecards[id].orEmpty(),
                             courseWebsiteUrl = teeTime.courseId?.let { teeTimeState.courseWebsites[it] },
                             inviteeAvatars = rememberAvatars(app.linksideRepository, teeTime.invites.map { it.userId }),
+                            canEditTeamName = teeTime.creatorId == user.id ||
+                                teeTime.myInvite(user) != null ||
+                                tripState.trips.firstOrNull { it.id == teeTime.tripId }?.isHost(user) == true,
+                            onSaveTeamName = { name -> teeTimeViewModel.updateTeamName(id, name) },
                             isLoading = teeTimeState.isLoading,
                             isUploadingPhoto = teeTimeState.isUploadingPhoto,
                             isSavingScore = teeTimeState.isSavingScore,
@@ -1438,6 +1446,15 @@ fun MainTabShell(
                                 handicapText = handicapText,
                             ) {
                                 profileNav.safePopBack("profile_main")
+                            }
+                        },
+                        onSendPhoneCode = { phone, onResult ->
+                            authViewModel.sendPhoneVerificationCode(phone, onResult)
+                        },
+                        onChangePhone = { phone, code, onSuccess ->
+                            authViewModel.linkPhone(phone, code) {
+                                onSuccess()
+                                Toast.makeText(context, "Phone number updated", Toast.LENGTH_SHORT).show()
                             }
                         },
                     )

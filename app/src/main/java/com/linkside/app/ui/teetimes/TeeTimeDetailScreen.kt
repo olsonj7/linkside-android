@@ -115,6 +115,9 @@ fun TeeTimeDetailScreen(
     onSendLinksideInvite: (Invite) -> Unit = {},
     onRemoveInvite: (Invite) -> Unit = {},
     onManageResponse: (Invite, InviteStatus) -> Unit = { _, _ -> },
+    /** Trip tee times: assigned golfers and the trip host can name their team. */
+    canEditTeamName: Boolean = false,
+    onSaveTeamName: (String?) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -338,6 +341,16 @@ fun TeeTimeDetailScreen(
                         title = "⛳ ${teeTime.courseName}",
                         startMillis = startInstant.toEpochMilli(),
                         location = teeTime.courseName,
+                    )
+                }
+            }
+
+            if (isTripTeeTime) {
+                item {
+                    TeamNameCard(
+                        teamName = teeTime.teamName,
+                        canEdit = canEditTeamName,
+                        onSave = onSaveTeamName,
                     )
                 }
             }

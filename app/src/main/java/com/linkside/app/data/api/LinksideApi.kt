@@ -77,6 +77,7 @@ import com.linkside.app.data.model.TournamentsListResponse
 import com.linkside.app.data.model.TripMessageResponse
 import com.linkside.app.data.model.TripMessagesResponse
 import com.linkside.app.data.model.TripPaymentRequest
+import com.linkside.app.data.model.TeamNameRequest
 import com.linkside.app.data.model.TripRsvpRequest
 import com.linkside.app.data.model.UpdateFriendGroupRequest
 import com.linkside.app.data.model.UpdateInviteStatusRequest
@@ -398,6 +399,13 @@ interface LinksideApi {
         @Path("id") id: String,
         @Body body: SendIdeaMessageRequest,
     ): IdeaMessageResponse
+
+    /** Trip tee times only. Any assigned golfer or the trip host can set (or clear) it. */
+    @PATCH("tee-times/{id}/team-name")
+    suspend fun updateTeeTimeTeamName(
+        @Path("id") id: String,
+        @Body body: TeamNameRequest,
+    ): TeeTimeResponse
 
     @POST("idea-threads/{id}/convert")
     suspend fun convertIdeaThread(

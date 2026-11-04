@@ -226,6 +226,10 @@ data class InvitePayload(
     val name: String,
 )
 
+data class TeamNameRequest(
+    val teamName: String?,
+)
+
 data class UpdateInviteStatusRequest(
     val status: String,
     val phone: String? = null,

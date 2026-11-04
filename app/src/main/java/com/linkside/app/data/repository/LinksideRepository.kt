@@ -45,6 +45,7 @@ import com.linkside.app.data.model.SendTripMessageRequest
 import com.linkside.app.data.model.SendTeeTimeMessageRequest
 import com.linkside.app.data.model.MarkNotificationsReadRequest
 import com.linkside.app.data.model.TripPaymentRequest
+import com.linkside.app.data.model.TeamNameRequest
 import com.linkside.app.data.model.TripRsvpRequest
 import com.linkside.app.data.model.UpdateFriendGroupRequest
 import com.linkside.app.data.model.UpdateInviteStatusRequest
@@ -710,6 +711,14 @@ class LinksideRepository(
             throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to send message")
         }
         return response.message
+    }
+
+    suspend fun updateTeeTimeTeamName(teeTimeId: String, teamName: String?): TeeTime {
+        val response = runApi {
+            api.updateTeeTimeTeamName(teeTimeId, TeamNameRequest(teamName?.trim()?.takeIf { it.isNotEmpty() }))
+        }
+        return response.teeTime
+            ?: throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to update team name")
     }
 
     /** Returns the new tee time ID. */

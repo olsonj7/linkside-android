@@ -324,6 +324,19 @@ class TeeTimeViewModel(
         }
     }
 
+    fun updateTeamName(teeTimeId: String, teamName: String?) {
+        viewModelScope.launch {
+            try {
+                val updated = repository.updateTeeTimeTeamName(teeTimeId, teamName)
+                _uiState.update { state ->
+                    state.copy(teeTimes = state.teeTimes.map { if (it.id == teeTimeId) updated else it })
+                }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(errorMessage = e.message) }
+            }
+        }
+    }
+
     fun refreshTeeTime(id: String, onLoaded: (TeeTime) -> Unit = {}) {
         viewModelScope.launch {
             try {
