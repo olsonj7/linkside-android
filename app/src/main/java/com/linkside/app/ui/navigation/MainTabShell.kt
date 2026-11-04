@@ -73,6 +73,7 @@ import com.linkside.app.ui.notifications.NotificationsScreen
 import com.linkside.app.ui.components.LinksideTopAppBar
 import com.linkside.app.ui.components.MentionCandidate
 import com.linkside.app.ui.components.ProfileAvatarView
+import com.linkside.app.ui.home.GlowGolfScreen
 import com.linkside.app.ui.home.HomeScreen
 import com.linkside.app.ui.profile.EditProfileScreen
 import com.linkside.app.ui.profile.ProfileScreen
@@ -461,6 +462,14 @@ fun MainTabShell(
                         onNotifications = { homeNav.navigate(Routes.Notifications) },
                         golferCount = golfersState.golfers.size,
                         onAddGolfers = { selectedTab = 1 },
+                        onGlowGolf = { homeNav.navigate(Routes.GlowGolf) },
+                    )
+                }
+                composable(Routes.GlowGolf) {
+                    GlowGolfScreen(
+                        repository = app.linksideRepository,
+                        defaultEmail = user.email,
+                        onBack = { homeNav.safePopBack(Routes.HomeMain) },
                     )
                 }
                 composable(Routes.CreateTeeTime) {
@@ -675,6 +684,7 @@ fun MainTabShell(
                         TripDetailScreen(
                             trip = currentTrip,
                             user = user,
+                            inviteeAvatars = rememberAvatars(app.linksideRepository, currentTrip.invites.map { it.userId }),
                             teeTimes = tripState.tripTeeTimes[id].orEmpty(),
                             photos = tripState.tripPhotos[id].orEmpty(),
                             announcements = tripState.tripAnnouncements[id].orEmpty(),
@@ -1201,6 +1211,7 @@ fun MainTabShell(
                         TripDetailScreen(
                             trip = currentTrip,
                             user = user,
+                            inviteeAvatars = rememberAvatars(app.linksideRepository, currentTrip.invites.map { it.userId }),
                             teeTimes = tripState.tripTeeTimes[id].orEmpty(),
                             photos = tripState.tripPhotos[id].orEmpty(),
                             announcements = tripState.tripAnnouncements[id].orEmpty(),

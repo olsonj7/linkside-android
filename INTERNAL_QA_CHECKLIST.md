@@ -68,11 +68,22 @@ Use with Play **Internal testing** or a debug APK on a real device. Mark pass/fa
 
 ---
 
+## Batch 1 — test this next
+- [ ] **Idea thread Book It:** as creator, tap Book It → course/date/time → lands on new tee time; invitees get a push; reopening the thread shows the converted banner + View
+- [ ] **Leave thread:** as a non-creator, Leave → confirm → thread gone from Home
+- [ ] **RSVP notes (tee time):** tap In / Maybe / Out → optional note + “notify when others say yes” → note appears in tee-time chat
+- [ ] **RSVP notes (trip):** same sheet without the notify toggle → note in trip chat
+- [ ] **Add to Calendar / Directions:** upcoming tee time shows both buttons; calendar intent opens; maps opens for the course. Upcoming trips/tournaments show calendar only
+- [ ] **Reminders:** create a tee time ~25 hours out (and one ~70 minutes out); after Home loads, you should get “tomorrow” / “in 1 hour” local notifications. Sign out cancels pending ones
+- [ ] **Change phone:** Profile → Edit Profile → Change → OTP → number updates
+- [ ] **Team name:** open a trip tee time as an assigned golfer or host → set a team name → it persists after leaving the screen
+- [ ] **Trip avatars:** trip golfer rows show profile photos when the user has one
+- [ ] **Glow Golf:** Home card → email + ZIP → “You're on the list”
+
 ## Known gaps (don’t file as new bugs)
-- No “Add to Calendar” on trips
-- Delete account not on Android yet
-- Deep links not wired
-- Round history / golfer avatars incomplete
+- Hole-by-hole entry, AI scan, recap, stats — Batch 2
+- Home action-card tab shell / Outings — Batch 3
+- Simulator rentals, trip hosting, tournament hosting — later batches
 
 ## Newly shipped (re-QA)
 - [ ] Host: Cancel tee time (confirm dialog)

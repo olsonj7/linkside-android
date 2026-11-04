@@ -50,6 +50,7 @@ import com.linkside.app.data.model.TripRsvpRequest
 import com.linkside.app.data.model.UpdateFriendGroupRequest
 import com.linkside.app.data.model.UpdateInviteStatusRequest
 import com.linkside.app.data.model.UpdateTeeTimeRequest
+import com.linkside.app.data.model.WaitlistRequest
 import com.linkside.app.data.model.WeatherFunSummaryRequest
 import com.linkside.app.data.model.toPayload
 import com.linkside.app.data.api.ApiException
@@ -775,6 +776,19 @@ class LinksideRepository(
 
     suspend fun unregisterDeviceToken() {
         runApi { api.unregisterDeviceToken() }
+    }
+
+    suspend fun joinWaitlist(email: String, region: String?) {
+        val response = runApi {
+            api.joinWaitlist(
+                WaitlistRequest(
+                    email = email.trim(),
+                    platform = "glow_golf",
+                    region = region?.trim()?.takeIf { it.isNotEmpty() },
+                ),
+            )
+        }
+        if (!response.ok) throw ApiException(response.error ?: "Couldn't sign you up right now. Please try again.")
     }
 
     suspend fun updateSmsConsent(enabled: Boolean) {

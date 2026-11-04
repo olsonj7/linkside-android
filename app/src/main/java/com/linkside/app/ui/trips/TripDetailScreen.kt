@@ -89,6 +89,7 @@ fun TripDetailScreen(
     onUploadPhoto: (ByteArray, String) -> Unit,
     onPostAnnouncement: (String) -> Unit,
     modifier: Modifier = Modifier,
+    inviteeAvatars: Map<String, String> = emptyMap(),
 ) {
     val context = LocalContext.current
     val myInvite = trip.myInvite(user)
@@ -226,7 +227,11 @@ fun TripDetailScreen(
                                 .background(LinksideColors.Card),
                         ) {
                             attending.forEach { invite ->
-                                GolferRow(invite = invite, isYou = invite.matchesUser(user))
+                                GolferRow(
+                                    invite = invite,
+                                    isYou = invite.matchesUser(user),
+                                    avatarUrl = invite.userId?.let(inviteeAvatars::get),
+                                )
                             }
                         }
                     }
@@ -247,6 +252,7 @@ fun TripDetailScreen(
                             trip.invites.filter { it.isHost != true }.forEach { invite ->
                                 DepositRow(
                                     invite = invite,
+                                    avatarUrl = invite.userId?.let(inviteeAvatars::get),
                                     enabled = !isLoading,
                                     onToggle = { paid -> onToggleDeposit(invite, paid) },
                                 )
@@ -481,7 +487,7 @@ private fun PostAnnouncementDialog(
 }
 
 @Composable
-private fun GolferRow(invite: Invite, isYou: Boolean) {
+private fun GolferRow(invite: Invite, isYou: Boolean, avatarUrl: String?) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -489,7 +495,7 @@ private fun GolferRow(invite: Invite, isYou: Boolean) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ProfileAvatarView(name = invite.name, size = 36.dp)
+        ProfileAvatarView(name = invite.name, size = 36.dp, remoteUrl = avatarUrl)
         Text(
             text = if (isYou) "${invite.name} (You)" else invite.name,
             modifier = Modifier.weight(1f),
@@ -535,6 +541,7 @@ private fun SelfDepositRow(
 @Composable
 private fun DepositRow(
     invite: Invite,
+    avatarUrl: String?,
     enabled: Boolean,
     onToggle: (Boolean) -> Unit,
 ) {
@@ -548,7 +555,7 @@ private fun DepositRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ProfileAvatarView(name = invite.name, size = 36.dp)
+        ProfileAvatarView(name = invite.name, size = 36.dp, remoteUrl = avatarUrl)
         Text(invite.name, modifier = Modifier.weight(1f), color = LinksideColors.TextPrimary)
         StatusPill(
             text = if (paid) "Paid" else "Unpaid",

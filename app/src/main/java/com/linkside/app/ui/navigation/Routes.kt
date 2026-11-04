@@ -25,6 +25,7 @@ object Routes {
     const val Scorecards = "scorecards/{id}"
     const val RoundSummary = "round_summary/{id}"
     const val PlayerOfTheDay = "player_of_the_day/{id}"
+    const val GlowGolf = "glow_golf"
     const val Tournaments = "tournaments"
     const val TournamentDetail = "tournament_detail/{id}"
     const val ForgotPassword = "forgot_password"

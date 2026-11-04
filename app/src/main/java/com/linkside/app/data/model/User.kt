@@ -62,6 +62,12 @@ data class OkResponse(
     val token: String? = null,
 )
 
+data class WaitlistRequest(
+    val email: String,
+    val platform: String,
+    val region: String? = null,
+)
+
 data class AuthResponse(
     val ok: Boolean,
     val token: String? = null,

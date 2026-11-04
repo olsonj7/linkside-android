@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.NightsStay
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -101,6 +102,7 @@ fun HomeScreen(
     onNotifications: () -> Unit,
     golferCount: Int = 0,
     onAddGolfers: () -> Unit = {},
+    onGlowGolf: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var dismissedAddGolfersPrompt by rememberSaveable { mutableStateOf(false) }
@@ -235,6 +237,8 @@ fun HomeScreen(
                         onThreadClick = onIdeaThreadClick,
                     )
                 }
+
+                item { GlowGolfHomeCard(onClick = onGlowGolf) }
 
                 item {
                     golfTripsSection(
@@ -538,6 +542,42 @@ private fun NextUpCard(teeTime: TeeTime, onClick: () -> Unit) {
                 Text(teeTime.formattedDate(), color = LinksideColors.TextSecondary, style = MaterialTheme.typography.bodySmall)
             }
             CoursePhotoThumbnail(url = photoUrl)
+        }
+    }
+}
+
+@Composable
+private fun GlowGolfHomeCard(onClick: () -> Unit) {
+    Card(
+        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .themeCardShape(14.dp),
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = LinksideColors.Card),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(LinksideColors.Gold.copy(alpha = 0.18f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Default.NightsStay, contentDescription = null, tint = LinksideColors.Gold)
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text("Glow Golf", fontWeight = FontWeight.SemiBold, color = LinksideColors.TextPrimary)
+                Text("Golf after dark — get on the list", style = MaterialTheme.typography.bodySmall, color = LinksideColors.TextSecondary)
+            }
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = LinksideColors.TextTertiary)
         }
     }
 }

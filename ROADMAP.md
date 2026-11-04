@@ -9,14 +9,16 @@ Feature-by-feature status lives in [BRONZE_PARITY.md](./BRONZE_PARITY.md). This 
 
 ## Silver & Gold features
 
-The whole iOS app is free, so every Silver and Gold feature is built for everyone. With `FeatureFlags.SUBSCRIPTIONS_ENABLED = false`, `isSilver` / `isGold` are true for all users and the backend `hasTier` check passes, so nothing is locked.
+The whole iOS app is free today, and Android matches that. **Paid gates stay in the code.** Every Silver/Gold feature checks `user.hasTier(...)` and shows `TierUpsellSheet` when it fails. With `FeatureFlags.SUBSCRIPTIONS_ENABLED = false`, those checks pass for everyone.
+
+When we turn paid tiers on later, existing users can be grandfathered (keep their current access) and new users can be charged. Flip the iOS flag, the Android flag, and the backend `SUBSCRIPTIONS_ENABLED` env var together. Play Billing is a separate project at that point.
 
 | Tier feature (iOS tier matrix) | Android |
 |---|---|
 | **Silver:** AI weather summary | ✅ Done |
 | **Silver:** Unlimited friend groups | ✅ Done |
 | **Silver:** AI-written invite texts (tee times and trips) | ✅ Automatic (backend) |
-| **Silver:** Add to Calendar / directions | Batch 1 |
+| **Silver:** Add to Calendar / directions | ✅ Done (gated; unlocked while flag is off) |
 | **Silver:** Hole-by-hole score entry, AI scorecard scan, AI round recap | Batch 2 |
 | **Silver:** Create and manage golf trips | Batch 5 |
 | **Silver:** AI Swing Check | Batch 10 |
@@ -40,15 +42,16 @@ Sizes: S ≈ ½ day · M ≈ 1–2 days · L ≈ 3–5 days. A batch is roughly 
 ### Batch 1 — Quick wins (no new infrastructure)
 | Item | iOS reference | Size |
 |------|---------------|------|
-| Convert idea thread → tee time | `IdeaThreadDetailView`, `POST /idea-threads/{id}/convert` | M |
-| RSVP notes | `RSVPNoteSheet` | S |
-| Add to Calendar + course directions | `AddToCalendarButtons` (Android: `CalendarContract` intent, maps intent) | S |
-| Local 24h / 1h tee-time reminders | `NotificationService` (Android: WorkManager / AlarmManager) | M |
-| Change phone number | `ChangePhoneView` | S |
-| Team name + handicaps on tee times | `PATCH …/team-name`, `GET …/handicaps` | M |
-| Trip invitee avatars | `GolfTripDetailView` (`/users/avatars`) | S |
-| Course photo golf-flag fallback; course search filtering | `HomeView`, recent iOS fixes | S |
-| Glow Golf waitlist | `GlowGolfView`, `POST /waitlist` | S |
+| Convert idea thread → tee time | ✅ |
+| RSVP notes (tee times + trips) | ✅ |
+| Add to Calendar + course directions (Silver-gated) | ✅ |
+| Local 24h / 1h tee-time reminders | ✅ |
+| Change phone number | ✅ |
+| Team name on trip tee times | ✅ |
+| Trip invitee avatars | ✅ |
+| Course photo fallback + search filtering | Already on Android / backend |
+| Glow Golf waitlist | ✅ |
+| Handicaps on tee times (`GET …/handicaps`) | Moved to Batch 2 with scoring |
 
 ### Batch 2 — Scoring & stats
 | Item | iOS reference | Size |

@@ -42,7 +42,7 @@ Do **not** build in-app purchases, upgrade sheets or Manage Subscription until t
 | Delete account | ✅ | ✅ | | |
 | SMS consent synced to server | ✅ | ✅ | | `/me/sms-consent` |
 | Notification category prefs synced to server | ✅ | ✅ | | Profile → "What to notify me about" |
-| Change phone | ✅ | ⚠️ | S | `ChangePhoneView`; Android only has the link-phone gate |
+| Change phone | ✅ | ✅ | S | `ChangePhoneView`; Edit Profile → Change |
 
 ## Tee times
 
@@ -55,15 +55,15 @@ Do **not** build in-app purchases, upgrade sheets or Manage Subscription until t
 | Total score, view scorecards, shared scoreboard | ✅ | ✅ | | View-only scorecards |
 | Round summary / Player of the Day | ✅ | ✅ | | |
 | Course conditions + AI weather summary | ✅ | ✅ | | AI summary unlocked by the flag |
-| RSVP notes | ✅ | ⚠️ | S | `RSVPNoteSheet` — verify Android |
+| RSVP notes | ✅ | ✅ | S | `RsvpNoteSheet` on tee times and trips |
 | Manual hole-by-hole scorecard entry / delete | ✅ | ❌ | L | `HoleByHoleEntryView`, `…/scorecards/manual` |
 | AI scorecard scan | ✅ Silver | ❌ | L | `/scorecard/scan*`, `…/scorecards/scan` |
 | Generate AI round recap | ✅ Silver | ❌ | M | `POST /tee-times/{id}/recap`; Android only views |
-| Add to Calendar / directions | ✅ Silver | ❌ | M | `AddToCalendarButtons` |
+| Add to Calendar / directions | ✅ Silver | ✅ | M | Silver-gated; unlocked while subscriptions flag is off |
 | Invite Autopilot | ✅ Silver | ❌ | L | Create flow + `disable-autopilot`; needs group reorder |
-| Team name / handicaps on tee time | ✅ | ⚠️ | M | `team-name`, `handicaps` APIs |
+| Team name / handicaps on tee time | ✅ | ⚠️ | M | Team name done; handicaps ride with Batch 2 scoring |
 | Course specs review | ✅ | ❌ | M | `CourseSpecsReviewSheet`, `/courses/specs*` |
-| Local 24h / 1h tee-time reminders | ✅ | ❌ | M | iOS `NotificationService` |
+| Local 24h / 1h tee-time reminders | ✅ | ✅ | M | WorkManager; cancelled on sign-out |
 | GolfNow / Find Tee Times | shelved | — | | iOS shows "coming soon" |
 
 ## Golfers & groups
@@ -73,7 +73,7 @@ Do **not** build in-app purchases, upgrade sheets or Manage Subscription until t
 | Saved golfers, manual add, contacts import, status badges, SMS opt-in | ✅ | ✅ | | |
 | Friend groups CRUD | ✅ | ✅ | | 3-group limit lifted by the flag |
 | Reorder groups (Autopilot priority) | ✅ Silver | ❌ | S–M | `PUT /friend-groups/reorder` |
-| Golfer avatars | ✅ | ⚠️ | S | Tee-time invitees done; trip invitees still initials (`/users/avatars`) |
+| Golfer avatars | ✅ | ✅ | S | Tee-time and trip invitees via `/users/avatars` |
 
 ## Idea threads
 
@@ -131,14 +131,14 @@ Do **not** build in-app purchases, upgrade sheets or Manage Subscription until t
 |---------|-----|---------|------|-------|
 | Edit profile, favorites, dark mode, default group size, declined lists, sign out | ✅ | ✅ | | |
 | Invite & Earn (referrals, non-contest) | ✅ | ❌ | M | `ReferralView` |
-| Glow Golf waitlist | ✅ | ❌ | S | `/waitlist` |
+| Glow Golf waitlist | ✅ | ✅ | S | Home card → `POST /waitlist` |
 | Staff admin hub | ✅ admin | ❌ | M | `AdminHomeView` |
 | Crash report upload | ✅ | ❌ | S | `/internal/crash-report` |
 
 ## Skip for now
 
 - **Invite Contest** — removed from Android; contests are run from the admin site.
-- **In-app purchases / upsells / Manage Subscription** — subscriptions flag is off.
+- **In-app purchases / Manage Subscription** — subscriptions flag is off. `TierUpsellSheet` is in place so paid gates can be turned on later without rewriting screens.
 - **GolfNow**, **Leagues**, **Brand Kit export** — shelved or dev-only on iOS.
 
 ## Build order

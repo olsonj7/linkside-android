@@ -84,6 +84,7 @@ import com.linkside.app.data.model.UpdateInviteStatusRequest
 import com.linkside.app.data.model.UpdateProfileRequest
 import com.linkside.app.data.model.UserResponse
 import com.linkside.app.data.model.VerifyCodeRequest
+import com.linkside.app.data.model.WaitlistRequest
 import com.linkside.app.data.model.WeatherFunSummaryRequest
 import com.linkside.app.data.model.WeatherFunSummaryResponse
 import com.squareup.moshi.Moshi
@@ -449,6 +450,9 @@ interface LinksideApi {
 
     @GET("users/avatars")
     suspend fun fetchAvatars(@Query("ids") ids: String): AvatarsResponse
+
+    @POST("waitlist")
+    suspend fun joinWaitlist(@Body body: WaitlistRequest): OkResponse
 
     // Tournaments (Bronze: list, detail, register)
     @GET("tournaments")
