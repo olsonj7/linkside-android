@@ -324,16 +324,29 @@ class LinksideRepository(
         phone: String?,
         status: String,
         userId: String? = null,
+        note: String? = null,
+        notifyOnYes: Boolean? = null,
     ): TeeTime {
         val response = runApi {
-            api.updateInviteStatus(
-                teeTimeId,
-                UpdateInviteStatusRequest(
-                    status = status,
-                    phone = phone?.let(PhoneUtils::normalizePhone),
-                    userId = userId,
-                ),
-            )
+            if (note.isNullOrBlank() && notifyOnYes == null) {
+                api.updateInviteStatus(
+                    teeTimeId,
+                    UpdateInviteStatusRequest(
+                        status = status,
+                        phone = phone?.let(PhoneUtils::normalizePhone),
+                        userId = userId,
+                    ),
+                )
+            } else {
+                val body = buildMap<String, Any> {
+                    put("status", status)
+                    phone?.let(PhoneUtils::normalizePhone)?.takeIf { it.isNotBlank() }?.let { put("phone", it) }
+                    userId?.takeIf { it.isNotBlank() }?.let { put("userId", it) }
+                    note?.trim()?.takeIf { it.isNotEmpty() }?.let { put("note", it) }
+                    notifyOnYes?.let { put("notifyOnYes", it) }
+                }
+                api.updateInviteStatusWithNote(teeTimeId, body)
+            }
         }
         if (!response.ok || response.teeTime == null) {
             throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to update RSVP")
@@ -403,8 +416,8 @@ class LinksideRepository(
         return response.trip
     }
 
-    suspend fun rsvpGolfTrip(tripId: String, status: String): GolfTrip {
-        val response = runApi { api.rsvpGolfTrip(tripId, TripRsvpRequest(status)) }
+    suspend fun rsvpGolfTrip(tripId: String, status: String, note: String? = null): GolfTrip {
+        val response = runApi { api.rsvpGolfTrip(tripId, TripRsvpRequest(status, note?.trim()?.takeIf { it.isNotEmpty() })) }
         if (!response.ok || response.trip == null) {
             throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to update RSVP")
         }

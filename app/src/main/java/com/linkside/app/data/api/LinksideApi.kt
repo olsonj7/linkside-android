@@ -240,6 +240,13 @@ interface LinksideApi {
         @Body body: UpdateInviteStatusRequest,
     ): TeeTimeResponse
 
+    /** Same endpoint, with a body that omits unset keys (the server treats a present `notifyOnYes` as a change). */
+    @POST("tee-times/{id}/update-status")
+    suspend fun updateInviteStatusWithNote(
+        @Path("id") id: String,
+        @Body body: Map<String, @JvmSuppressWildcards Any>,
+    ): TeeTimeResponse
+
     @GET("tee-times/{id}/messages")
     suspend fun fetchTeeTimeMessages(@Path("id") id: String): TeeTimeMessagesResponse
 

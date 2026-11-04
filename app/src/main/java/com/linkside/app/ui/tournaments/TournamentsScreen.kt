@@ -128,6 +128,7 @@ fun TournamentDetailScreen(
     tournament: Tournament,
     participants: List<TournamentParticipant>,
     currentUserId: String,
+    user: com.linkside.app.data.model.User,
     isLoading: Boolean,
     isRegistering: Boolean,
     isWithdrawing: Boolean,
@@ -262,6 +263,19 @@ fun TournamentDetailScreen(
                         onClick = startRegister,
                         enabled = !isLoading && !isRegistering,
                         modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+            val start = tournament.parsedInstant()
+            if (start != null && start.isAfter(java.time.Instant.now())) {
+                item {
+                    com.linkside.app.ui.components.CalendarAndDirectionsButtons(
+                        user = user,
+                        title = "🏆 ${tournament.name}",
+                        startMillis = start.toEpochMilli(),
+                        location = tournament.courseName,
+                        notes = tournament.notes?.takeIf { it.isNotBlank() },
+                        showDirections = false,
                     )
                 }
             }

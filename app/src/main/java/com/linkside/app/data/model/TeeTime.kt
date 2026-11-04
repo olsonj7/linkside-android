@@ -32,6 +32,8 @@ data class Invite(
     @Json(name = "time_windows") val timeWindows: List<String>? = null,
     /** false = saved without inviting; null/true = already notified (or legacy). */
     val notified: Boolean? = null,
+    /** Invitee wants a push when other golfers RSVP yes. Null = default (on). */
+    @Json(name = "notify_on_yes") val notifyOnYes: Boolean? = null,
 ) {
     val inviteStatus: InviteStatus get() = InviteStatus.fromRaw(status)
 

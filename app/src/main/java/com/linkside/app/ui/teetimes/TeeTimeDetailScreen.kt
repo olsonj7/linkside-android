@@ -79,6 +79,8 @@ import com.linkside.app.ui.components.LinkButton
 import com.linkside.app.ui.components.LinksideTopAppBar
 import com.linkside.app.ui.components.ProfileAvatarView
 import com.linkside.app.ui.components.RsvpButtonRow
+import com.linkside.app.ui.components.RsvpNoteSheet
+import com.linkside.app.ui.components.CalendarAndDirectionsButtons
 import com.linkside.app.ui.components.SectionHeader
 import com.linkside.app.ui.components.StatusPill
 import com.linkside.app.ui.components.inviteStatusColors
@@ -98,7 +100,7 @@ fun TeeTimeDetailScreen(
     isUploadingPhoto: Boolean,
     isSavingScore: Boolean,
     onBack: () -> Unit,
-    onRsvp: (InviteStatus) -> Unit,
+    onRsvp: (status: InviteStatus, note: String?, notifyOnYes: Boolean) -> Unit,
     onOpenChat: () -> Unit,
     onUploadPhoto: (ByteArray, String) -> Unit,
     onSaveScore: (Int) -> Unit,
@@ -124,6 +126,7 @@ fun TeeTimeDetailScreen(
     // Host can act on each invitee (bump / delegate / re-invite / remove) on standalone tee times.
     val canActOnInvites = isHost && !isTripTeeTime && !teeTime.isPast()
     var showCancelConfirm by remember { mutableStateOf(false) }
+    var rsvpNoteStatus by remember { mutableStateOf<InviteStatus?>(null) }
     val sortedInvites = teeTime.invites.sortedBy { inviteSortOrder(it.inviteStatus) }
     val photoUrl = CoursePhotoUtils.photoUrl(teeTime.courseId, teeTime.courseName)
     var scoreInput by remember(teeTime.id, myScore) { mutableStateOf(myScore?.toString().orEmpty()) }
@@ -149,6 +152,20 @@ fun TeeTimeDetailScreen(
         context.contentResolver.openInputStream(uri)?.use { stream ->
             onUploadPhoto(stream.readBytes(), context.contentResolver.getType(uri) ?: "image/jpeg")
         }
+    }
+
+    rsvpNoteStatus?.let { status ->
+        RsvpNoteSheet(
+            status = status,
+            eventKind = "tee time",
+            showNotifyToggle = true,
+            initialNotifyOnYes = myInvite?.notifyOnYes ?: true,
+            onDismiss = { rsvpNoteStatus = null },
+            onSend = { note, notifyOnYes ->
+                rsvpNoteStatus = null
+                onRsvp(status, note, notifyOnYes)
+            },
+        )
     }
 
     Scaffold(
@@ -304,8 +321,24 @@ fun TeeTimeDetailScreen(
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text("YOUR RSVP", style = MaterialTheme.typography.labelSmall, color = LinksideColors.TextSecondary)
-                        RsvpButtonRow(selected = myInvite.inviteStatus, enabled = !isLoading, onSelect = onRsvp)
+                        RsvpButtonRow(
+                            selected = myInvite.inviteStatus,
+                            enabled = !isLoading,
+                            onSelect = { rsvpNoteStatus = it },
+                        )
                     }
+                }
+            }
+
+            val startInstant = teeTime.parsedInstant()
+            if (startInstant != null && !teeTime.isPast()) {
+                item {
+                    CalendarAndDirectionsButtons(
+                        user = user,
+                        title = "⛳ ${teeTime.courseName}",
+                        startMillis = startInstant.toEpochMilli(),
+                        location = teeTime.courseName,
+                    )
                 }
             }
 

@@ -103,6 +103,8 @@ data class GolfTripResponse(
 
 data class TripRsvpRequest(
     val status: String,
+    /** Posted to the trip chat ("Steve says maybe. Asking his wife."). */
+    val note: String? = null,
 )
 
 data class TripPaymentRequest(

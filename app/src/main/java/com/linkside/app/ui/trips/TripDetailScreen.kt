@@ -63,6 +63,8 @@ import com.linkside.app.ui.components.LinkButton
 import com.linkside.app.ui.components.LinksideTopAppBar
 import com.linkside.app.ui.components.ProfileAvatarView
 import com.linkside.app.ui.components.RsvpButtonRow
+import com.linkside.app.ui.components.RsvpNoteSheet
+import com.linkside.app.ui.components.CalendarAndDirectionsButtons
 import com.linkside.app.ui.components.SectionHeader
 import com.linkside.app.ui.components.StatusPill
 import com.linkside.app.ui.teetimes.TeeTimeCard
@@ -80,7 +82,7 @@ fun TripDetailScreen(
     isUploadingPhoto: Boolean,
     isPostingAnnouncement: Boolean,
     onBack: () -> Unit,
-    onRsvp: (InviteStatus) -> Unit,
+    onRsvp: (status: InviteStatus, note: String?) -> Unit,
     onToggleDeposit: (invite: Invite, paid: Boolean) -> Unit,
     onOpenChat: () -> Unit,
     onTeeTimeClick: (String) -> Unit,
@@ -92,7 +94,20 @@ fun TripDetailScreen(
     val myInvite = trip.myInvite(user)
     val isHost = trip.isHost(user)
     var showPostAnnouncement by remember { mutableStateOf(false) }
+    var rsvpNoteStatus by remember { mutableStateOf<InviteStatus?>(null) }
     val photoUrl = CoursePhotoUtils.photoUrl(trip.resortPlaceId, trip.location)
+
+    rsvpNoteStatus?.let { status ->
+        RsvpNoteSheet(
+            status = status,
+            eventKind = "trip",
+            onDismiss = { rsvpNoteStatus = null },
+            onSend = { note, _ ->
+                rsvpNoteStatus = null
+                onRsvp(status, note)
+            },
+        )
+    }
     val progress = if (trip.golfersNeeded > 0) trip.yesCount.toFloat() / trip.golfersNeeded else 0f
 
     val photoPicker = rememberLauncherForActivityResult(
@@ -257,7 +272,7 @@ fun TripDetailScreen(
                         RsvpButtonRow(
                             selected = myInvite.inviteStatus,
                             enabled = !isLoading,
-                            onSelect = onRsvp,
+                            onSelect = { rsvpNoteStatus = it },
                         )
                     }
                 }
@@ -346,6 +361,20 @@ fun TripDetailScreen(
                 }
                 items(teeTimes, key = { it.id }) { teeTime ->
                     TeeTimeCard(teeTime = teeTime, onClick = { onTeeTimeClick(teeTime.id) })
+                }
+            }
+
+            val start = trip.parsedStart()
+            if (start != null && start.isAfter(java.time.Instant.now())) {
+                item {
+                    CalendarAndDirectionsButtons(
+                        user = user,
+                        title = "✈️ ${trip.name}",
+                        startMillis = start.toEpochMilli(),
+                        endMillis = trip.parsedEnd()?.toEpochMilli(),
+                        location = trip.location,
+                        showDirections = false,
+                    )
                 }
             }
 

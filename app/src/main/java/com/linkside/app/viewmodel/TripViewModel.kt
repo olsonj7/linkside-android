@@ -115,7 +115,7 @@ class TripViewModel(
         }
     }
 
-    fun rsvpTrip(tripId: String, status: InviteStatus) {
+    fun rsvpTrip(tripId: String, status: InviteStatus, note: String? = null) {
         val user = currentUser
         // Optimistic update so Home hides and Profile declined list updates immediately.
         _uiState.update { state ->
@@ -128,7 +128,7 @@ class TripViewModel(
         }
         viewModelScope.launch {
             try {
-                val updated = repository.rsvpGolfTrip(tripId, status.raw)
+                val updated = repository.rsvpGolfTrip(tripId, status.raw, note)
                 upsertTrip(updated)
             } catch (e: Exception) {
                 _uiState.update { it.copy(errorMessage = e.message) }

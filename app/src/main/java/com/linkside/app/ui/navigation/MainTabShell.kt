@@ -524,12 +524,14 @@ fun MainTabShell(
                             isUploadingPhoto = teeTimeState.isUploadingPhoto,
                             isSavingScore = teeTimeState.isSavingScore,
                             onBack = { homeNav.safePopBack(Routes.HomeMain) },
-                            onRsvp = { status ->
+                            onRsvp = { status, note, notifyOnYes ->
                                 teeTimeViewModel.updateRsvp(
                                     teeTimeId = id,
                                     phone = user.phone,
                                     status = status,
                                     userId = user.id,
+                                    note = note,
+                                    notifyOnYes = notifyOnYes,
                                 )
                             },
                             onOpenChat = { homeNav.navigate(Routes.teeTimeChat(id)) },
@@ -669,7 +671,7 @@ fun MainTabShell(
                             isUploadingPhoto = tripState.isUploadingPhoto,
                             isPostingAnnouncement = tripState.isPostingAnnouncement,
                             onBack = { homeNav.safePopBack(Routes.HomeMain) },
-                            onRsvp = { status -> tripViewModel.rsvpTrip(id, status) },
+                            onRsvp = { status, note -> tripViewModel.rsvpTrip(id, status, note) },
                             onToggleDeposit = { invite, paid ->
                                 tripViewModel.setDepositPaid(id, invite.phone, invite.userId, paid)
                             },
@@ -972,6 +974,7 @@ fun MainTabShell(
                             tournament = tournament,
                             participants = tournamentState.participants,
                             currentUserId = user.id,
+                            user = user,
                             isLoading = tournamentState.isLoading,
                             isRegistering = tournamentState.isRegistering,
                             isWithdrawing = tournamentState.isWithdrawing,
@@ -1151,6 +1154,7 @@ fun MainTabShell(
                             tournament = tournament,
                             participants = tournamentState.participants,
                             currentUserId = user.id,
+                            user = user,
                             isLoading = tournamentState.isLoading,
                             isRegistering = tournamentState.isRegistering,
                             isWithdrawing = tournamentState.isWithdrawing,
@@ -1192,7 +1196,7 @@ fun MainTabShell(
                             isUploadingPhoto = tripState.isUploadingPhoto,
                             isPostingAnnouncement = tripState.isPostingAnnouncement,
                             onBack = { profileNav.safePopBack("profile_main") },
-                            onRsvp = { status -> tripViewModel.rsvpTrip(id, status) },
+                            onRsvp = { status, note -> tripViewModel.rsvpTrip(id, status, note) },
                             onToggleDeposit = { invite, paid ->
                                 tripViewModel.setDepositPaid(id, invite.phone, invite.userId, paid)
                             },
@@ -1265,12 +1269,14 @@ fun MainTabShell(
                             isUploadingPhoto = teeTimeState.isUploadingPhoto,
                             isSavingScore = teeTimeState.isSavingScore,
                             onBack = { profileNav.safePopBack("profile_main") },
-                            onRsvp = { status ->
+                            onRsvp = { status, note, notifyOnYes ->
                                 teeTimeViewModel.updateRsvp(
                                     teeTimeId = id,
                                     phone = user.phone,
                                     status = status,
                                     userId = user.id,
+                                    note = note,
+                                    notifyOnYes = notifyOnYes,
                                 )
                             },
                             onOpenChat = { profileNav.navigate(Routes.teeTimeChat(id)) },

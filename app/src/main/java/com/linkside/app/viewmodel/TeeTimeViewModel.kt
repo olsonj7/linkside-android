@@ -150,6 +150,8 @@ class TeeTimeViewModel(
         phone: String?,
         status: InviteStatus,
         userId: String? = currentUser?.id,
+        note: String? = null,
+        notifyOnYes: Boolean? = null,
     ) {
         // Optimistic update so Home/Profile react immediately (declined list, hide from upcoming).
         val user = currentUser
@@ -168,6 +170,8 @@ class TeeTimeViewModel(
                     phone = phone,
                     status = status.raw,
                     userId = userId,
+                    note = note,
+                    notifyOnYes = notifyOnYes,
                 )
                 _uiState.update { state ->
                     state.copy(teeTimes = state.teeTimes.map { if (it.id == teeTimeId) updated else it })
