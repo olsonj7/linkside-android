@@ -7,6 +7,22 @@ Feature-by-feature status lives in [BRONZE_PARITY.md](./BRONZE_PARITY.md). This 
 **Scope:** ~95 iOS screens vs ~40 Android screens. Everything is free (subscriptions flag off on both apps), so "Silver/Gold" features are in scope.
 **Out of scope:** Invite Contest (admin-site driven), in-app purchases / upsells, GolfNow "Find Tee Times" (shelved on iOS), Brand Kit export (dev-only).
 
+## Silver & Gold features
+
+The whole iOS app is free, so every Silver and Gold feature is built for everyone. With `FeatureFlags.SUBSCRIPTIONS_ENABLED = false`, `isSilver` / `isGold` are true for all users and the backend `hasTier` check passes, so nothing is locked.
+
+| Tier feature (iOS tier matrix) | Android |
+|---|---|
+| **Silver:** AI weather summary | ✅ Done |
+| **Silver:** Unlimited friend groups | ✅ Done |
+| **Silver:** AI-written invite texts (tee times and trips) | ✅ Automatic (backend) |
+| **Silver:** Add to Calendar / directions | Batch 1 |
+| **Silver:** Hole-by-hole score entry, AI scorecard scan, AI round recap | Batch 2 |
+| **Silver:** Create and manage golf trips | Batch 5 |
+| **Silver:** AI Swing Check | Batch 10 |
+| **Gold:** Tournament creation and management | Batches 7–8 |
+| **Gold:** Leagues | Not built on iOS yet |
+
 ## How each batch runs
 
 1. **Re-scan iOS first.** `git log` on `linkside-ios` since the last batch; add any new iOS work to that batch or the backlog.
