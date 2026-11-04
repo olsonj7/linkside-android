@@ -80,7 +80,8 @@ Do **not** build in-app purchases, upgrade sheets or Manage Subscription until t
 | Feature | iOS | Android | Size | Notes |
 |---------|-----|---------|------|-------|
 | Create / view / vote / chat | ✅ | ✅ | | |
-| Convert thread → tee time | ✅ | ❌ | M | `POST /idea-threads/{id}/convert` |
+| Convert thread → tee time | ✅ | ✅ | M | `POST /idea-threads/{id}/convert` |
+| Leave thread (non-creator) | ✅ | ✅ | S | `POST /idea-threads/{id}/leave` |
 
 ## Outings
 

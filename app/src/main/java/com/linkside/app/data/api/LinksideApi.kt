@@ -15,6 +15,8 @@ import com.linkside.app.data.model.CourseLocationResponse
 import com.linkside.app.data.model.CourseSearchResponse
 import com.linkside.app.data.model.CourseWebsiteResponse
 import com.linkside.app.data.model.CreateFriendGroupRequest
+import com.linkside.app.data.model.ConvertIdeaThreadRequest
+import com.linkside.app.data.model.ConvertIdeaThreadResponse
 import com.linkside.app.data.model.CreateIdeaThreadRequest
 import com.linkside.app.data.model.CreateTeeTimeRequest
 import com.linkside.app.data.model.DeleteTeeTimeResponse
@@ -389,6 +391,12 @@ interface LinksideApi {
         @Path("id") id: String,
         @Body body: SendIdeaMessageRequest,
     ): IdeaMessageResponse
+
+    @POST("idea-threads/{id}/convert")
+    suspend fun convertIdeaThread(
+        @Path("id") id: String,
+        @Body body: ConvertIdeaThreadRequest,
+    ): ConvertIdeaThreadResponse
 
     @POST("idea-threads/{id}/leave")
     suspend fun leaveIdeaThread(@Path("id") id: String): OkResponse

@@ -22,6 +22,8 @@ data class IdeaThreadUiState(
     val isCreating: Boolean = false,
     val isSendingMessage: Boolean = false,
     val isCreatingPoll: Boolean = false,
+    val isConverting: Boolean = false,
+    val isLeaving: Boolean = false,
     val errorMessage: String? = null,
 )
 
@@ -180,6 +182,62 @@ class IdeaThreadViewModel(
                     if (msg.poll?.id == poll.id) msg.copy(poll = poll) else msg
                 }),
             )
+        }
+    }
+
+    fun convertThread(
+        threadId: String,
+        courseName: String,
+        dateMillis: Long,
+        golfersNeeded: Int,
+        onSuccess: (teeTimeId: String) -> Unit = {},
+    ) {
+        if (_uiState.value.isConverting) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isConverting = true, errorMessage = null) }
+            try {
+                val teeTimeId = repository.convertIdeaThread(threadId, courseName, dateMillis, golfersNeeded)
+                _uiState.update { state ->
+                    state.copy(
+                        threads = state.threads.map {
+                            if (it.id == threadId) {
+                                it.copy(
+                                    status = "converted",
+                                    convertedTeeTimeId = teeTimeId,
+                                    updatedAt = System.currentTimeMillis().toDouble(),
+                                )
+                            } else {
+                                it
+                            }
+                        },
+                        isConverting = false,
+                    )
+                }
+                onSuccess(teeTimeId)
+            } catch (e: Exception) {
+                _uiState.update { it.copy(isConverting = false, errorMessage = e.message) }
+            }
+        }
+    }
+
+    fun leaveThread(threadId: String, onSuccess: () -> Unit = {}) {
+        if (_uiState.value.isLeaving) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLeaving = true, errorMessage = null) }
+            try {
+                repository.leaveIdeaThread(threadId)
+                stopChatPolling()
+                _uiState.update { state ->
+                    state.copy(
+                        threads = state.threads.filter { it.id != threadId },
+                        threadMessages = state.threadMessages - threadId,
+                        isLeaving = false,
+                    )
+                }
+                onSuccess()
+            } catch (e: Exception) {
+                _uiState.update { it.copy(isLeaving = false, errorMessage = e.message) }
+            }
         }
     }
 

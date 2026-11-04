@@ -74,7 +74,22 @@ data class IdeaThread(
     @Json(name = "updated_at") val updatedAt: Double,
 ) {
     val isBrainstorming: Boolean get() = status == "brainstorming"
+    val isConverted: Boolean get() = status == "converted"
 }
+
+data class ConvertIdeaThreadRequest(
+    val courseName: String,
+    val courseId: String? = null,
+    /** Epoch millis. */
+    val date: Double,
+    val golfersNeeded: Int,
+)
+
+data class ConvertIdeaThreadResponse(
+    val ok: Boolean,
+    val teeTimeId: String? = null,
+    val error: String? = null,
+)
 
 data class IdeaThreadsResponse(
     val ok: Boolean,

@@ -797,7 +797,27 @@ fun MainTabShell(
                             messages = ideaState.threadMessages[id].orEmpty(),
                             isSending = ideaState.isSendingMessage,
                             isCreatingPoll = ideaState.isCreatingPoll,
+                            isConverting = ideaState.isConverting,
+                            isLeaving = ideaState.isLeaving,
                             onBack = { homeNav.safePopBack(Routes.HomeMain) },
+                            onConvert = { course, millis, onDone ->
+                                ideaThreadViewModel.convertThread(
+                                    threadId = id,
+                                    courseName = course,
+                                    dateMillis = millis,
+                                    golfersNeeded = current.invitees.size + 1,
+                                ) { teeTimeId ->
+                                    onDone()
+                                    teeTimeViewModel.loadTeeTimes()
+                                    homeNav.navigate(Routes.teeTimeDetail(teeTimeId))
+                                }
+                            },
+                            onLeave = {
+                                ideaThreadViewModel.leaveThread(id) {
+                                    homeNav.safePopBack(Routes.HomeMain)
+                                }
+                            },
+                            onOpenTeeTime = { teeTimeId -> homeNav.navigate(Routes.teeTimeDetail(teeTimeId)) },
                             onLoad = { ideaThreadViewModel.loadMessages(id) },
                             onStartPolling = { ideaThreadViewModel.startChatPolling(id) },
                             onStopPolling = { ideaThreadViewModel.stopChatPolling() },

@@ -8,6 +8,7 @@ import com.linkside.app.data.model.AddInvitesResponse
 import com.linkside.app.data.model.ContactStatus
 import com.linkside.app.data.model.ContactStatusRequest
 import com.linkside.app.data.model.CreateFriendGroupRequest
+import com.linkside.app.data.model.ConvertIdeaThreadRequest
 import com.linkside.app.data.model.CreateIdeaThreadRequest
 import com.linkside.app.data.model.CreateTeeTimeRequest
 import com.linkside.app.data.model.DeviceTokenRequest
@@ -696,6 +697,27 @@ class LinksideRepository(
             throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to send message")
         }
         return response.message
+    }
+
+    /** Returns the new tee time ID. */
+    suspend fun convertIdeaThread(
+        threadId: String,
+        courseName: String,
+        dateMillis: Long,
+        golfersNeeded: Int,
+    ): String {
+        val response = runApi {
+            api.convertIdeaThread(
+                threadId,
+                ConvertIdeaThreadRequest(
+                    courseName = courseName.trim(),
+                    date = dateMillis.toDouble(),
+                    golfersNeeded = golfersNeeded,
+                ),
+            )
+        }
+        return response.teeTimeId
+            ?: throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to create tee time")
     }
 
     suspend fun leaveIdeaThread(threadId: String) {
