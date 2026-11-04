@@ -142,13 +142,6 @@ Do **not** build in-app purchases, upgrade sheets or Manage Subscription until t
 
 ## Build order
 
-1. ~~Mirror the subscriptions-off flag~~ ✅
-2. Google Sign-In config (S, Google Cloud console) · ~~deep links~~ · ~~server SMS consent + notification prefs~~ · ~~golfer avatars on tee times~~ (trip avatars remain)
-3. Idea thread → tee time (M)
-4. Manual scorecard entry + delete (L)
-5. Outings (L)
-6. Stats / handicap, Add to Calendar, local reminders, Glow Golf waitlist (S–M each)
-7. Simulator rentals (L)
-8. Trip hosting + payments, Invite Autopilot + group reorder, AI scan / recap / Swing Check (L each)
-9. Tournament hosting (XL), admin tools, Apple / guest sign-in
-10. In-app purchases once subscriptions are re-enabled
+See [ROADMAP.md](./ROADMAP.md) for the batched release plan.
+
+Done so far: subscriptions-off flag, Google Sign-In, tournament deep links, server SMS consent + notification prefs, golfer avatars on tee times.
