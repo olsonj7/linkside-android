@@ -11,6 +11,7 @@ sealed class PushRoute {
     data class Tournament(val id: String, val invite: Boolean = false, val groupName: String? = null) : PushRoute()
     data class IdeaThread(val id: String) : PushRoute()
     data class Outing(val id: String) : PushRoute()
+    data class Expo(val eventId: String) : PushRoute()
 }
 
 object PushRouter {
@@ -56,6 +57,10 @@ object PushIntentParser {
                 }
                 "trip" -> if (id != null) return PushRoute.Trip(id)
                 "outing" -> if (id != null) return PushRoute.Outing(id)
+                "expo" -> {
+                    val eventId = uri.getQueryParameter("event")?.takeIf { it.isNotBlank() }
+                    if (eventId != null) return PushRoute.Expo(eventId)
+                }
             }
         }
         val teeTimeId = intent.getStringExtra(EXTRA_TEE_TIME_ID)
@@ -81,6 +86,9 @@ object PushIntentParser {
         intent.getStringExtra(EXTRA_OUTING_ID)?.takeIf { it.isNotBlank() }?.let {
             return PushRoute.Outing(it)
         }
+        intent.getStringExtra(EXTRA_EXPO_EVENT_ID)?.takeIf { it.isNotBlank() }?.let {
+            return PushRoute.Expo(it)
+        }
         return null
     }
 
@@ -102,6 +110,8 @@ object PushIntentParser {
         }
         data["ideaThreadId"]?.takeIf { it.isNotBlank() }?.let { return PushRoute.IdeaThread(it) }
         data["outingId"]?.takeIf { it.isNotBlank() }?.let { return PushRoute.Outing(it) }
+        data["eventId"]?.takeIf { it.isNotBlank() && data["type"] == "expo" }?.let { return PushRoute.Expo(it) }
+        data["expoEventId"]?.takeIf { it.isNotBlank() }?.let { return PushRoute.Expo(it) }
         return null
     }
 
@@ -115,6 +125,7 @@ object PushIntentParser {
         intent.removeExtra(EXTRA_TOURNAMENT_GROUP)
         intent.removeExtra(EXTRA_IDEA_THREAD_ID)
         intent.removeExtra(EXTRA_OUTING_ID)
+        intent.removeExtra(EXTRA_EXPO_EVENT_ID)
         when (route) {
             is PushRoute.RoundSummary -> {
                 intent.putExtra(EXTRA_TEE_TIME_ID, route.teeTimeId)
@@ -133,6 +144,7 @@ object PushIntentParser {
             }
             is PushRoute.IdeaThread -> intent.putExtra(EXTRA_IDEA_THREAD_ID, route.id)
             is PushRoute.Outing -> intent.putExtra(EXTRA_OUTING_ID, route.id)
+            is PushRoute.Expo -> intent.putExtra(EXTRA_EXPO_EVENT_ID, route.eventId)
         }
     }
 
@@ -145,4 +157,5 @@ object PushIntentParser {
     const val EXTRA_TOURNAMENT_GROUP = "tournamentGroup"
     const val EXTRA_IDEA_THREAD_ID = "ideaThreadId"
     const val EXTRA_OUTING_ID = "outingId"
+    const val EXTRA_EXPO_EVENT_ID = "expoEventId"
 }

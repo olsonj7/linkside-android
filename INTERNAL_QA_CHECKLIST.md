@@ -188,12 +188,22 @@ Parity is vs the **iOS app** only (`Linkside/Linkside/`). Marketing site and web
 - [ ] **Player Tracking:** filters; mark paid/unpaid; Stripe refund confirm
 - [ ] **Cart Signs:** team/group toggles; Print / Share PDF (one page per cart, starting hole footer)
 
+## Batch 10 — Invite Autopilot + Expo
+- Implemented on `cursor/android-batch-10-autopilot-expo` (stacks on Batch 9 → 8 → 7 → 6 → 5 → 4 → 3). Mark pass/fail on device:
+- [ ] **Create tee time:** Invite Autopilot toggle (standalone only, not outing); Silver upsell when gated; empty-groups warning
+- [ ] **Interval:** Wait between groups 12 hours / 1–7 days; invite order numbered from Friend Groups
+- [ ] **Save & Invite** with zero golfers allowed when Autopilot is on and at least one group exists
+- [ ] **Save without inviting** never arms Autopilot
+- [ ] **Detail:** host + future + ON banner; Disable → Turn Off Autopilot? Keep On / Turn Off
+- [ ] **Friend Groups:** Silver + 2+ groups → Edit + up/down reorder persists (`PUT /friend-groups/reorder`)
+- [ ] **Expo:** `linkside://expo?event=` opens Home prize card; join + progress circles; Get My Spin Token when qualified
+
 ## Known gaps (don’t file as new bugs)
 - Glow Golf waitlist — removed from Android for now (still coming soon on iOS)
 - Invite Contest / Invite & Earn — not on Android (contest still on iOS; Invite & Earn deleted on iOS)
 - Simulator admin / staff hub — Batch 11
 - Tournament hosting II — shipped Batch 9; device QA on that checklist
-- Invite Autopilot / Expo — Batch 10
+- Invite Autopilot / Expo — shipped Batch 10; device QA on that checklist
 - AI Swing Check / staff admin — Batch 11
 - Marketing site / web app features that are not in the iOS app
 

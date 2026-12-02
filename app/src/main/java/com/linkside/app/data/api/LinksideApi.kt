@@ -15,6 +15,11 @@ import com.linkside.app.data.model.CourseLocationResponse
 import com.linkside.app.data.model.CourseSearchResponse
 import com.linkside.app.data.model.CourseWebsiteResponse
 import com.linkside.app.data.model.CreateFriendGroupRequest
+import com.linkside.app.data.model.ExpoJoinRequest
+import com.linkside.app.data.model.ExpoJoinResponse
+import com.linkside.app.data.model.ExpoSpinTokenResponse
+import com.linkside.app.data.model.ExpoStatusResponse
+import com.linkside.app.data.model.ReorderFriendGroupsRequest
 import com.linkside.app.data.model.ConvertIdeaThreadRequest
 import com.linkside.app.data.model.ConvertIdeaThreadResponse
 import com.linkside.app.data.model.CreateIdeaThreadRequest
@@ -253,6 +258,9 @@ interface LinksideApi {
     @DELETE("friend-groups/{id}")
     suspend fun deleteFriendGroup(@Path(value = "id", encoded = true) id: String): OkResponse
 
+    @PUT("friend-groups/reorder")
+    suspend fun reorderFriendGroups(@Body body: ReorderFriendGroupsRequest): FriendGroupResponse
+
     // Contacts
     @POST("contacts/status")
     suspend fun checkContactStatuses(@Body body: ContactStatusRequest): ContactStatusResponse
@@ -278,6 +286,12 @@ interface LinksideApi {
 
     @DELETE("tee-times/{id}")
     suspend fun deleteTeeTime(@Path("id") id: String): DeleteTeeTimeResponse
+
+    @POST("tee-times/{id}/disable-autopilot")
+    suspend fun disableAutopilot(
+        @Path("id") id: String,
+        @Body body: RequestBody,
+    ): TeeTimeResponse
 
     @POST("tee-times/{id}/invites")
     suspend fun addTeeTimeInvites(
@@ -916,6 +930,15 @@ interface LinksideApi {
 
     @POST("simulator/bookings/{id}/balance-checkout")
     suspend fun simulatorBalanceCheckout(@Path("id") id: String): SimulatorCheckoutUrlResponse
+
+    @POST("expo/join")
+    suspend fun expoJoin(@Body body: ExpoJoinRequest): ExpoJoinResponse
+
+    @GET("expo/status")
+    suspend fun expoStatus(@Query("eventId") eventId: String): ExpoStatusResponse
+
+    @POST("expo/spin-token")
+    suspend fun expoSpinToken(@Body body: ExpoJoinRequest): ExpoSpinTokenResponse
 }
 
 object ApiClient {

@@ -66,6 +66,10 @@ data class UpdateFriendGroupRequest(
     val members: List<FriendPayload>,
 )
 
+data class ReorderFriendGroupsRequest(
+    val orderedIds: List<String>,
+)
+
 data class ContactStatusPayload(
     val registered: Boolean,
     val optedIn: Boolean,

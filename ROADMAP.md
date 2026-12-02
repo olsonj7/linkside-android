@@ -130,7 +130,7 @@ Match Play and Skins stay hidden (coming soon on iOS).
 | Player tracking | `TournamentPlayerTrackingView` | M |
 | Cart signs PDF + QR codes, send invites | `CartSignsPDF`, `QRCode` | M |
 
-### Batch 10 — Host power tools
+### Batch 10 — Host power tools — ✅ done
 | Item | iOS reference | Size |
 |------|---------------|------|
 | Invite Autopilot + friend-group reorder | `CreateTeeTimeView` autopilot, `PUT /friend-groups/reorder`, `…/disable-autopilot` | L |

@@ -36,6 +36,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.activity.compose.BackHandler
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -64,6 +66,7 @@ import com.linkside.app.push.PushRouter
 import com.linkside.app.push.PushTokenManager
 import com.linkside.app.push.TeeTimeReminders
 import com.linkside.app.ui.auth.LinkEmailScreen
+import com.linkside.app.ui.expo.ExpoCardScreen
 import com.linkside.app.ui.golfers.ContactPickerSheet
 import com.linkside.app.ui.golfers.EditGroupScreen
 import com.linkside.app.ui.golfers.FriendGroupsScreen
@@ -167,6 +170,7 @@ fun MainTabShell(
     // Cached one-shot device coordinate used to bias course search toward nearby
     // courses (mirrors iOS). Null when unavailable or permission was declined.
     var searchLatLng by remember { mutableStateOf<Pair<Double, Double>?>(null) }
+    var expoEventId by remember { mutableStateOf<String?>(null) }
 
     fun refreshSearchLocation() {
         if (!LocationHelper.hasPermission(context)) return
@@ -219,6 +223,10 @@ fun MainTabShell(
                 selectedTab = MainTab.Home.tag
                 outingViewModel.refreshOuting(route.id)
                 homeNav.navigate(Routes.outingDetail(route.id)) { launchSingleTop = true }
+            }
+            is PushRoute.Expo -> {
+                selectedTab = MainTab.Home.tag
+                expoEventId = route.eventId
             }
         }
         notificationsViewModel.loadNotifications()
@@ -428,6 +436,19 @@ fun MainTabShell(
         )
     }
 
+    val pendingExpoEventId = expoEventId
+    if (pendingExpoEventId != null) {
+        Dialog(
+            onDismissRequest = { expoEventId = null },
+            properties = DialogProperties(usePlatformDefaultWidth = false),
+        ) {
+            ExpoCardScreen(
+                eventId = pendingExpoEventId,
+                onDismiss = { expoEventId = null },
+            )
+        }
+    }
+
     Scaffold(
         modifier = modifier,
         containerColor = LinksideColors.Primary,
@@ -568,11 +589,12 @@ fun MainTabShell(
                         courseResults = teeTimeState.courseSearchResults,
                         isSearching = teeTimeState.isSearchingCourses,
                         isLoading = teeTimeState.isLoading,
+                        user = latestAuth.user,
                         onBack = { homeNav.safePopBack(Routes.HomeMain) },
                         onSearchCourses = { query -> courseQuery = query },
                         onClearCourseSearch = { teeTimeViewModel.clearCourseSearch() },
                         onToggleFavoriteCourse = authViewModel::toggleFavoriteCourse,
-                        onCreate = { courseName, courseId, date, golfersNeeded, invites, timeMode, timeWindows, playFormat, greenFee, holesCount, roundName, sendInvites ->
+                        onCreate = { courseName, courseId, date, golfersNeeded, invites, timeMode, timeWindows, playFormat, greenFee, holesCount, roundName, sendInvites, autopilotEnabled, autopilotIntervalHours, autopilotGroupIds ->
                             teeTimeViewModel.createTeeTime(
                                 courseName,
                                 courseId,
@@ -586,6 +608,9 @@ fun MainTabShell(
                                 holesCount,
                                 roundName,
                                 sendInvites,
+                                autopilotEnabled,
+                                autopilotIntervalHours,
+                                autopilotGroupIds,
                             ) { _, manuals ->
                                 if (manuals.isNotEmpty()) {
                                     openManualInviteSms(context, manuals)
@@ -617,7 +642,7 @@ fun MainTabShell(
                         onSearchCourses = { query -> courseQuery = query },
                         onClearCourseSearch = { teeTimeViewModel.clearCourseSearch() },
                         onToggleFavoriteCourse = authViewModel::toggleFavoriteCourse,
-                        onCreate = { _, _, _, _, _, _, _, _, _, _, _, _ -> },
+                        onCreate = { _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ -> },
                         onCreateOuting = { courseName, courseId, date, name, slotTimes, invites ->
                             outingViewModel.createOuting(
                                 courseName, courseId, date, name, slotTimes, invites,
@@ -838,6 +863,8 @@ fun MainTabShell(
                                     homeNav.safePopBack(Routes.HomeMain)
                                 }
                             },
+                            isDisablingAutopilot = teeTimeState.isDisablingAutopilot,
+                            onDisableAutopilot = { teeTimeViewModel.disableAutopilot(id) },
                             onBumpInvite = { invite ->
                                 bumpInvitee(context, teeTimeViewModel, teeTime, invite, user.displayName)
                             },
@@ -1851,6 +1878,8 @@ fun MainTabShell(
                                     userId = invite.userId,
                                 )
                             },
+                            isDisablingAutopilot = teeTimeState.isDisablingAutopilot,
+                            onDisableAutopilot = { teeTimeViewModel.disableAutopilot(id) },
                         )
                     } else {
                         LoadingWithBack(onBack = { profileNav.safePopBack("profile_main") })
@@ -2224,6 +2253,8 @@ private fun NavGraphBuilder.friendGroupRoutes(
             },
             onEditGroup = { group -> nav.navigate(Routes.editGroup(group.id)) },
             onDeleteGroup = { golfersViewModel.deleteGroup(it) },
+            canReorder = user.hasTier(Tier.Silver) && golfersState.groups.size > 1,
+            onMoveGroup = { from, to -> golfersViewModel.moveGroup(from, to) },
         )
     }
     composable(

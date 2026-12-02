@@ -23,7 +23,11 @@ import com.linkside.app.data.model.OutingRsvpRequest
 import com.linkside.app.data.model.UpdateOutingRequest
 import com.linkside.app.data.model.ConvertIdeaThreadRequest
 import com.linkside.app.data.model.CreateIdeaThreadRequest
+import com.linkside.app.data.model.AutopilotConfig
 import com.linkside.app.data.model.CreateTeeTimeRequest
+import com.linkside.app.data.model.ExpoJoinRequest
+import com.linkside.app.data.model.ExpoStatus
+import com.linkside.app.data.model.ReorderFriendGroupsRequest
 import com.linkside.app.data.model.DeviceTokenRequest
 import com.linkside.app.data.model.Friend
 import com.linkside.app.data.model.FriendGroup
@@ -168,6 +172,14 @@ class LinksideRepository(
         }
     }
 
+    suspend fun reorderFriendGroups(orderedIds: List<String>): List<FriendGroup> {
+        val response = runApi { api.reorderFriendGroups(ReorderFriendGroupsRequest(orderedIds)) }
+        if (!response.ok) {
+            throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to reorder groups")
+        }
+        return response.groups.orEmpty()
+    }
+
     suspend fun checkContactStatuses(phones: List<String>): Map<String, ContactStatus> {
         if (phones.isEmpty()) return emptyMap()
         val normalized = phones.map { PhoneUtils.normalizePhone(it) }
@@ -220,6 +232,9 @@ class LinksideRepository(
         holesCount: Int = 18,
         roundName: String? = null,
         sendInvites: Boolean = true,
+        autopilotEnabled: Boolean = false,
+        autopilotIntervalHours: Int? = null,
+        autopilotGroupIds: List<String> = emptyList(),
     ): TeeTimeResponse {
         val response = runApi {
             api.createTeeTime(
@@ -241,6 +256,15 @@ class LinksideRepository(
                     holesCount = holesCount,
                     roundName = roundName?.trim()?.takeIf { it.isNotEmpty() }?.take(60),
                     sendInvites = sendInvites,
+                    autopilot = if (autopilotEnabled && autopilotGroupIds.isNotEmpty()) {
+                        AutopilotConfig(
+                            enabled = true,
+                            intervalHours = autopilotIntervalHours ?: 24,
+                            groupIds = autopilotGroupIds,
+                        )
+                    } else {
+                        null
+                    },
                 ),
             )
         }
@@ -287,6 +311,15 @@ class LinksideRepository(
         if (!response.ok) {
             throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to cancel tee time")
         }
+    }
+
+    suspend fun disableAutopilot(id: String): TeeTime {
+        val body = "{}".toRequestBody("application/json".toMediaType())
+        val response = runApi { api.disableAutopilot(id, body) }
+        if (!response.ok || response.teeTime == null) {
+            throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to disable autopilot")
+        }
+        return response.teeTime
     }
 
     suspend fun addTeeTimeInvites(
@@ -1791,5 +1824,35 @@ class LinksideRepository(
             throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to update RSVP")
         }
         return response.outing
+    }
+
+    suspend fun joinExpo(eventId: String): ExpoStatus {
+        val join = runApi { api.expoJoin(ExpoJoinRequest(eventId)) }
+        if (!join.ok) {
+            throw com.linkside.app.data.api.ApiException(join.error ?: "Failed to join expo")
+        }
+        return try {
+            val status = runApi { api.expoStatus(eventId) }
+            if (status.ok) status.toStatus() else join.toStatus()
+        } catch (_: Exception) {
+            join.toStatus()
+        }
+    }
+
+    suspend fun fetchExpoStatus(eventId: String): ExpoStatus {
+        val response = runApi { api.expoStatus(eventId) }
+        if (!response.ok) {
+            throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to load expo status")
+        }
+        return response.toStatus()
+    }
+
+    suspend fun claimExpoSpinToken(eventId: String): String {
+        val response = runApi { api.expoSpinToken(ExpoJoinRequest(eventId)) }
+        val token = response.token
+        if (!response.ok || token.isNullOrBlank()) {
+            throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to get spin token")
+        }
+        return token
     }
 }

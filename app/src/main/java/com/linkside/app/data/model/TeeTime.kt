@@ -67,6 +67,7 @@ data class TeeTime(
     val courseSlope: Double? = null,
     /** IANA zone the tee time is played in (server-provided; null for older tee times). */
     val timeZone: String? = null,
+    val autopilotEnabled: Boolean = false,
 ) {
     val yesCount: Int get() = invites.count { it.inviteStatus == InviteStatus.YES }
     val maybeCount: Int get() = invites.count { it.inviteStatus == InviteStatus.MAYBE }
@@ -233,6 +234,13 @@ data class CreateTeeTimeRequest(
     val roundName: String? = null,
     /** false = save as draft; invitees get notified:false until send-invites. */
     val sendInvites: Boolean = true,
+    val autopilot: AutopilotConfig? = null,
+)
+
+data class AutopilotConfig(
+    val enabled: Boolean = true,
+    val intervalHours: Int,
+    val groupIds: List<String>,
 )
 
 data class SendInvitesResponse(

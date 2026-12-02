@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.EventAvailable
 import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -127,6 +128,8 @@ fun TeeTimeDetailScreen(
     /** Trip tee times: assigned golfers and the trip host can name their team. */
     canEditTeamName: Boolean = false,
     onSaveTeamName: (String?) -> Unit = {},
+    isDisablingAutopilot: Boolean = false,
+    onDisableAutopilot: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -144,6 +147,7 @@ fun TeeTimeDetailScreen(
     // Host can act on each invitee (bump / delegate / re-invite / remove) on standalone tee times.
     val canActOnInvites = isHost && !isTripTeeTime && !teeTime.isPast()
     var showCancelConfirm by remember { mutableStateOf(false) }
+    var showDisableAutopilotAlert by remember { mutableStateOf(false) }
     var rsvpNoteStatus by remember { mutableStateOf<InviteStatus?>(null) }
     val sortedInvites = teeTime.invites.sortedBy { inviteSortOrder(it.inviteStatus) }
     val photoUrl = CoursePhotoUtils.photoUrl(teeTime.courseId, teeTime.courseName)
@@ -567,6 +571,50 @@ fun TeeTimeDetailScreen(
                 }
             }
 
+            if (isHost && !isTripTeeTime && !teeTime.isPast() && teeTime.autopilotEnabled) {
+                item {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(LinksideColors.Accent.copy(alpha = 0.08f))
+                            .padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Icon(
+                            Icons.Default.AutoAwesome,
+                            contentDescription = null,
+                            tint = LinksideColors.AccentLabel,
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                "Invite Autopilot is ON",
+                                fontWeight = FontWeight.SemiBold,
+                                color = LinksideColors.TextPrimary,
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                            Text(
+                                "Groups are being invited in order. Disable to stop future cascade invites.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = LinksideColors.TextSecondary,
+                            )
+                        }
+                        TextButton(
+                            onClick = { showDisableAutopilotAlert = true },
+                            enabled = !isDisablingAutopilot && onDisableAutopilot != null,
+                        ) {
+                            Text(
+                                if (isDisablingAutopilot) "Disabling…" else "Disable",
+                                color = LinksideColors.Danger,
+                                fontWeight = FontWeight.SemiBold,
+                                style = MaterialTheme.typography.labelMedium,
+                            )
+                        }
+                    }
+                }
+            }
+
             if (isHost && onCancelTeeTime != null && !isTripTeeTime) {
                 item {
                     TextButton(
@@ -607,6 +655,27 @@ fun TeeTimeDetailScreen(
 
             item { Spacer(modifier = Modifier.height(24.dp)) }
         }
+    }
+
+    if (showDisableAutopilotAlert && onDisableAutopilot != null) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { showDisableAutopilotAlert = false },
+            title = { Text("Turn Off Autopilot?") },
+            text = { Text("Current invitees will stay. Pending group invites will stop. This cannot be undone.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showDisableAutopilotAlert = false
+                        onDisableAutopilot()
+                    },
+                ) { Text("Turn Off", color = LinksideColors.Danger) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDisableAutopilotAlert = false }) {
+                    Text("Keep On", color = LinksideColors.AccentLabel)
+                }
+            },
+        )
     }
 
     if (showCancelConfirm && onCancelTeeTime != null) {
