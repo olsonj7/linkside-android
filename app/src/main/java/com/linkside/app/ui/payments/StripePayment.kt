@@ -20,6 +20,7 @@ fun rememberStripePaymentPresenter(
     onCompleted: () -> Unit,
     onCanceled: () -> Unit,
     onFailed: (String) -> Unit,
+    allowsDelayedPaymentMethods: Boolean = false,
 ): (clientSecret: String, publishableKey: String) -> Unit {
     val context = LocalContext.current.applicationContext
     val paymentSheet = rememberPaymentSheet { result ->
@@ -30,7 +31,7 @@ fun rememberStripePaymentPresenter(
                 onFailed(result.error.localizedMessage ?: "Payment failed")
         }
     }
-    return remember(paymentSheet) {
+    return remember(paymentSheet, allowsDelayedPaymentMethods) {
         { clientSecret, publishableKey ->
             PaymentConfiguration.init(context, publishableKey)
             val googlePay = PaymentSheet.GooglePayConfiguration(
@@ -44,7 +45,7 @@ fun rememberStripePaymentPresenter(
             )
             val config = PaymentSheet.Configuration.Builder(merchantDisplayName = "Linkside Golf")
                 .googlePay(googlePay)
-                .allowsDelayedPaymentMethods(false)
+                .allowsDelayedPaymentMethods(allowsDelayedPaymentMethods)
                 .build()
             paymentSheet.presentWithPaymentIntent(clientSecret, config)
         }

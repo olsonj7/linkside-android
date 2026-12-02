@@ -56,11 +56,11 @@ class GolfersViewModel(
         _uiState.update { it.copy(deviceContacts = contacts) }
     }
 
-    fun refreshContactStatuses() {
+    fun refreshContactStatuses(extraPhones: List<String> = emptyList()) {
         viewModelScope.launch {
-            val phones = (_uiState.value.golfers + _uiState.value.deviceContacts).map { it.phone }
+            val phones = (_uiState.value.golfers + _uiState.value.deviceContacts).map { it.phone } + extraPhones
             try {
-                val statuses = repository.checkContactStatuses(phones.distinct())
+                val statuses = repository.checkContactStatuses(phones.map { it }.distinct().filter { it.isNotBlank() })
                 _uiState.update { it.copy(contactStatuses = statuses) }
             } catch (_: Exception) {
                 // Non-critical

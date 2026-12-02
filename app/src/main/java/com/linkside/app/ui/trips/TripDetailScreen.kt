@@ -1,5 +1,7 @@
 package com.linkside.app.ui.trips
 
+import android.content.Intent
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -26,13 +28,19 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.CreditCard
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.MonetizationOn
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -59,9 +67,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.linkside.app.data.api.CoursePhotoUtils
+import com.linkside.app.data.model.Friend
+import com.linkside.app.data.model.FriendGroup
 import com.linkside.app.data.model.GolfTrip
 import com.linkside.app.data.model.Invite
 import com.linkside.app.data.model.InviteStatus
+import com.linkside.app.data.model.PendingTripPayment
 import com.linkside.app.data.model.Photo
 import com.linkside.app.data.model.TeeTime
 import com.linkside.app.data.model.TripAnnouncement
@@ -79,6 +90,10 @@ import com.linkside.app.ui.components.RsvpNoteSheet
 import com.linkside.app.ui.components.CalendarAndDirectionsButtons
 import com.linkside.app.ui.components.SectionHeader
 import com.linkside.app.ui.components.StatusPill
+import com.linkside.app.ui.components.Tier
+import com.linkside.app.ui.components.hasTier
+import com.linkside.app.ui.payments.rememberStripePaymentPresenter
+import com.linkside.app.ui.teetimes.InviteGolfersSheet
 import com.linkside.app.ui.teetimes.TeeTimeCard
 import com.linkside.app.ui.theme.LinksideColors
 
@@ -110,6 +125,24 @@ fun TripDetailScreen(
     onLoadMessages: () -> Unit = {},
     modifier: Modifier = Modifier,
     inviteeAvatars: Map<String, String> = emptyMap(),
+    savedGolfers: List<Friend> = emptyList(),
+    friendGroups: List<FriendGroup> = emptyList(),
+    contactStatuses: Map<String, com.linkside.app.data.model.ContactStatus> = emptyMap(),
+    collectEnabled: Boolean = false,
+    payingKind: String? = null,
+    isOnboarding: Boolean = false,
+    paymentError: String? = null,
+    pendingPayment: PendingTripPayment? = null,
+    onEdit: () -> Unit = {},
+    onDelete: () -> Unit = {},
+    onManageInvitees: () -> Unit = {},
+    onAddInvitees: (List<Friend>) -> Unit = {},
+    onPay: (String) -> Unit = {},
+    onPaymentPresented: () -> Unit = {},
+    onPaymentCompleted: () -> Unit = {},
+    onPaymentCanceled: () -> Unit = {},
+    onPaymentFailed: (String) -> Unit = {},
+    onSetupPayments: () -> Unit = {},
 ) {
     val context = LocalContext.current
     LaunchedEffect(trip.id) { onLoadMessages() }
@@ -120,7 +153,23 @@ fun TripDetailScreen(
     )
     val myInvite = trip.myInvite(user)
     val isHost = trip.isHost(user)
+    val canManage = isHost && user.hasTier(Tier.Silver)
+    val amIDelegate = myInvite?.canInvite == true
     var showPostAnnouncement by remember { mutableStateOf(false) }
+    var showDeleteConfirm by remember { mutableStateOf(false) }
+    var showAddPeople by remember { mutableStateOf(false) }
+    var addPhones by remember { mutableStateOf(emptySet<String>()) }
+    val presentPayment = rememberStripePaymentPresenter(
+        onCompleted = onPaymentCompleted,
+        onCanceled = onPaymentCanceled,
+        onFailed = onPaymentFailed,
+        allowsDelayedPaymentMethods = true,
+    )
+    LaunchedEffect(pendingPayment) {
+        val pending = pendingPayment ?: return@LaunchedEffect
+        presentPayment(pending.clientSecret, pending.publishableKey)
+        onPaymentPresented()
+    }
     var editingAnnouncement by remember { mutableStateOf<TripAnnouncement?>(null) }
     var announcementToDelete by remember { mutableStateOf<TripAnnouncement?>(null) }
     var inviteAccessTarget by remember { mutableStateOf<Invite?>(null) }
@@ -154,7 +203,17 @@ fun TripDetailScreen(
         modifier = modifier,
         containerColor = LinksideColors.Primary,
         topBar = {
-            LinksideTopAppBar(title = "Trip Details", onBack = onBack)
+            LinksideTopAppBar(
+                title = "Trip Details",
+                onBack = onBack,
+                actions = {
+                    if (canManage) {
+                        IconButton(onClick = onEdit) {
+                            Icon(Icons.Default.Edit, contentDescription = "Edit trip", tint = LinksideColors.AccentLabel)
+                        }
+                    }
+                },
+            )
         },
     ) { padding ->
         LazyColumn(
@@ -265,6 +324,27 @@ fun TripDetailScreen(
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.Medium,
                         )
+                        if (canManage) {
+                            Text(
+                                "Edit",
+                                color = LinksideColors.AccentLabel,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.Medium,
+                                modifier = Modifier
+                                    .clickable(onClick = onManageInvitees)
+                                    .padding(start = 8.dp),
+                            )
+                        } else if (amIDelegate) {
+                            Text(
+                                "Invite",
+                                color = LinksideColors.AccentLabel,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.Medium,
+                                modifier = Modifier
+                                    .clickable { showAddPeople = true }
+                                    .padding(start = 8.dp),
+                            )
+                        }
                     }
                     if (showAllGolfers) {
                         Column(
@@ -359,6 +439,34 @@ fun TripDetailScreen(
                                 )
                             }
                         }
+                    }
+                }
+            }
+
+            if (isHost && !collectEnabled && ((trip.deposit ?: 0.0) > 0 || (trip.costPerPerson ?: 0.0) > 0)) {
+                item {
+                    HostPaymentSetupCard(
+                        isOnboarding = isOnboarding,
+                        error = paymentError,
+                        onSetup = onSetupPayments,
+                    )
+                }
+            }
+            if (!isHost && myInvite != null && myInvite.isHost != true && myInvite.inviteStatus == InviteStatus.YES && collectEnabled) {
+                val depositAmt = trip.deposit ?: 0.0
+                val cost = trip.costPerPerson ?: 0.0
+                val balanceAmt = if (cost > depositAmt) cost - depositAmt else 0.0
+                if (depositAmt > 0 || balanceAmt > 0) {
+                    item {
+                        YourPaymentCard(
+                            deposit = depositAmt,
+                            balance = balanceAmt,
+                            depositPaid = myInvite.depositPaid == true,
+                            balancePaid = myInvite.balancePaid == true,
+                            payingKind = payingKind,
+                            error = paymentError,
+                            onPay = onPay,
+                        )
                     }
                 }
             }
@@ -528,8 +636,61 @@ fun TripDetailScreen(
                 }
             }
 
+            if (!isHost && trip.formattedCost() != null) {
+                item {
+                    VenmoPayButton(trip = trip)
+                }
+            }
+
+            if (canManage) {
+                item {
+                    TextButton(onClick = { showDeleteConfirm = true }, modifier = Modifier.fillMaxWidth()) {
+                        Icon(Icons.Default.Delete, contentDescription = null, tint = LinksideColors.Danger)
+                        Text("Cancel Trip", color = LinksideColors.Danger, modifier = Modifier.padding(start = 8.dp))
+                    }
+                }
+            }
+
             item { Spacer(modifier = Modifier.height(24.dp)) }
         }
+    }
+
+    if (showAddPeople) {
+        InviteGolfersSheet(
+            groups = friendGroups,
+            savedGolfers = savedGolfers,
+            selectedPhones = addPhones,
+            onSelectionChange = { addPhones = it },
+            onDismiss = {
+                val existing = trip.invites.mapNotNull { it.phone }.toSet()
+                val chosen = (friendGroups.flatMap { it.members } + savedGolfers)
+                    .distinctBy { it.phone }
+                    .filter { it.phone in addPhones && it.phone !in existing }
+                if (chosen.isNotEmpty()) onAddInvitees(chosen)
+                addPhones = emptySet()
+                showAddPeople = false
+            },
+            contactStatuses = contactStatuses,
+        )
+    }
+
+    if (showDeleteConfirm) {
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirm = false },
+            title = { Text("Cancel Trip?") },
+            text = { Text("This will cancel the trip and notify confirmed golfers.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showDeleteConfirm = false
+                        onDelete()
+                    },
+                ) { Text("Cancel Trip", color = LinksideColors.Danger) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirm = false }) { Text("Keep It") }
+            },
+        )
     }
 
     if (showPostAnnouncement) {
@@ -875,5 +1036,152 @@ private fun DepositRow(
             textColor = if (paid) LinksideColors.AccentLabel else LinksideColors.TextSecondary,
             modifier = Modifier.clickable(enabled = enabled) { onToggle(!paid) },
         )
+    }
+}
+
+@Composable
+private fun HostPaymentSetupCard(
+    isOnboarding: Boolean,
+    error: String?,
+    onSetup: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(LinksideColors.Card)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Default.CreditCard, contentDescription = null, tint = LinksideColors.AccentLabel)
+            Text("Collect payments online", fontWeight = FontWeight.SemiBold, color = LinksideColors.TextPrimary)
+        }
+        Text(
+            "Let golfers pay their deposit and balance by card or Google Pay. Funds go straight to your bank; Linkside keeps a small fee.",
+            style = MaterialTheme.typography.bodySmall,
+            color = LinksideColors.TextSecondary,
+        )
+        if (!error.isNullOrBlank()) {
+            Text(error, style = MaterialTheme.typography.bodySmall, color = LinksideColors.Danger)
+        }
+        Button(
+            onClick = onSetup,
+            enabled = !isOnboarding,
+            modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.buttonColors(containerColor = LinksideColors.Accent, contentColor = LinksideColors.OnGold),
+            shape = RoundedCornerShape(12.dp),
+        ) {
+            Text(if (isOnboarding) "Opening…" else "Set up payments", fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
+@Composable
+private fun YourPaymentCard(
+    deposit: Double,
+    balance: Double,
+    depositPaid: Boolean,
+    balancePaid: Boolean,
+    payingKind: String?,
+    error: String?,
+    onPay: (String) -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(LinksideColors.Card)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        SectionHeader(title = "YOUR PAYMENT")
+        if (deposit > 0) {
+            PaymentLine(
+                title = "Deposit",
+                amount = deposit,
+                paid = depositPaid,
+                kind = "deposit",
+                enabled = !depositPaid,
+                payingKind = payingKind,
+                onPay = onPay,
+            )
+        }
+        if (balance > 0) {
+            PaymentLine(
+                title = "Balance",
+                amount = balance,
+                paid = balancePaid,
+                kind = "balance",
+                enabled = !balancePaid && depositPaid,
+                payingKind = payingKind,
+                onPay = onPay,
+            )
+        }
+        if (!error.isNullOrBlank()) {
+            Text(error, style = MaterialTheme.typography.bodySmall, color = LinksideColors.Danger)
+        }
+        Text(
+            "Paid securely via Stripe. A small card fee is added at checkout.",
+            style = MaterialTheme.typography.labelSmall,
+            color = LinksideColors.TextTertiary,
+        )
+    }
+}
+
+@Composable
+private fun PaymentLine(
+    title: String,
+    amount: Double,
+    paid: Boolean,
+    kind: String,
+    enabled: Boolean,
+    payingKind: String?,
+    onPay: (String) -> Unit,
+) {
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, color = LinksideColors.TextPrimary)
+            Text("$${amount.toInt()}", style = MaterialTheme.typography.bodySmall, color = LinksideColors.TextSecondary)
+        }
+        when {
+            paid -> Text("Paid", color = LinksideColors.Success, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelMedium)
+            payingKind == kind -> CircularProgressIndicator(modifier = Modifier.size(22.dp), color = LinksideColors.Accent, strokeWidth = 2.dp)
+            else -> TextButton(
+                onClick = { onPay(kind) },
+                enabled = enabled && payingKind == null,
+            ) {
+                Text("Pay $${amount.toInt()}", fontWeight = FontWeight.SemiBold, color = LinksideColors.AccentLabel)
+            }
+        }
+    }
+}
+
+@Composable
+private fun VenmoPayButton(trip: GolfTrip) {
+    val context = LocalContext.current
+    val handle = trip.venmoHandle.orEmpty().removePrefix("@")
+    val cost = trip.formattedCost().orEmpty()
+    Button(
+        onClick = {
+            val amount = trip.costPerPerson?.toInt()?.toString().orEmpty()
+            val note = Uri.encode("${trip.name} golf trip")
+            val appUri = Uri.parse("venmo://paycharge?txn=pay&recipients=$handle&amount=$amount&note=$note")
+            val webUri = Uri.parse("https://venmo.com/$handle")
+            val launched = runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, appUri)) }.isSuccess
+            if (!launched) {
+                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, webUri)) }
+            }
+        },
+        enabled = handle.isNotBlank(),
+        modifier = Modifier.fillMaxWidth().height(50.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = Color(0xFF307DE1),
+            contentColor = Color.White,
+            disabledContainerColor = Color(0xFF307DE1).copy(alpha = 0.5f),
+        ),
+        shape = RoundedCornerShape(12.dp),
+    ) {
+        Text("Pay Host via Venmo ($cost)", fontWeight = FontWeight.SemiBold)
     }
 }
