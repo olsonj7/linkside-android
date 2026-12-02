@@ -3,15 +3,20 @@ package com.linkside.app.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.linkside.app.data.model.CreateTournamentRequest
+import com.linkside.app.data.model.GolfCourse
 import com.linkside.app.data.model.MyTeamResponse
 import com.linkside.app.data.model.PendingTournamentPayment
+import com.linkside.app.data.model.SendTournamentInvitesResponse
 import com.linkside.app.data.model.TeamInvitePayload
 import com.linkside.app.data.model.Tournament
 import com.linkside.app.data.model.TournamentAnnouncement
+import com.linkside.app.data.model.TournamentInvitePayload
 import com.linkside.app.data.model.TournamentParticipant
 import com.linkside.app.data.model.TournamentPrizeHole
 import com.linkside.app.data.model.TournamentProduct
 import com.linkside.app.data.model.TournamentSponsor
+import com.linkside.app.data.model.UpdateTournamentRequest
 import com.linkside.app.data.model.paymentIntentIdFromClientSecret
 import com.linkside.app.data.repository.LinksideRepository
 import kotlinx.coroutines.async
@@ -38,6 +43,11 @@ data class TournamentUiState(
     val isRegistering: Boolean = false,
     val isWithdrawing: Boolean = false,
     val isInvitingTeam: Boolean = false,
+    val isSaving: Boolean = false,
+    val isOnboarding: Boolean = false,
+    val stripeConnected: Boolean? = null,
+    val courseSearchResults: List<GolfCourse> = emptyList(),
+    val isSearchingCourses: Boolean = false,
     val errorMessage: String? = null,
 )
 
@@ -52,7 +62,6 @@ class TournamentViewModel(
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             try {
                 val list = repository.fetchTournaments()
-                    .filter { it.status == "open" || it.isRegistered || it.isWithdrawn }
                     .sortedBy { it.date ?: Long.MAX_VALUE }
                 _uiState.update { it.copy(tournaments = list, isLoading = false) }
             } catch (e: Exception) {
@@ -249,6 +258,223 @@ class TournamentViewModel(
             val groups = repository.fetchTournamentGroups(id)
             _uiState.update { it.copy(groupParticipants = groups) }
         }
+    }
+
+    fun searchCourses(query: String, lat: Double? = null, lng: Double? = null) {
+        viewModelScope.launch {
+            val trimmed = query.trim()
+            if (trimmed.length < 2) {
+                _uiState.update { it.copy(courseSearchResults = emptyList(), isSearchingCourses = false) }
+                return@launch
+            }
+            _uiState.update { it.copy(isSearchingCourses = true) }
+            try {
+                val results = repository.searchCourses(trimmed, lat, lng)
+                _uiState.update { it.copy(courseSearchResults = results, isSearchingCourses = false) }
+            } catch (_: Exception) {
+                _uiState.update { it.copy(courseSearchResults = emptyList(), isSearchingCourses = false) }
+            }
+        }
+    }
+
+    fun clearCourseSearch() {
+        _uiState.update { it.copy(courseSearchResults = emptyList(), isSearchingCourses = false) }
+    }
+
+    fun createTournament(body: CreateTournamentRequest, onSuccess: (Tournament) -> Unit) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSaving = true, errorMessage = null) }
+            try {
+                val created = repository.createTournament(body)
+                _uiState.update {
+                    it.copy(
+                        isSaving = false,
+                        tournaments = listOf(created) + it.tournaments.filter { t -> t.id != created.id },
+                        selected = created,
+                    )
+                }
+                onSuccess(created)
+            } catch (e: Exception) {
+                _uiState.update { it.copy(isSaving = false, errorMessage = e.message) }
+            }
+        }
+    }
+
+    fun updateTournament(id: String, body: UpdateTournamentRequest, onSuccess: (Tournament) -> Unit) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSaving = true, errorMessage = null) }
+            try {
+                val updated = repository.updateTournament(id, body)
+                _uiState.update { state ->
+                    state.copy(
+                        isSaving = false,
+                        selected = if (state.selected?.id == id) updated else state.selected,
+                        tournaments = state.tournaments.map { if (it.id == id) updated else it },
+                    )
+                }
+                onSuccess(updated)
+            } catch (e: Exception) {
+                _uiState.update { it.copy(isSaving = false, errorMessage = e.message) }
+            }
+        }
+    }
+
+    fun deleteTournament(id: String, onSuccess: () -> Unit) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSaving = true, errorMessage = null) }
+            try {
+                repository.deleteTournament(id)
+                _uiState.update {
+                    it.copy(
+                        isSaving = false,
+                        tournaments = it.tournaments.filter { t -> t.id != id },
+                        selected = if (it.selected?.id == id) null else it.selected,
+                    )
+                }
+                onSuccess()
+            } catch (e: Exception) {
+                _uiState.update { it.copy(isSaving = false, errorMessage = e.message) }
+            }
+        }
+    }
+
+    fun addProduct(id: String, name: String, priceCents: Int, description: String?, isAddon: Boolean, onSuccess: () -> Unit = {}) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSaving = true, errorMessage = null) }
+            try {
+                val product = repository.createTournamentProduct(id, name, priceCents, description, isAddon)
+                _uiState.update { it.copy(isSaving = false, products = it.products + product) }
+                onSuccess()
+            } catch (e: Exception) {
+                _uiState.update { it.copy(isSaving = false, errorMessage = e.message) }
+            }
+        }
+    }
+
+    fun deleteProduct(id: String, productId: String) {
+        viewModelScope.launch {
+            try {
+                repository.deleteTournamentProduct(id, productId)
+                _uiState.update { it.copy(products = it.products.filter { p -> p.id != productId }) }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(errorMessage = e.message) }
+            }
+        }
+    }
+
+    fun addParticipants(id: String, invites: List<TournamentInvitePayload>, onSuccess: () -> Unit = {}) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSaving = true, errorMessage = null) }
+            try {
+                repository.addTournamentParticipants(id, invites)
+                loadTournament(id)
+                _uiState.update { it.copy(isSaving = false) }
+                onSuccess()
+            } catch (e: Exception) {
+                _uiState.update { it.copy(isSaving = false, errorMessage = e.message) }
+            }
+        }
+    }
+
+    fun removeParticipant(id: String, phone: String) {
+        viewModelScope.launch {
+            try {
+                repository.removeTournamentParticipant(id, phone)
+                loadTournament(id)
+            } catch (e: Exception) {
+                _uiState.update { it.copy(errorMessage = e.message) }
+            }
+        }
+    }
+
+    fun hostRegisterParticipant(id: String, participantId: String) {
+        viewModelScope.launch {
+            try {
+                repository.hostRegisterParticipant(id, participantId)
+                loadTournament(id)
+            } catch (e: Exception) {
+                _uiState.update { it.copy(errorMessage = e.message) }
+            }
+        }
+    }
+
+    fun setParticipantPayment(id: String, participantId: String, paid: Boolean) {
+        viewModelScope.launch {
+            try {
+                repository.setParticipantPayment(id, participantId, paid)
+                loadTournament(id)
+            } catch (e: Exception) {
+                _uiState.update { it.copy(errorMessage = e.message) }
+            }
+        }
+    }
+
+    fun refundParticipant(id: String, participantId: String) {
+        viewModelScope.launch {
+            try {
+                repository.refundParticipant(id, participantId)
+                loadTournament(id)
+            } catch (e: Exception) {
+                _uiState.update { it.copy(errorMessage = e.message) }
+            }
+        }
+    }
+
+    fun sendInvites(id: String, phones: List<String>, onResult: (SendTournamentInvitesResponse) -> Unit) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSaving = true, errorMessage = null) }
+            try {
+                val result = repository.sendTournamentInvites(id, phones)
+                _uiState.update { it.copy(isSaving = false) }
+                loadTournament(id)
+                onResult(result)
+            } catch (e: Exception) {
+                _uiState.update { it.copy(isSaving = false, errorMessage = e.message) }
+            }
+        }
+    }
+
+    fun loadStripeStatus() {
+        viewModelScope.launch {
+            val connected = runCatching { repository.stripeConnectStatus() }.getOrNull()
+            _uiState.update { it.copy(stripeConnected = connected) }
+        }
+    }
+
+    fun startStripeOnboard(onUrl: (String) -> Unit) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isOnboarding = true, errorMessage = null) }
+            try {
+                val url = repository.stripeConnectOnboardUrl()
+                _uiState.update { it.copy(isOnboarding = false) }
+                onUrl(url)
+            } catch (e: Exception) {
+                _uiState.update { it.copy(isOnboarding = false, errorMessage = e.message) }
+            }
+        }
+    }
+
+    fun upcomingTournaments(): List<Tournament> {
+        val todayStart = java.time.LocalDate.now()
+            .atStartOfDay(java.time.ZoneId.systemDefault())
+            .toInstant()
+            .toEpochMilli()
+        return _uiState.value.tournaments
+            .filter { !it.isWithdrawn }
+            .filter { it.date == null || it.date >= todayStart }
+            .sortedBy { it.date ?: Long.MAX_VALUE }
+    }
+
+    fun recentTournaments(): List<Tournament> {
+        val todayStart = java.time.LocalDate.now()
+            .atStartOfDay(java.time.ZoneId.systemDefault())
+            .toInstant()
+            .toEpochMilli()
+        val weekAgo = todayStart - 7L * 24 * 3600 * 1000
+        return _uiState.value.tournaments
+            .filter { !it.isWithdrawn }
+            .filter { it.date != null && it.date < todayStart && it.date >= weekAgo }
+            .sortedByDescending { it.date ?: 0L }
     }
 
     /** Upcoming tournaments the current user withdrew from (can re-register). */

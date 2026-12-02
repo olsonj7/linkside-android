@@ -19,7 +19,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.ConfirmationNumber
+import androidx.compose.material.icons.filled.CreditCard
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material3.AlertDialog
@@ -57,16 +61,31 @@ import com.linkside.app.ui.theme.LinksideColors
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TournamentsScreen(
-    tournaments: List<Tournament>,
+    upcoming: List<Tournament>,
+    recent: List<Tournament>,
     isLoading: Boolean,
     onBack: (() -> Unit)? = null,
+    onCreate: (() -> Unit)? = null,
     onTournamentClick: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val tournaments = upcoming + recent
     Scaffold(
         modifier = modifier,
         containerColor = LinksideColors.Primary,
-        topBar = { LinksideTopAppBar(title = "Tournaments", onBack = onBack) },
+        topBar = {
+            LinksideTopAppBar(
+                title = "Tournaments",
+                onBack = onBack,
+                actions = {
+                    if (onCreate != null) {
+                        androidx.compose.material3.IconButton(onClick = onCreate) {
+                            Icon(Icons.Default.Add, contentDescription = "New tournament", tint = LinksideColors.AccentLabel)
+                        }
+                    }
+                },
+            )
+        },
     ) { padding ->
         if (tournaments.isEmpty() && !isLoading) {
             Column(
@@ -98,36 +117,58 @@ fun TournamentsScreen(
                 contentPadding = PaddingValues(24.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                items(tournaments, key = { it.id }) { tournament ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(LinksideColors.Card)
-                            .clickable { onTournamentClick(tournament.id) }
-                            .padding(16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(Icons.Default.EmojiEvents, contentDescription = null, tint = LinksideColors.AccentLabel)
-                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(tournament.name, fontWeight = FontWeight.SemiBold, color = LinksideColors.TextPrimary)
-                            Text(tournament.courseName, color = LinksideColors.TextSecondary, style = MaterialTheme.typography.bodySmall)
-                            Text(tournament.formattedDate(), color = LinksideColors.TextTertiary, style = MaterialTheme.typography.labelSmall)
-                            tournament.myParticipantStatusLabel?.let { label ->
-                                Text(
-                                    label,
-                                    color = LinksideColors.AccentLabel,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                )
-                            }
-                        }
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = LinksideColors.TextSecondary)
+                if (upcoming.isNotEmpty()) {
+                    item {
+                        Text("Upcoming", fontWeight = FontWeight.SemiBold, color = LinksideColors.TextSecondary)
+                    }
+                    items(upcoming, key = { it.id }) { tournament ->
+                        TournamentListRow(tournament, onTournamentClick)
+                    }
+                }
+                if (recent.isNotEmpty()) {
+                    item {
+                        Text(
+                            "Recent",
+                            fontWeight = FontWeight.SemiBold,
+                            color = LinksideColors.TextSecondary,
+                            modifier = Modifier.padding(top = if (upcoming.isEmpty()) 0.dp else 8.dp),
+                        )
+                    }
+                    items(recent, key = { "r_${it.id}" }) { tournament ->
+                        TournamentListRow(tournament, onTournamentClick)
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun TournamentListRow(tournament: Tournament, onTournamentClick: (String) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(LinksideColors.Card)
+            .clickable { onTournamentClick(tournament.id) }
+            .padding(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Default.EmojiEvents, contentDescription = null, tint = LinksideColors.AccentLabel)
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(tournament.name, fontWeight = FontWeight.SemiBold, color = LinksideColors.TextPrimary)
+            Text(tournament.courseName, color = LinksideColors.TextSecondary, style = MaterialTheme.typography.bodySmall)
+            Text(tournament.formattedDate(), color = LinksideColors.TextTertiary, style = MaterialTheme.typography.labelSmall)
+            val extra = listOfNotNull(
+                tournament.status.takeIf { it == "draft" }?.let { "Draft" },
+                tournament.myParticipantStatusLabel,
+            ).joinToString(" · ")
+            if (extra.isNotBlank()) {
+                Text(extra, color = LinksideColors.AccentLabel, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
+            }
+        }
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = LinksideColors.TextSecondary)
     }
 }
 
@@ -149,6 +190,13 @@ fun TournamentDetailScreen(
     onJoin: () -> Unit,
     onMyTeam: () -> Unit,
     onWithdraw: () -> Unit,
+    onEdit: (() -> Unit)? = null,
+    onManageProducts: (() -> Unit)? = null,
+    onManageParticipants: (() -> Unit)? = null,
+    onConnectStripe: (() -> Unit)? = null,
+    onCancelTournament: (() -> Unit)? = null,
+    stripeConnected: Boolean? = null,
+    isOnboarding: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val me = participants.firstOrNull { it.userId == currentUserId }
@@ -167,11 +215,25 @@ fun TournamentDetailScreen(
             PhoneUtils.normalizePhone(p.phone) in golferPhones
     }
     var showWithdrawConfirm by remember { mutableStateOf(false) }
+    var showCancelConfirm by remember { mutableStateOf(false) }
+    val isCreator = tournament.isCreator(currentUserId)
 
     Scaffold(
         modifier = modifier,
         containerColor = LinksideColors.Primary,
-        topBar = { LinksideTopAppBar(title = tournament.name, onBack = onBack) },
+        topBar = {
+            LinksideTopAppBar(
+                title = tournament.name,
+                onBack = onBack,
+                actions = {
+                    if (isCreator && onEdit != null) {
+                        androidx.compose.material3.IconButton(onClick = onEdit) {
+                            Icon(Icons.Default.Edit, contentDescription = "Edit", tint = LinksideColors.AccentLabel)
+                        }
+                    }
+                },
+            )
+        },
     ) { padding ->
         LazyColumn(
             modifier = Modifier
@@ -207,6 +269,72 @@ fun TournamentDetailScreen(
                 }
             }
             item { TournamentWeatherCard(tournament = tournament, isSilver = user.isSilver) }
+            if (isCreator) {
+                if (onManageProducts != null) {
+                    item {
+                        HostNavRow(
+                            icon = Icons.Default.ConfirmationNumber,
+                            title = "Manage Ticket Types & Prices",
+                            subtitle = "Set entry fees, add-ons, and team options",
+                            onClick = onManageProducts,
+                        )
+                    }
+                }
+                if (onManageParticipants != null) {
+                    item {
+                        val invitedCount = participants.count { it.status == "invited" }
+                        val maxStr = tournament.maxPlayers?.let { " / $it" }.orEmpty()
+                        HostNavRow(
+                            icon = Icons.Default.Groups,
+                            title = "Manage Golfers",
+                            subtitle = "$filled$maxStr registered · $invitedCount invited",
+                            onClick = onManageParticipants,
+                        )
+                    }
+                }
+                if (tournament.paymentMode != "external" && onConnectStripe != null) {
+                    item {
+                        if (stripeConnected == true) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(LinksideColors.Success.copy(alpha = 0.12f))
+                                    .padding(14.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(Icons.Default.CheckCircle, contentDescription = null, tint = LinksideColors.Success)
+                                Column {
+                                    Text("Stripe Payments Active", fontWeight = FontWeight.SemiBold, color = LinksideColors.TextPrimary)
+                                    Text("Golfers can pay to register for this tournament.", style = MaterialTheme.typography.bodySmall, color = LinksideColors.TextSecondary)
+                                }
+                            }
+                        } else if (stripeConnected == false) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(androidx.compose.ui.graphics.Color(0xFF5C47D9))
+                                    .clickable(onClick = onConnectStripe)
+                                    .padding(14.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(Icons.Default.CreditCard, contentDescription = null, tint = androidx.compose.ui.graphics.Color.White)
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text("Connect Stripe to Accept Payments", fontWeight = FontWeight.SemiBold, color = androidx.compose.ui.graphics.Color.White)
+                                    Text(
+                                        if (isOnboarding) "Opening…" else "Required before golfers can pay to register.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.8f),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             item {
                 Row(
                     modifier = Modifier
@@ -326,6 +454,13 @@ fun TournamentDetailScreen(
                     )
                 }
             }
+            if (isCreator && onCancelTournament != null) {
+                item {
+                    TextButton(onClick = { showCancelConfirm = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Cancel Tournament", color = LinksideColors.Danger)
+                    }
+                }
+            }
         }
     }
 
@@ -351,6 +486,47 @@ fun TournamentDetailScreen(
                 TextButton(onClick = { showWithdrawConfirm = false }) { Text("Cancel") }
             },
         )
+    }
+    if (showCancelConfirm) {
+        AlertDialog(
+            onDismissRequest = { showCancelConfirm = false },
+            title = { Text("Cancel Tournament") },
+            text = { Text("This will permanently delete the tournament and notify participants.") },
+            confirmButton = {
+                TextButton(onClick = { showCancelConfirm = false; onCancelTournament?.invoke() }) {
+                    Text("Cancel Tournament", color = LinksideColors.Danger)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showCancelConfirm = false }) { Text("Keep") }
+            },
+        )
+    }
+}
+
+@Composable
+private fun HostNavRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(LinksideColors.Card)
+            .clickable(onClick = onClick)
+            .padding(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, contentDescription = null, tint = LinksideColors.AccentLabel)
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, fontWeight = FontWeight.SemiBold, color = LinksideColors.TextPrimary)
+            Text(subtitle, color = LinksideColors.TextSecondary, style = MaterialTheme.typography.bodySmall)
+        }
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = LinksideColors.TextSecondary)
     }
 }
 

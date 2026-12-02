@@ -1,5 +1,6 @@
 package com.linkside.app.data.model
 
+import com.linkside.app.ui.tournaments.TournamentFormState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -67,6 +68,42 @@ class TournamentLogicTest {
             "https://api.example.com/join/tournament/tid",
             tournamentJoinUrl("https://api.example.com", "tid", null),
         )
+    }
+
+    @Test
+    fun startingHolesClampToOneThroughTwentySeven() {
+        assertEquals(18, TournamentGrouping.resolvedStartingHoles(null))
+        assertEquals(1, TournamentGrouping.resolvedStartingHoles(0))
+        assertEquals(9, TournamentGrouping.resolvedStartingHoles(9))
+        assertEquals(27, TournamentGrouping.resolvedStartingHoles(100))
+    }
+
+    @Test
+    fun selectableFormatsHideMatchPlayAndSkins() {
+        assertFalse(SELECTABLE_TOURNAMENT_FORMATS.contains("match_play"))
+        assertFalse(SELECTABLE_TOURNAMENT_FORMATS.contains("skins"))
+        assertEquals("Stroke Play", tournamentFormatLabel("stroke_play"))
+    }
+
+    @Test
+    fun openRegistrationRequiresNameCourseAndFeeWhenLinksidePay() {
+        assertFalse(TournamentFormState().canOpen)
+        assertFalse(TournamentFormState(name = "Spring", courseName = "Pebble").canOpen)
+        val ready = TournamentFormState(name = "Spring", courseName = "Pebble", entryFee = "75")
+        assertTrue(ready.canSubmit)
+        assertTrue(ready.canOpen)
+        val external = TournamentFormState(name = "Spring", courseName = "Pebble", paymentMode = "external")
+        assertTrue(external.canOpen)
+    }
+
+    @Test
+    fun hostRefundRequiresPaidOnline() {
+        val paid = TournamentParticipant(id = "1", name = "Pat", paidOnline = true, paymentStatus = "paid")
+        val cash = TournamentParticipant(id = "2", name = "Sam", paymentStatus = "paid")
+        val refunded = TournamentParticipant(id = "3", name = "Kim", paidOnline = true, paymentStatus = "refunded")
+        assertTrue(paid.canRefund)
+        assertFalse(cash.canRefund)
+        assertFalse(refunded.canRefund)
     }
 
     @Test

@@ -20,11 +20,14 @@ data class Tournament(
     val paymentMode: String? = null,
     val creatorId: String? = null,
     val notes: String? = null,
+    val silentAuctionUrl: String? = null,
+    val startingHoles: Int? = null,
     val status: String = "draft",
     val createdAt: Long? = null,
     val filledSpots: Int? = null,
     val myParticipantStatus: String? = null,
 ) {
+    fun isCreator(userId: String): Boolean = creatorId == userId
     val isOpen: Boolean get() = status == "open"
     val isRegistered: Boolean
         get() = myParticipantStatus in setOf("registered", "checked_in", "waitlist")
@@ -95,8 +98,12 @@ data class TournamentParticipant(
     val cartNumber: Int? = null,
     val startingHole: Int? = null,
     val paymentStatus: String? = null,
+    val paidOnline: Boolean? = null,
     val productId: String? = null,
 ) {
+    val isPaid: Boolean get() = paymentStatus?.lowercase() == "paid"
+    val isRefunded: Boolean get() = paymentStatus?.lowercase() == "refunded"
+    val canRefund: Boolean get() = paidOnline == true && !isRefunded
     val hasAssignment: Boolean
         get() = !teamName.isNullOrBlank() ||
             !groupName.isNullOrBlank() ||
@@ -182,7 +189,118 @@ data class TournamentParticipantResponse(
 object TournamentGrouping {
     const val PLAYERS_PER_TEAM = 4
     const val PLAYERS_PER_GROUP = 8
+    const val DEFAULT_STARTING_HOLES = 18
+    const val MAX_STARTING_HOLES = 27
+
+    fun resolvedStartingHoles(value: Int?): Int =
+        (value ?: DEFAULT_STARTING_HOLES).coerceIn(1, MAX_STARTING_HOLES)
 }
+
+val SELECTABLE_TOURNAMENT_FORMATS = listOf("stroke_play", "scramble", "best_ball")
+
+fun tournamentFormatLabel(format: String): String = when (format) {
+    "stroke_play" -> "Stroke Play"
+    "scramble" -> "Scramble"
+    "best_ball" -> "Best Ball"
+    "match_play" -> "Match Play (Coming Soon)"
+    "skins" -> "Skins (Coming Soon)"
+    else -> format.replace('_', ' ').replaceFirstChar { it.uppercase() }
+}
+
+fun tournamentStatusLabel(status: String): String = when (status) {
+    "draft" -> "Draft"
+    "open" -> "Open"
+    "in_progress" -> "In Progress"
+    "complete" -> "Complete"
+    else -> status.replace('_', ' ').replaceFirstChar { it.uppercase() }
+}
+
+data class CreateTournamentRequest(
+    val name: String,
+    val date: Long,
+    val courseName: String,
+    val courseId: String? = null,
+    val format: String,
+    val handicapFormat: String,
+    val maxPlayers: Int? = null,
+    val startingHoles: Int? = null,
+    val entryFee: Double? = null,
+    val notes: String? = null,
+    val silentAuctionUrl: String? = null,
+    val invites: List<Map<String, String>> = emptyList(),
+    val status: String = "draft",
+    val startTime: String? = null,
+    val paymentMode: String? = null,
+)
+
+data class UpdateTournamentRequest(
+    val name: String? = null,
+    val date: Long? = null,
+    val courseName: String? = null,
+    val courseId: String? = null,
+    val format: String? = null,
+    val handicapFormat: String? = null,
+    val maxPlayers: Int? = null,
+    val startingHoles: Int? = null,
+    val entryFee: Double? = null,
+    val notes: String? = null,
+    val silentAuctionUrl: String? = null,
+    val status: String? = null,
+    val startTime: String? = null,
+    val paymentMode: String? = null,
+)
+
+data class TournamentMutationResponse(
+    val ok: Boolean,
+    val tournament: Tournament? = null,
+    val error: String? = null,
+)
+
+data class CreateTournamentProductRequest(
+    val name: String,
+    val priceCents: Int,
+    val description: String? = null,
+    val isAddon: Boolean = false,
+)
+
+data class TournamentProductMutationResponse(
+    val ok: Boolean,
+    val product: TournamentProduct? = null,
+    val error: String? = null,
+)
+
+data class TournamentInvitePayload(
+    val phone: String,
+    val name: String,
+    val email: String? = null,
+)
+
+data class AddTournamentParticipantsRequest(
+    val invites: List<TournamentInvitePayload>,
+)
+
+data class TournamentParticipantsMutationResponse(
+    val ok: Boolean,
+    val participants: List<TournamentParticipant> = emptyList(),
+    val error: String? = null,
+)
+
+data class SendTournamentInvitesRequest(
+    val phones: List<String>,
+)
+
+data class SendTournamentInvitesResponse(
+    val ok: Boolean,
+    val sent: Int = 0,
+    val emailed: Int = 0,
+    val skipped: List<String> = emptyList(),
+    val message: String? = null,
+    val error: String? = null,
+)
+
+data class SetParticipantPaymentRequest(
+    val paymentStatus: String,
+)
 
 data class TournamentSponsor(
     val id: String,

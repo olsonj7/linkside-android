@@ -48,11 +48,18 @@ import com.linkside.app.data.model.TeeTimeDates
 import com.linkside.app.data.model.TeeTimeResponse
 import com.linkside.app.data.model.TeeTimeChatMessage
 import com.linkside.app.data.model.TeeTimeScorecard
+import com.linkside.app.data.model.AddTournamentParticipantsRequest
+import com.linkside.app.data.model.CreateTournamentProductRequest
+import com.linkside.app.data.model.CreateTournamentRequest
 import com.linkside.app.data.model.MyTeamResponse
+import com.linkside.app.data.model.SendTournamentInvitesRequest
+import com.linkside.app.data.model.SendTournamentInvitesResponse
+import com.linkside.app.data.model.SetParticipantPaymentRequest
 import com.linkside.app.data.model.TeamInvitePayload
 import com.linkside.app.data.model.TeamInviteRequest
 import com.linkside.app.data.model.Tournament
 import com.linkside.app.data.model.TournamentAnnouncement
+import com.linkside.app.data.model.TournamentInvitePayload
 import com.linkside.app.data.model.TournamentParticipant
 import com.linkside.app.data.model.TournamentPaymentIntentRequest
 import com.linkside.app.data.model.TournamentPaymentIntentResponse
@@ -62,6 +69,7 @@ import com.linkside.app.data.model.TournamentRegisterRequest
 import com.linkside.app.data.model.TournamentRegisterResponse
 import com.linkside.app.data.model.TournamentSponsor
 import com.linkside.app.data.model.UpdateTeamNameRequest
+import com.linkside.app.data.model.UpdateTournamentRequest
 import com.linkside.app.data.model.TripChatMessage
 import com.linkside.app.data.model.SendIdeaMessageRequest
 import com.linkside.app.data.model.SendTripMessageRequest
@@ -1291,6 +1299,119 @@ class LinksideRepository(
         val response = runCatching { runApi { api.fetchTournamentAnnouncements(id) } }.getOrNull() ?: return emptyList()
         if (!response.ok) return emptyList()
         return response.announcements
+    }
+
+    suspend fun createTournament(body: CreateTournamentRequest): Tournament {
+        val response = runApi { api.createTournament(body) }
+        if (!response.ok || response.tournament == null) {
+            throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to create tournament")
+        }
+        return response.tournament
+    }
+
+    suspend fun updateTournament(id: String, body: UpdateTournamentRequest): Tournament {
+        val response = runApi { api.updateTournament(id, body) }
+        if (!response.ok || response.tournament == null) {
+            throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to update tournament")
+        }
+        return response.tournament
+    }
+
+    suspend fun deleteTournament(id: String) {
+        val response = runApi { api.deleteTournament(id) }
+        if (!response.ok) {
+            throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to cancel tournament")
+        }
+    }
+
+    suspend fun createTournamentProduct(
+        id: String,
+        name: String,
+        priceCents: Int,
+        description: String?,
+        isAddon: Boolean,
+    ): TournamentProduct {
+        val response = runApi {
+            api.createTournamentProduct(
+                id,
+                CreateTournamentProductRequest(
+                    name = name,
+                    priceCents = priceCents,
+                    description = description,
+                    isAddon = isAddon,
+                ),
+            )
+        }
+        if (!response.ok || response.product == null) {
+            throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to add product")
+        }
+        return response.product
+    }
+
+    suspend fun deleteTournamentProduct(id: String, productId: String) {
+        val response = runApi { api.deleteTournamentProduct(id, productId) }
+        if (!response.ok) {
+            throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to delete product")
+        }
+    }
+
+    suspend fun addTournamentParticipants(
+        id: String,
+        invites: List<TournamentInvitePayload>,
+    ): List<TournamentParticipant> {
+        val response = runApi {
+            api.addTournamentParticipants(id, AddTournamentParticipantsRequest(invites))
+        }
+        if (!response.ok) {
+            throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to add golfers")
+        }
+        return response.participants
+    }
+
+    suspend fun removeTournamentParticipant(id: String, phone: String) {
+        val encoded = java.net.URLEncoder.encode(phone, Charsets.UTF_8.name()).replace("+", "%20")
+        val response = runApi { api.removeTournamentParticipant(id, encoded) }
+        if (!response.ok) {
+            throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to remove golfer")
+        }
+    }
+
+    suspend fun hostRegisterParticipant(id: String, participantId: String): TournamentParticipant {
+        val response = runApi { api.hostRegisterParticipant(id, participantId) }
+        if (!response.ok || response.participant == null) {
+            throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to register golfer")
+        }
+        return response.participant
+    }
+
+    suspend fun setParticipantPayment(id: String, participantId: String, paid: Boolean): TournamentParticipant {
+        val response = runApi {
+            api.setParticipantPayment(
+                id,
+                participantId,
+                SetParticipantPaymentRequest(if (paid) "paid" else "unpaid"),
+            )
+        }
+        if (!response.ok || response.participant == null) {
+            throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to update payment")
+        }
+        return response.participant
+    }
+
+    suspend fun refundParticipant(id: String, participantId: String): TournamentParticipant {
+        val response = runApi { api.refundParticipant(id, participantId) }
+        if (!response.ok || response.participant == null) {
+            throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to refund")
+        }
+        return response.participant
+    }
+
+    suspend fun sendTournamentInvites(id: String, phones: List<String>): SendTournamentInvitesResponse {
+        val response = runApi { api.sendTournamentInvites(id, SendTournamentInvitesRequest(phones)) }
+        if (!response.ok) {
+            throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to send invites")
+        }
+        return response
     }
 
     suspend fun withdrawFromTournament(id: String, ref: String): TournamentParticipant {

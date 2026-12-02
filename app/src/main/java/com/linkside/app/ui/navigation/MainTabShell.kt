@@ -74,6 +74,9 @@ import com.linkside.app.ui.ideas.IdeaThreadDetailScreen
 import com.linkside.app.ui.ideas.IdeaThreadsScreen
 import com.linkside.app.ui.notifications.NotificationsScreen
 import com.linkside.app.ui.components.LinksideTopAppBar
+import com.linkside.app.ui.components.Tier
+import com.linkside.app.ui.components.TierUpsellSheet
+import com.linkside.app.ui.components.hasTier
 import com.linkside.app.ui.components.MentionCandidate
 import com.linkside.app.ui.components.ProfileAvatarView
 import com.linkside.app.ui.home.ComingSoonKind
@@ -1278,7 +1281,8 @@ fun MainTabShell(
                 composable(Routes.Tournaments) {
                     LaunchedEffect(Unit) { tournamentViewModel.loadTournaments() }
                     TournamentsScreen(
-                        tournaments = tournamentState.tournaments.filter { !it.isWithdrawn },
+                        upcoming = tournamentViewModel.upcomingTournaments(),
+                        recent = tournamentViewModel.recentTournaments(),
                         isLoading = tournamentState.isLoading,
                         onBack = { homeNav.safePopBack(Routes.HomeMain) },
                         onTournamentClick = { tid -> homeNav.navigate(Routes.tournamentDetail(tid)) },
@@ -1542,10 +1546,20 @@ fun MainTabShell(
                 composable(Routes.Tournaments) {
                     BackHandler(enabled = selectedTab == MainTab.Tourneys.tag) { }
                     LaunchedEffect(Unit) { tournamentViewModel.loadTournaments() }
+                    var showGoldUpsell by remember { mutableStateOf(false) }
+                    if (showGoldUpsell) TierUpsellSheet(Tier.Gold) { showGoldUpsell = false }
                     TournamentsScreen(
-                        tournaments = tournamentState.tournaments.filter { !it.isWithdrawn },
+                        upcoming = tournamentViewModel.upcomingTournaments(),
+                        recent = tournamentViewModel.recentTournaments(),
                         isLoading = tournamentState.isLoading,
                         onBack = null,
+                        onCreate = {
+                            if (user.hasTier(Tier.Gold)) {
+                                tourneysNav.navigate(Routes.CreateTournament) { launchSingleTop = true }
+                            } else {
+                                showGoldUpsell = true
+                            }
+                        },
                         onTournamentClick = { tid -> tourneysNav.navigate(Routes.tournamentDetail(tid)) },
                     )
                 }

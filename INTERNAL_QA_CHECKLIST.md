@@ -168,11 +168,21 @@ Parity is vs the **iOS app** only (`Linkside/Linkside/`). Marketing site and web
 - [ ] **My Team:** registered player with a team opens My Team; add teammates; Text Teammate SMS for off-app golfers
 - [ ] **Player extras:** weather card (forecast ≤16 days; AI caddie if Silver); sponsor logos; prize holes; announcements
 
+## Batch 8 — tournament hosting I
+- Implemented on `cursor/android-batch-8-tournament-hosting` (stacks on Batch 7 → 6 → 5 → 4 → 3). Mark pass/fail on device:
+- [ ] **Create:** Tourneys + opens create; Guided Setup vs Start from Scratch; Gold gate
+- [ ] **Wizard:** 4 field steps + review; Open for Registration vs Save as Draft; course search
+- [ ] **Formats:** Stroke Play / Scramble / Best Ball only (no Match Play / Skins)
+- [ ] **Edit / cancel:** host sees edit pencil; Cancel Tournament removes it
+- [ ] **Products:** Manage Products add/delete; required vs optional; amounts in dollars
+- [ ] **Participants:** Manage Golfers add from golfers / manual / add self; send invites; register / resend; mark paid / unpaid; refund (Stripe-paid only); remove
+- [ ] **Stripe Connect:** host row Connect to Stripe / Stripe Connected; onboarding URL opens browser
+
 ## Known gaps (don’t file as new bugs)
 - Glow Golf waitlist — removed from Android for now (still coming soon on iOS)
 - Invite Contest / Invite & Earn — not on Android (contest still on iOS; Invite & Earn deleted on iOS)
 - Simulator admin / staff hub — Batch 11
-- Tournament hosting — Batches 8–9
+- Tournament hosting II (groups, check-in, sponsors, prizes host, cart signs) — Batch 9
 - Invite Autopilot / Expo — Batch 10
 - AI Swing Check / staff admin — Batch 11
 - Marketing site / web app features that are not in the iOS app
