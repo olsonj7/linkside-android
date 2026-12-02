@@ -4,7 +4,7 @@ Goal: every user-facing feature in `linkside-ios` ships on Android, delivered in
 
 Feature-by-feature status lives in [BRONZE_PARITY.md](./BRONZE_PARITY.md). This file is the delivery plan.
 
-**Last iOS re-scan:** Dec 2, 2026 (`Linkside/Linkside/` only). iOS is a 5-tab app (Home · Simulators · Trips · Tourneys · Profile) with Home action cards. Android is still 3 tabs (Home · Golfers · Profile). Subscriptions are off on both, so Silver/Gold features are in scope.
+**Last iOS re-scan:** Dec 2, 2026 (`Linkside/Linkside/` only). Both apps use 5 tabs (Home · Simulators · Trips · Tourneys · Profile) with Home action cards. Subscriptions are off on both, so Silver/Gold features are in scope.
 
 **Out of scope:** Invite Contest (`ContestCardView` / `linkside://contest` — still on iOS, run from the admin site), in-app purchases / upsells, GolfNow "Find Tee Times" (shelved on iOS), Brand Kit export (dev-only), Glow Golf waitlist (iOS coming-soon; hidden on Android), Apple Sign-In, guest login (iOS has the API but no Welcome button).
 
@@ -69,7 +69,7 @@ iOS kept shipping on tee times, trips, home, and threads after Android Batch 1�
 | Profile: **Share Linkside with a friend** (`getlinkside.com/get`) | `AccountView` | S |
 | Delete tee-time / trip photos | iOS photo grids | S |
 
-### Batch 4 — App shell + Outings
+### Batch 4 — App shell + Outings — ✅ done
 | Item | iOS reference | Size |
 |------|---------------|------|
 | Tabs: Home · Simulators · Trips · Tourneys · Profile (Golfers moves into Home / Profile) | `ContentView`, `HomeActionCards` | M |
@@ -79,7 +79,7 @@ iOS kept shipping on tee times, trips, home, and threads after Android Batch 1�
 | Outings: create, Home section, detail, RSVP, assign, edit, cancel, push route | `CreateTeeTimeView(isOuting:)`, `OutingDetailView`, `EditOutingView`, `/outings/*` | L |
 | Past outings in Profile Previous Rounds | `AccountView` `pastOutings` | S |
 
-Simulators / Trips / Tourneys tabs can show their existing content or a placeholder until their batches land.
+Simulators tab is a placeholder until Batch 5. Trips tab lists invited trips (hosting is Batch 6). Tourneys tab uses the existing player list. Glow Golf stays hidden. Create Golf Trip and AI Swing Check cards go to coming-soon screens.
 
 ### Batch 5 — Payments foundation + Simulator rentals
 | Item | iOS reference | Size |

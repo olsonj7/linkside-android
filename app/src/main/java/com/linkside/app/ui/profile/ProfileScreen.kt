@@ -104,6 +104,7 @@ fun ProfileScreen(
     declinedTrips: List<GolfTrip> = emptyList(),
     withdrawnTournaments: List<Tournament> = emptyList(),
     previousTeeTimes: List<TeeTime> = emptyList(),
+    pastOutings: List<com.linkside.app.data.model.Outing> = emptyList(),
     roundScores: Map<String, Int> = emptyMap(),
     onDarkModeChange: (Boolean) -> Unit,
     onEditProfile: () -> Unit,
@@ -116,6 +117,7 @@ fun ProfileScreen(
     onDeclinedTripClick: (String) -> Unit = {},
     onWithdrawnTournamentClick: (String) -> Unit = {},
     onPreviousTeeTimeClick: (String) -> Unit = {},
+    onPastOutingClick: (String) -> Unit = {},
     onOpenStats: () -> Unit = {},
     notificationPrefs: Map<String, Boolean> = emptyMap(),
     onNotificationPrefChange: (String, Boolean) -> Unit = { _, _ -> },
@@ -329,7 +331,10 @@ fun ProfileScreen(
                             Text("My Stats", color = LinksideColors.AccentLabel, fontWeight = FontWeight.SemiBold)
                         }
                     }
-                    if (previousTeeTimes.isEmpty()) {
+                    val pastItems = (previousTeeTimes.map { PastGolf.Round(it) } +
+                        pastOutings.map { PastGolf.OutingItem(it) })
+                        .sortedByDescending { it.sortInstant }
+                    if (pastItems.isEmpty()) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -351,12 +356,18 @@ fun ProfileScreen(
                             )
                         }
                     } else {
-                        previousTeeTimes.forEach { teeTime ->
-                            PreviousTeeTimeRow(
-                                teeTime = teeTime,
-                                score = roundScores[teeTime.id],
-                                onClick = { onPreviousTeeTimeClick(teeTime.id) },
-                            )
+                        pastItems.forEach { item ->
+                            when (item) {
+                                is PastGolf.Round -> PreviousTeeTimeRow(
+                                    teeTime = item.teeTime,
+                                    score = roundScores[item.teeTime.id],
+                                    onClick = { onPreviousTeeTimeClick(item.teeTime.id) },
+                                )
+                                is PastGolf.OutingItem -> PreviousOutingRow(
+                                    outing = item.outing,
+                                    onClick = { onPastOutingClick(item.outing.id) },
+                                )
+                            }
                         }
                     }
                 }
@@ -783,6 +794,68 @@ private fun WithdrawnTournamentRow(
             Icons.AutoMirrored.Filled.KeyboardArrowRight,
             contentDescription = null,
             tint = LinksideColors.TextSecondary,
+        )
+    }
+}
+
+private sealed class PastGolf {
+    abstract val sortInstant: java.time.Instant?
+    data class Round(val teeTime: TeeTime) : PastGolf() {
+        override val sortInstant get() = teeTime.parsedInstant()
+    }
+    data class OutingItem(val outing: com.linkside.app.data.model.Outing) : PastGolf() {
+        override val sortInstant get() = outing.startInstant()
+    }
+}
+
+@Composable
+private fun PreviousOutingRow(
+    outing: com.linkside.app.data.model.Outing,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .background(LinksideColors.Card)
+            .clickable(onClick = onClick)
+            .padding(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            Icons.Default.GolfCourse,
+            contentDescription = null,
+            tint = LinksideColors.AccentLabel,
+        )
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                outing.displayTitle,
+                fontWeight = FontWeight.SemiBold,
+                color = LinksideColors.TextPrimary,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Text(
+                "Golf outing · ${outing.formattedDate()}",
+                color = LinksideColors.TextSecondary,
+                style = MaterialTheme.typography.labelMedium,
+            )
+        }
+        Text(
+            text = "View",
+            fontWeight = FontWeight.SemiBold,
+            color = LinksideColors.AccentLabel,
+            style = MaterialTheme.typography.labelMedium,
+            modifier = Modifier
+                .clip(RoundedCornerShape(50))
+                .background(LinksideColors.AccentLabel.copy(alpha = 0.14f))
+                .padding(horizontal = 10.dp, vertical = 6.dp),
+        )
+        Icon(
+            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = LinksideColors.TextSecondary,
+            modifier = Modifier.size(18.dp),
         )
     }
 }

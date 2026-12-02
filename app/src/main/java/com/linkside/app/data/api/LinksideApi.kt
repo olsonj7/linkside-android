@@ -42,6 +42,13 @@ import com.linkside.app.data.model.AvatarsResponse
 import com.linkside.app.data.model.NotificationPrefRequest
 import com.linkside.app.data.model.NotificationPrefsResponse
 import com.linkside.app.data.model.OkResponse
+import com.linkside.app.data.model.OutingAssignRequest
+import com.linkside.app.data.model.OutingRemoveInviteRequest
+import com.linkside.app.data.model.OutingResponse
+import com.linkside.app.data.model.OutingRsvpRequest
+import com.linkside.app.data.model.OutingsListResponse
+import com.linkside.app.data.model.CreateOutingRequest
+import com.linkside.app.data.model.UpdateOutingRequest
 import com.linkside.app.data.model.PhotoResponse
 import com.linkside.app.data.model.PhotosResponse
 import com.linkside.app.data.model.PostAnnouncementRequest
@@ -557,6 +564,45 @@ interface LinksideApi {
         @Path("id") id: String,
         @Body body: TournamentRegisterRequest,
     ): TournamentRegisterResponse
+
+    @GET("outings")
+    suspend fun fetchOutings(): OutingsListResponse
+
+    @GET("outings/{id}")
+    suspend fun fetchOuting(@Path("id") id: String): OutingResponse
+
+    @POST("outings")
+    suspend fun createOuting(@Body body: CreateOutingRequest): OutingResponse
+
+    @PATCH("outings/{id}")
+    suspend fun updateOuting(@Path("id") id: String, @Body body: UpdateOutingRequest): OutingResponse
+
+    @DELETE("outings/{id}")
+    suspend fun cancelOuting(@Path("id") id: String): OkResponse
+
+    @POST("outings/{outingId}/assign")
+    suspend fun reassignOutingGolfer(
+        @Path("outingId") outingId: String,
+        @Body body: OutingAssignRequest,
+    ): OutingResponse
+
+    @POST("outings/{outingId}/invites")
+    suspend fun addOutingInvites(
+        @Path("outingId") outingId: String,
+        @Body body: AddInvitesRequest,
+    ): OutingResponse
+
+    @POST("outings/{outingId}/remove-invite")
+    suspend fun removeOutingInvite(
+        @Path("outingId") outingId: String,
+        @Body body: OutingRemoveInviteRequest,
+    ): OutingResponse
+
+    @POST("outings/{outingId}/rsvp")
+    suspend fun setOutingRsvp(
+        @Path("outingId") outingId: String,
+        @Body body: OutingRsvpRequest,
+    ): OutingResponse
 
     // Self RSVP update (e.g. withdraw). Backend matches by the authenticated user,
     // so the path segment is only a placeholder.

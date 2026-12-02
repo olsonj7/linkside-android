@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Cancel
@@ -76,6 +77,7 @@ fun GolfersScreen(
     onAddManual: () -> Unit,
     onRemove: (Friend) -> Unit,
     onInviteToApp: (Friend) -> Unit,
+    onBack: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     var searchText by remember { mutableStateOf("") }
@@ -107,12 +109,22 @@ fun GolfersScreen(
                         )
                     },
                     navigationIcon = {
-                        IconButton(onClick = onRefresh, enabled = !isLoading) {
-                            Icon(
-                                Icons.Default.Refresh,
-                                contentDescription = "Refresh",
-                                tint = LinksideColors.AccentLabel,
-                            )
+                        if (onBack != null) {
+                            IconButton(onClick = onBack) {
+                                Icon(
+                                    Icons.AutoMirrored.Filled.ArrowBack,
+                                    contentDescription = "Back",
+                                    tint = LinksideColors.TextPrimary,
+                                )
+                            }
+                        } else {
+                            IconButton(onClick = onRefresh, enabled = !isLoading) {
+                                Icon(
+                                    Icons.Default.Refresh,
+                                    contentDescription = "Refresh",
+                                    tint = LinksideColors.AccentLabel,
+                                )
+                            }
                         }
                     },
                     colors = TopAppBarDefaults.centerAlignedTopAppBarColors(

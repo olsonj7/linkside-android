@@ -8,7 +8,16 @@ object Routes {
     const val Onboarding = "onboarding"
 
     const val HomeMain = "home_main"
+    const val Golfers = "golfers_main"
+    const val SimulatorsMain = "simulators_main"
+    const val TripsMain = "trips_main"
     const val CreateTeeTime = "create_tee_time"
+    const val CreateOuting = "create_outing"
+    const val OutingDetail = "outing_detail/{id}"
+    const val EditOuting = "edit_outing/{id}"
+    const val OnlineBooking = "online_booking"
+    const val ComingSoonTrip = "coming_soon_trip"
+    const val ComingSoonSwing = "coming_soon_swing"
     const val EditTeeTime = "edit_tee_time/{id}"
     const val TeeTimeDetail = "tee_time_detail/{id}"
     const val TeeTimeChat = "tee_time_chat/{id}"
@@ -45,6 +54,20 @@ object Routes {
     fun roundSummary(id: String): String = "round_summary/${id.encodeRoute()}"
     fun playerOfTheDay(id: String): String = "player_of_the_day/${id.encodeRoute()}"
     fun tournamentDetail(id: String): String = "tournament_detail/${id.encodeRoute()}"
+    fun outingDetail(id: String): String = "outing_detail/${id.encodeRoute()}"
+    fun editOuting(id: String): String = "edit_outing/${id.encodeRoute()}"
+}
+
+enum class MainTab(val tag: Int, val label: String) {
+    Home(0, "Home"),
+    Simulators(5, "Simulators"),
+    Trips(1, "Trips"),
+    Tourneys(2, "Tourneys"),
+    Profile(4, "Profile");
+
+    companion object {
+        fun fromTag(tag: Int): MainTab = entries.firstOrNull { it.tag == tag } ?: Home
+    }
 }
 
 private fun String.encodeRoute(): String = java.net.URLEncoder.encode(this, Charsets.UTF_8.name())

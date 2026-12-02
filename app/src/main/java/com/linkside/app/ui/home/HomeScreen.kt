@@ -102,6 +102,10 @@ fun HomeScreen(
     golferCount: Int = 0,
     onAddGolfers: () -> Unit = {},
     onNotificationsEnabled: () -> Unit = {},
+    outings: List<com.linkside.app.data.model.Outing> = emptyList(),
+    isOutingsLoading: Boolean = false,
+    onOutingClick: (String) -> Unit = {},
+    onHomeAction: (HomeAction) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var dismissedAddGolfersPrompt by rememberSaveable { mutableStateOf(false) }
@@ -152,7 +156,7 @@ fun HomeScreen(
         },
     ) { padding ->
         PullToRefreshBox(
-            isRefreshing = isLoading || isTripsLoading,
+            isRefreshing = isLoading || isTripsLoading || isOutingsLoading,
             onRefresh = onRefresh,
             modifier = Modifier
                 .fillMaxSize()
@@ -177,14 +181,6 @@ fun HomeScreen(
                     }
                 }
 
-                item {
-                    PrimaryButton(
-                        title = "Create Tee Time",
-                        onClick = onCreateTeeTime,
-                        icon = Icons.Default.AddCircle,
-                    )
-                }
-
                 if (golferCount == 0 && !dismissedAddGolfersPrompt) {
                     item {
                         AddGolfersPromptCard(
@@ -204,14 +200,6 @@ fun HomeScreen(
                     }
                 }
 
-                item {
-                    friendGroupsSection(
-                        groups = groups,
-                        onManage = onFriendGroups,
-                        onGroupClick = onEditGroup,
-                    )
-                }
-
                 if (currentRounds.isNotEmpty()) {
                     item {
                         currentRoundSection(
@@ -222,30 +210,41 @@ fun HomeScreen(
                     }
                 }
 
-                item {
-                    upcomingTeeTimesSection(
-                        teeTimes = upcomingTeeTimes,
-                        user = user,
-                        isLoading = isLoading,
-                        onCreateTeeTime = onCreateTeeTime,
-                        onTeeTimeClick = onTeeTimeClick,
-                    )
+                if (upcomingTeeTimes.isNotEmpty() || (isLoading && teeTimes.isEmpty())) {
+                    item {
+                        upcomingTeeTimesSection(
+                            teeTimes = upcomingTeeTimes,
+                            user = user,
+                            isLoading = isLoading,
+                            onCreateTeeTime = onCreateTeeTime,
+                            onTeeTimeClick = onTeeTimeClick,
+                        )
+                    }
+                }
+
+                val upcomingOutings = outings.filter { !it.isPast() }
+                if (upcomingOutings.isNotEmpty()) {
+                    item {
+                        golfOutingsSection(
+                            outings = upcomingOutings,
+                            onOutingClick = onOutingClick,
+                        )
+                    }
+                }
+
+                val visibleTrips = trips.filter { !it.hasEnded() }
+                if (visibleTrips.isNotEmpty() || (isTripsLoading && trips.isEmpty())) {
+                    item {
+                        golfTripsSection(
+                            trips = visibleTrips.take(2),
+                            isLoading = isTripsLoading,
+                            onTripClick = onTripClick,
+                        )
+                    }
                 }
 
                 item {
-                    ideaThreadsSection(
-                        threads = ideaThreads,
-                        onSeeAll = onIdeaThreads,
-                        onThreadClick = onIdeaThreadClick,
-                    )
-                }
-
-                item {
-                    golfTripsSection(
-                        trips = trips,
-                        isLoading = isTripsLoading,
-                        onTripClick = onTripClick,
-                    )
+                    HomeActionCards(onAction = onHomeAction)
                 }
 
                 item { Spacer(modifier = Modifier.height(16.dp)) }
@@ -389,6 +388,50 @@ private fun upcomingTeeTimesSection(
                         teeTime = teeTime,
                         isHosting = teeTime.creatorId == user.id,
                         onClick = { onTeeTimeClick(teeTime.id) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun golfOutingsSection(
+    outings: List<com.linkside.app.data.model.Outing>,
+    onOutingClick: (String) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SectionHeader(title = "GOLF OUTINGS", accentColor = LinksideColors.Accent)
+        outings.forEach { outing ->
+            Card(
+                onClick = { onOutingClick(outing.id) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .themeCardShape(14.dp),
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = LinksideColors.Card),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Icon(Icons.Default.People, contentDescription = null, tint = LinksideColors.AccentLabel)
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(outing.displayTitle, fontWeight = FontWeight.SemiBold, color = LinksideColors.TextPrimary)
+                        Text(
+                            "${outing.teeTimeCount} tee times · ${outing.confirmedCount}/${outing.golfersNeeded} in",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = LinksideColors.TextSecondary,
+                        )
+                    }
+                    Icon(
+                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = LinksideColors.TextTertiary,
                     )
                 }
             }

@@ -31,11 +31,11 @@ Do **not** build in-app purchases, upgrade sheets or Manage Subscription until t
 
 | Feature | iOS | Android | Size | Notes |
 |---------|-----|---------|------|-------|
-| Tabs | Home · Simulators · Trips · Tourneys · Profile | Home · Golfers · Profile | M | Batch 4. iOS moved Golfers into Home cards / Account |
-| Home action cards (Book / Plan / Organize / Crew / Track) | ✅ | ❌ | M | `HomeActionCards.swift`. Book Tee Time is coming-soon on iOS (not GolfNow) |
+| Tabs | Home · Simulators · Trips · Tourneys · Profile | Home · Simulators · Trips · Tourneys · Profile | M | Golfers moved into Home cards. Simulators placeholder until Batch 5 |
+| Home action cards (Book / Plan / Organize / Crew / Track) | ✅ | ✅ | M | Glow Golf hidden; Create Trip / Swing Check coming-soon |
 | Notifications inbox | ✅ | ✅ | | |
 | Notifications-denied Home banner | ✅ | ✅ | | `PushOffBanner` |
-| Deep links (`linkside://tournament`, `trip`, `expo`) | ✅ | ⚠️ | | `tournament/<id>?group=` and `trip/<id>` done; `expo` is Batch 10 |
+| Deep links (`linkside://tournament`, `trip`, `expo`) | ✅ | ⚠️ | | `tournament/<id>?group=`, `trip/<id>`, `outing/<id>` done; `expo` is Batch 10 |
 | Expo prize card | ✅ | ❌ | M | `ExpoCardView` — Batch 10 |
 | Share Linkside with a friend | ✅ | ✅ | | Profile share of `getlinkside.com/get` |
 
@@ -104,8 +104,8 @@ Do **not** build in-app purchases, upgrade sheets or Manage Subscription until t
 
 | Feature | iOS | Android | Size | Notes |
 |---------|-----|---------|------|-------|
-| Multi-slot outing create, Home section, detail, RSVP, assign, edit, cancel, push | ✅ | ❌ | L | `CreateTeeTimeView(isOuting:)`, `OutingDetailView`, `/outings/*` — Batch 4 |
-| Past outings in Profile | ✅ | ❌ | S | `AccountView` — Batch 4 |
+| Multi-slot outing create, Home section, detail, RSVP, assign, edit, cancel, push | ✅ | ✅ | L | `CreateTeeTimeScreen(isOuting)`, `OutingDetailScreen`, `/outings/*` |
+| Past outings in Profile | ✅ | ✅ | S | Merged into Previous Rounds |
 
 ## Trips
 
@@ -120,7 +120,7 @@ Do **not** build in-app purchases, upgrade sheets or Manage Subscription until t
 | Allow invite / CAN INVITE on trip roster | ✅ | ✅ | | Host taps a golfer |
 | Create / edit / delete trip, manage invitees | ✅ Silver | ❌ | L | `CreateGolfTripView`, `EditGolfTripView`, `ManageTripInviteesView` — Batch 6 |
 | Trip payments (Stripe) | ✅ Silver | ❌ | L | `…/payment-info`, `…/payment-intent` — Batch 6 |
-| Trips tab + list photos | ✅ Silver | ❌ | S | Android reaches trips from Home — Batch 6 |
+| Trips tab + list photos | ✅ Silver | ⚠️ | S | Tab lists invited trips; hosting + list photos — Batch 6 |
 | Trip deep link `linkside://trip/<id>` | ✅ | ✅ | | |
 
 ## Tournaments
@@ -133,14 +133,14 @@ Do **not** build in-app purchases, upgrade sheets or Manage Subscription until t
 | My Team | ✅ | ❌ | M | Batch 7 |
 | Weather / announcements / prizes / sponsors (player view) | ✅ | ❌ | M | Batch 7 |
 | Hosting suite (create, groups, check-in, sponsors, prizes, announcements, Stripe Connect, cart signs) | ✅ Gold | ❌ | XL | Batches 8–9 |
-| Tourneys tab | ✅ Gold | ❌ | S | Batch 4 shell |
+| Tourneys tab | ✅ Gold | ✅ | S | Player list; hosting is Batches 8–9 |
 | Match Play / Skins | coming soon | — | | Hidden on iOS; do not build |
 
 ## Scoring & stats
 
 | Feature | iOS | Android | Size | Notes |
 |---------|-----|---------|------|-------|
-| Previous rounds | ✅ | ✅ | | Profile **Previous Rounds**; Home Track card waits for Batch 4 |
+| Previous rounds | ✅ | ✅ | | Profile **Previous Rounds** + Home Track card |
 | Stats / handicap index | ✅ | ✅ | | Profile → My Stats (`/me/stats`) |
 | AI Swing Check + Saved Swings | ✅ Silver | ❌ | L | `SwingAnalysisView`, `/swing/analyze` — Batch 11 |
 | Share cards | ✅ | ✅ | | Scorecard + recap + POTD; QR → `getlinkside.com/get` |
@@ -179,6 +179,6 @@ Do **not** build in-app purchases, upgrade sheets or Manage Subscription until t
 
 See [ROADMAP.md](./ROADMAP.md) for the batched release plan.
 
-**Done:** subscriptions-off flag, Google Sign-In, tournament deep links, server SMS consent + notification prefs, golfer avatars, Batch 1 quick wins, Batch 2 scoring & stats, install URL `https://getlinkside.com/get`, Batch 3 catch-up on shipped screens.
+**Done:** subscriptions-off flag, Google Sign-In, tournament deep links, server SMS consent + notification prefs, golfer avatars, Batch 1 quick wins, Batch 2 scoring & stats, install URL `https://getlinkside.com/get`, Batch 3 catch-up on shipped screens, Batch 4 tab shell + outings.
 
-**Next:** Batch 4 tab shell + outings.
+**Next:** Batch 5 payments foundation + simulator rentals.
