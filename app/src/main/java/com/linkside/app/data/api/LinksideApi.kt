@@ -15,7 +15,11 @@ import com.linkside.app.data.model.CourseLocationResponse
 import com.linkside.app.data.model.CourseSearchResponse
 import com.linkside.app.data.model.CourseWebsiteResponse
 import com.linkside.app.data.model.CreateFriendGroupRequest
+import com.linkside.app.data.model.CrashReportRequest
+import com.linkside.app.data.model.DeliverySignatureRequest
 import com.linkside.app.data.model.ExpoJoinRequest
+import com.linkside.app.data.model.SwingAnalyzeRequest
+import com.linkside.app.data.model.SwingAnalyzeResponse
 import com.linkside.app.data.model.ExpoJoinResponse
 import com.linkside.app.data.model.ExpoSpinTokenResponse
 import com.linkside.app.data.model.ExpoStatusResponse
@@ -939,6 +943,27 @@ interface LinksideApi {
 
     @POST("expo/spin-token")
     suspend fun expoSpinToken(@Body body: ExpoJoinRequest): ExpoSpinTokenResponse
+
+    @POST("swing/analyze")
+    suspend fun analyzeSwing(@Body body: SwingAnalyzeRequest): SwingAnalyzeResponse
+
+    @GET("admin/simulator/bookings")
+    suspend fun adminFetchSimulatorBookings(
+        @Query("status") status: String? = null,
+        @Query("q") search: String? = null,
+    ): SimulatorBookingsListResponse
+
+    @GET("admin/simulator/bookings/{id}")
+    suspend fun adminFetchSimulatorBooking(@Path("id") id: String): SimulatorBookingResponse
+
+    @POST("admin/simulator/bookings/{id}/delivery-signature")
+    suspend fun adminSubmitDeliverySignature(
+        @Path("id") id: String,
+        @Body body: DeliverySignatureRequest,
+    ): SimulatorBookingResponse
+
+    @POST("internal/crash-report")
+    suspend fun uploadCrashReport(@Body body: CrashReportRequest): OkResponse
 }
 
 object ApiClient {

@@ -212,6 +212,9 @@ data class SimulatorBooking(
     val addons: List<SimulatorBookingAddon>? = null,
     val agreementSignatureName: String? = null,
     val damageAuthorization: Boolean? = null,
+    val deliverySignatureUrl: String? = null,
+    val deliverySignedName: String? = null,
+    val deliverySignedAt: Double? = null,
 ) {
     val statusLabel: String
         get() = when (status) {
@@ -262,6 +265,18 @@ data class SimulatorCreateBookingResponse(
     val bookingId: String? = null,
     val bypassed: Boolean? = null,
     val error: String? = null,
+)
+
+data class DeliverySignatureRequest(
+    val signatureDataUrl: String,
+    val signedName: String,
+)
+
+data class CrashReportRequest(
+    val buildVersion: String,
+    val osVersion: String,
+    val platform: String = "android",
+    val callStack: String,
 )
 
 data class SimulatorDiscountRequest(

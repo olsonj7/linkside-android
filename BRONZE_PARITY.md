@@ -32,7 +32,7 @@ Do **not** build in-app purchases, upgrade sheets or Manage Subscription until t
 | Feature | iOS | Android | Size | Notes |
 |---------|-----|---------|------|-------|
 | Tabs | Home · Simulators · Trips · Tourneys · Profile | Home · Simulators · Trips · Tourneys · Profile | M | Golfers moved into Home cards. Simulators placeholder until Batch 5 |
-| Home action cards (Book / Plan / Organize / Crew / Track) | ✅ | ✅ | M | Glow Golf hidden; Create Trip / Swing Check coming-soon |
+| Home action cards (Book / Plan / Organize / Crew / Track) | ✅ | ✅ | M | Glow Golf hidden; Create Trip coming-soon; Swing Check is live |
 | Notifications inbox | ✅ | ✅ | | |
 | Notifications-denied Home banner | ✅ | ✅ | | `PushOffBanner` |
 | Deep links (`linkside://tournament`, `trip`, `expo`) | ✅ | ✅ | | `tournament/<id>?group=`, `trip/<id>`, `outing/<id>`, `expo?event=` |
@@ -142,7 +142,7 @@ Do **not** build in-app purchases, upgrade sheets or Manage Subscription until t
 |---------|-----|---------|------|-------|
 | Previous rounds | ✅ | ✅ | | Profile **Previous Rounds** + Home Track card |
 | Stats / handicap index | ✅ | ✅ | | Profile → My Stats (`/me/stats`) |
-| AI Swing Check + Saved Swings | ✅ Silver | ❌ | L | `SwingAnalysisView`, `/swing/analyze` — Batch 11 |
+| AI Swing Check + Saved Swings | ✅ Silver | ✅ | L | Record/library, ML Kit pose, `/swing/analyze`, local Saved Swings |
 | Share cards | ✅ | ✅ | | Scorecard + recap + POTD; QR → `getlinkside.com/get` |
 
 ## Simulator rentals
@@ -151,7 +151,7 @@ Do **not** build in-app purchases, upgrade sheets or Manage Subscription until t
 |---------|-----|---------|------|-------|
 | Catalog, availability, quote, weather, discount, booking, payment, my bookings | ✅ | ✅ | L | `SimulatorRentalsView`, `SimulatorBookingView`, `/simulator/*` — Batch 5 |
 | 7-day notice, rental agreement, service-area note | ✅ | ✅ | S | Batch 5 |
-| Admin bookings + change booking + delivery signature | ✅ admin | ❌ | M | `AdminSimulatorView` — Batch 11 |
+| Admin bookings + delivery signature | ✅ admin | ✅ | M | Matches iOS `AdminSimulatorView`; change booking stays on web admin |
 
 ## Profile & misc
 
@@ -161,8 +161,8 @@ Do **not** build in-app purchases, upgrade sheets or Manage Subscription until t
 | Help & Support (`support@getlinkside.com`) | ✅ | ✅ | | |
 | Invite & Earn (referrals) | deleted Nov 2026 | — | | Do not port |
 | Glow Golf waitlist | ✅ coming soon | — | | Hidden on Android |
-| Staff admin hub | ✅ admin | ❌ | M | `AdminHomeView` — Batch 11 |
-| Crash report upload | ✅ | ❌ | S | `/internal/crash-report` — Batch 11 |
+| Staff admin hub | ✅ admin | ✅ | M | Profile → STAFF → Admin (isAdmin) |
+| Crash report upload | ✅ | ✅ | S | Uncaught exceptions → `/internal/crash-report` |
 
 ## Skip for now
 
@@ -174,11 +174,12 @@ Do **not** build in-app purchases, upgrade sheets or Manage Subscription until t
 - **Leagues, Match Play, Skins** — coming soon / hidden on iOS.
 - **Brand Kit export** — DEBUG-only on iOS.
 - **Apple Sign-In, guest login** — skip (guest has no iOS Welcome button).
+- **Simulator change booking / discount codes / blackouts** — web admin (`docs/admin.html`) only; not in the iOS app, so not on Android.
 
 ## Build order
 
 See [ROADMAP.md](./ROADMAP.md) for the batched release plan.
 
-**Done:** subscriptions-off flag, Google Sign-In, tournament deep links, server SMS consent + notification prefs, golfer avatars, Batch 1 quick wins, Batch 2 scoring & stats, install URL `https://getlinkside.com/get`, Batch 3 catch-up on shipped screens, Batch 4 tab shell + outings, Batch 5 payments + simulator rentals, Batch 6 trip hosting, Batch 7 tournament player flows, Batch 8 tournament hosting I, Batch 9 tournament hosting II, Batch 10 Invite Autopilot + Expo.
+**Done:** subscriptions-off flag, Google Sign-In, tournament deep links, server SMS consent + notification prefs, golfer avatars, Batch 1 quick wins, Batch 2 scoring & stats, install URL `https://getlinkside.com/get`, Batch 3 catch-up on shipped screens, Batch 4 tab shell + outings, Batch 5 payments + simulator rentals, Batch 6 trip hosting, Batch 7 tournament player flows, Batch 8 tournament hosting I, Batch 9 tournament hosting II, Batch 10 Invite Autopilot + Expo, Batch 11 AI Swing Check + staff admin.
 
-**Next:** Batch 11 AI Swing Check, admin, extras.
+**Next:** none — ROADMAP batches 3–11 are shipped (merge #1→#11).

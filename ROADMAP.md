@@ -136,11 +136,11 @@ Match Play and Skins stay hidden (coming soon on iOS).
 | Invite Autopilot + friend-group reorder | `CreateTeeTimeView` autopilot, `PUT /friend-groups/reorder`, `…/disable-autopilot` | L |
 | Expo prize card + `linkside://expo` link | `ExpoCardView`, `ExpoViewModel` | M |
 
-### Batch 11 — AI Swing Check, admin, extras
+### Batch 11 — AI Swing Check, admin, extras — ✅ done
 | Item | iOS reference | Size |
 |------|---------------|------|
 | AI Swing Check (video capture, pose via ML Kit, `/swing/analyze`, local Saved Swings) | `SwingAnalysisView`, `SwingResultDetail`, `SwingHistoryStore` | L |
-| Staff admin hub + simulator admin (bookings, change booking, delivery signature) | `AdminSimulatorView`, `/admin/simulator/*` | M |
+| Staff admin hub + simulator admin (bookings + delivery signature; change booking stays web-only, matching iOS) | `AdminHomeView`, `AdminSimulatorView`, `/admin/simulator/*` | M |
 | Crash report upload | `/internal/crash-report` | S |
 
 ## Risks & decisions

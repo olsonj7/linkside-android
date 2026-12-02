@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.ExitToApp
 import androidx.compose.material.icons.filled.GolfCourse
 import androidx.compose.material.icons.filled.Group
+import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.HelpOutline
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.LocationOn
@@ -125,6 +126,7 @@ fun ProfileScreen(
     onLinkEmail: () -> Unit = {},
     onLinkGoogle: () -> Unit = {},
     isLinkingGoogle: Boolean = false,
+    onOpenAdmin: (() -> Unit)? = null,
     onSignOut: () -> Unit,
     onDeleteAccount: () -> Unit = {},
     isDeletingAccount: Boolean = false,
@@ -557,6 +559,30 @@ fun ProfileScreen(
                             color = LinksideColors.TextPrimary,
                         )
                         Icon(Icons.Default.OpenInNew, contentDescription = null, tint = LinksideColors.TextTertiary, modifier = Modifier.size(16.dp))
+                    }
+                }
+            }
+
+            if (onOpenAdmin != null) {
+                val openAdmin = onOpenAdmin
+                item {
+                    SectionHeader(title = "STAFF", accentColor = LinksideColors.Accent)
+                }
+                item {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clipProfileCard()
+                            .clickable(onClick = openAdmin)
+                            .padding(horizontal = 14.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(Icons.Default.AdminPanelSettings, contentDescription = null, tint = LinksideColors.AccentLabel, modifier = Modifier.size(18.dp))
+                        Column(modifier = Modifier.weight(1f).padding(start = 10.dp)) {
+                            Text("Admin", color = LinksideColors.TextPrimary, fontWeight = FontWeight.SemiBold)
+                            Text("Staff tools", color = LinksideColors.TextSecondary, style = MaterialTheme.typography.bodySmall)
+                        }
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = LinksideColors.TextTertiary, modifier = Modifier.size(16.dp))
                     }
                 }
             }
