@@ -128,10 +128,10 @@ Do **not** build in-app purchases, upgrade sheets or Manage Subscription until t
 | Feature | iOS | Android | Size | Notes |
 |---------|-----|---------|------|-------|
 | Browse / register / withdraw / participants | ✅ | ✅ | | |
-| Entry products | ✅ | ⚠️ | M | Fetched, no picker — Batch 7 |
-| Pay entry fee (Stripe) | ✅ | ❌ | L | Batch 7 |
-| My Team | ✅ | ❌ | M | Batch 7 |
-| Weather / announcements / prizes / sponsors (player view) | ✅ | ❌ | M | Batch 7 |
+| Entry products | ✅ | ✅ | M | Join screen tickets + add-ons — Batch 7 |
+| Pay entry fee (Stripe) | ✅ | ✅ | L | PaymentSheet + waitlist + invited-teammate confirm — Batch 7 |
+| My Team | ✅ | ✅ | M | Members, add teammates, SMS — Batch 7 |
+| Weather / announcements / prizes / sponsors (player view) | ✅ | ✅ | M | Batch 7 |
 | Hosting suite (create, groups, check-in, sponsors, prizes, announcements, Stripe Connect, cart signs) | ✅ Gold | ❌ | XL | Batches 8–9 |
 | Tourneys tab | ✅ Gold | ✅ | S | Player list; hosting is Batches 8–9 |
 | Match Play / Skins | coming soon | — | | Hidden on iOS; do not build |
@@ -179,6 +179,6 @@ Do **not** build in-app purchases, upgrade sheets or Manage Subscription until t
 
 See [ROADMAP.md](./ROADMAP.md) for the batched release plan.
 
-**Done:** subscriptions-off flag, Google Sign-In, tournament deep links, server SMS consent + notification prefs, golfer avatars, Batch 1 quick wins, Batch 2 scoring & stats, install URL `https://getlinkside.com/get`, Batch 3 catch-up on shipped screens, Batch 4 tab shell + outings, Batch 5 payments + simulator rentals, Batch 6 trip hosting.
+**Done:** subscriptions-off flag, Google Sign-In, tournament deep links, server SMS consent + notification prefs, golfer avatars, Batch 1 quick wins, Batch 2 scoring & stats, install URL `https://getlinkside.com/get`, Batch 3 catch-up on shipped screens, Batch 4 tab shell + outings, Batch 5 payments + simulator rentals, Batch 6 trip hosting, Batch 7 tournament player flows.
 
-**Next:** Batch 7 tournament join / pay / My Team.
+**Next:** Batch 8 tournament hosting I.

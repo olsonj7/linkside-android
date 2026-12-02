@@ -48,10 +48,20 @@ import com.linkside.app.data.model.TeeTimeDates
 import com.linkside.app.data.model.TeeTimeResponse
 import com.linkside.app.data.model.TeeTimeChatMessage
 import com.linkside.app.data.model.TeeTimeScorecard
+import com.linkside.app.data.model.MyTeamResponse
+import com.linkside.app.data.model.TeamInvitePayload
+import com.linkside.app.data.model.TeamInviteRequest
 import com.linkside.app.data.model.Tournament
+import com.linkside.app.data.model.TournamentAnnouncement
 import com.linkside.app.data.model.TournamentParticipant
+import com.linkside.app.data.model.TournamentPaymentIntentRequest
+import com.linkside.app.data.model.TournamentPaymentIntentResponse
+import com.linkside.app.data.model.TournamentPrizeHole
 import com.linkside.app.data.model.TournamentProduct
 import com.linkside.app.data.model.TournamentRegisterRequest
+import com.linkside.app.data.model.TournamentRegisterResponse
+import com.linkside.app.data.model.TournamentSponsor
+import com.linkside.app.data.model.UpdateTeamNameRequest
 import com.linkside.app.data.model.TripChatMessage
 import com.linkside.app.data.model.SendIdeaMessageRequest
 import com.linkside.app.data.model.SendTripMessageRequest
@@ -1190,23 +1200,97 @@ class LinksideRepository(
     suspend fun registerForTournament(
         id: String,
         productIds: List<String> = emptyList(),
+        teammates: List<TeamInvitePayload> = emptyList(),
         groupName: String? = null,
         teamName: String? = null,
-    ): TournamentParticipant {
+        paymentIntentId: String? = null,
+    ): TournamentRegisterResponse {
         val response = runApi {
             api.registerForTournament(
                 id,
                 TournamentRegisterRequest(
                     productIds = productIds,
+                    teammates = teammates,
                     groupName = groupName,
                     teamName = teamName,
+                    paymentIntentId = paymentIntentId,
                 ),
             )
         }
-        if (!response.ok || response.participant == null) {
+        if (!response.ok) {
             throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to register")
         }
+        return response
+    }
+
+    suspend fun fetchTournamentGroups(id: String): List<TournamentParticipant> {
+        val response = runCatching { runApi { api.fetchTournamentGroups(id) } }.getOrNull() ?: return emptyList()
+        if (!response.ok) return emptyList()
+        return response.participants
+    }
+
+    suspend fun fetchMyParticipant(id: String): TournamentParticipant? {
+        val response = runCatching { runApi { api.fetchMyParticipant(id) } }.getOrNull() ?: return null
+        if (!response.ok) return null
         return response.participant
+    }
+
+    suspend fun fetchMyTeam(id: String): MyTeamResponse? {
+        val response = runCatching { runApi { api.fetchMyTeam(id) } }.getOrNull() ?: return null
+        if (!response.ok || response.teamId.isNullOrBlank()) return null
+        return response
+    }
+
+    suspend fun updateTeamName(id: String, teamName: String) {
+        val response = runApi { api.updateTeamName(id, UpdateTeamNameRequest(teamName)) }
+        if (!response.ok) {
+            throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to update team name")
+        }
+    }
+
+    suspend fun sendTeamInvites(
+        id: String,
+        teamId: String,
+        teammates: List<TeamInvitePayload>,
+    ): List<TournamentParticipant> {
+        val response = runApi {
+            api.sendTeamInvites(id, TeamInviteRequest(teamId = teamId, teammates = teammates))
+        }
+        if (!response.ok) {
+            throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to invite teammates")
+        }
+        return response.invited
+    }
+
+    suspend fun createTournamentPaymentIntent(
+        id: String,
+        productIds: List<String>,
+    ): TournamentPaymentIntentResponse {
+        val response = runApi {
+            api.createTournamentPaymentIntent(id, TournamentPaymentIntentRequest(productIds))
+        }
+        if (!response.ok || response.clientSecret.isNullOrBlank() || response.publishableKey.isNullOrBlank()) {
+            throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to start payment")
+        }
+        return response
+    }
+
+    suspend fun fetchTournamentSponsors(id: String): List<TournamentSponsor> {
+        val response = runCatching { runApi { api.fetchTournamentSponsors(id) } }.getOrNull() ?: return emptyList()
+        if (!response.ok) return emptyList()
+        return response.sponsors
+    }
+
+    suspend fun fetchTournamentPrizeHoles(id: String): List<TournamentPrizeHole> {
+        val response = runCatching { runApi { api.fetchTournamentPrizeHoles(id) } }.getOrNull() ?: return emptyList()
+        if (!response.ok) return emptyList()
+        return response.prizeHoles
+    }
+
+    suspend fun fetchTournamentAnnouncements(id: String): List<TournamentAnnouncement> {
+        val response = runCatching { runApi { api.fetchTournamentAnnouncements(id) } }.getOrNull() ?: return emptyList()
+        if (!response.ok) return emptyList()
+        return response.announcements
     }
 
     suspend fun withdrawFromTournament(id: String, ref: String): TournamentParticipant {

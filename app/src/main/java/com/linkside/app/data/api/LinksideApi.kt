@@ -97,13 +97,23 @@ import com.linkside.app.data.model.TeeTimeMessageResponse
 import com.linkside.app.data.model.TeeTimeMessagesResponse
 import com.linkside.app.data.model.TeeTimeResponse
 import com.linkside.app.data.model.TeeTimeScorecardsResponse
+import com.linkside.app.data.model.TournamentAnnouncementsResponse
 import com.linkside.app.data.model.TournamentDetailResponse
+import com.linkside.app.data.model.TournamentGroupsResponse
 import com.linkside.app.data.model.TournamentParticipantResponse
 import com.linkside.app.data.model.TournamentParticipantStatusRequest
+import com.linkside.app.data.model.TournamentPaymentIntentRequest
+import com.linkside.app.data.model.TournamentPaymentIntentResponse
+import com.linkside.app.data.model.TournamentPrizeHolesResponse
 import com.linkside.app.data.model.TournamentProductsResponse
 import com.linkside.app.data.model.TournamentRegisterRequest
 import com.linkside.app.data.model.TournamentRegisterResponse
+import com.linkside.app.data.model.TournamentSponsorsResponse
 import com.linkside.app.data.model.TournamentsListResponse
+import com.linkside.app.data.model.MyTeamResponse
+import com.linkside.app.data.model.TeamInviteRequest
+import com.linkside.app.data.model.TeamInviteResponse
+import com.linkside.app.data.model.UpdateTeamNameRequest
 import com.linkside.app.data.model.TripMessageResponse
 import com.linkside.app.data.model.TripMessagesResponse
 import com.linkside.app.data.model.TripPaymentRequest
@@ -631,6 +641,42 @@ interface LinksideApi {
         @Path("id") id: String,
         @Body body: TournamentRegisterRequest,
     ): TournamentRegisterResponse
+
+    @GET("tournaments/{id}/groups")
+    suspend fun fetchTournamentGroups(@Path("id") id: String): TournamentGroupsResponse
+
+    @GET("tournaments/{id}/my-participant")
+    suspend fun fetchMyParticipant(@Path("id") id: String): TournamentParticipantResponse
+
+    @GET("tournaments/{id}/my-team")
+    suspend fun fetchMyTeam(@Path("id") id: String): MyTeamResponse
+
+    @PATCH("tournaments/{id}/my-team/name")
+    suspend fun updateTeamName(
+        @Path("id") id: String,
+        @Body body: UpdateTeamNameRequest,
+    ): OkResponse
+
+    @POST("tournaments/{id}/team-invite")
+    suspend fun sendTeamInvites(
+        @Path("id") id: String,
+        @Body body: TeamInviteRequest,
+    ): TeamInviteResponse
+
+    @POST("tournaments/{id}/payment-intent")
+    suspend fun createTournamentPaymentIntent(
+        @Path("id") id: String,
+        @Body body: TournamentPaymentIntentRequest,
+    ): TournamentPaymentIntentResponse
+
+    @GET("tournaments/{id}/sponsors")
+    suspend fun fetchTournamentSponsors(@Path("id") id: String): TournamentSponsorsResponse
+
+    @GET("tournaments/{id}/prize-holes")
+    suspend fun fetchTournamentPrizeHoles(@Path("id") id: String): TournamentPrizeHolesResponse
+
+    @GET("tournaments/{id}/announcements")
+    suspend fun fetchTournamentAnnouncements(@Path("id") id: String): TournamentAnnouncementsResponse
 
     @GET("outings")
     suspend fun fetchOutings(): OutingsListResponse

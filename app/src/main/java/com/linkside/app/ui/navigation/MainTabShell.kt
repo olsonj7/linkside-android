@@ -98,7 +98,6 @@ import com.linkside.app.ui.teetimes.RoundSummaryScreen
 import com.linkside.app.ui.teetimes.ScorecardViewerScreen
 import com.linkside.app.ui.teetimes.TeeTimeChatScreen
 import com.linkside.app.ui.teetimes.TeeTimeDetailScreen
-import com.linkside.app.ui.tournaments.TournamentDetailScreen
 import com.linkside.app.ui.tournaments.TournamentJoinPrefill
 import com.linkside.app.ui.tournaments.TournamentsScreen
 import com.linkside.app.ui.trips.TripChatScreen
@@ -1285,41 +1284,15 @@ fun MainTabShell(
                         onTournamentClick = { tid -> homeNav.navigate(Routes.tournamentDetail(tid)) },
                     )
                 }
-                composable(
-                    route = Routes.TournamentDetail,
-                    arguments = listOf(navArgument("id") { type = NavType.StringType }),
-                ) { entry ->
-                    val id = entry.arguments?.getString("id").orEmpty().decodeRoute()
-                    LaunchedEffect(id) { tournamentViewModel.loadTournament(id) }
-                    val tournament = tournamentState.selected?.takeIf { it.id == id }
-                        ?: tournamentState.tournaments.firstOrNull { it.id == id }
-                    if (tournament != null) {
-                        TournamentDetailScreen(
-                            tournament = tournament,
-                            participants = tournamentState.participants,
-                            currentUserId = user.id,
-                            user = user,
-                            isLoading = tournamentState.isLoading,
-                            isRegistering = tournamentState.isRegistering,
-                            isWithdrawing = tournamentState.isWithdrawing,
-                            onBack = { homeNav.safePopBack(Routes.HomeMain) },
-                            prefillGroupName = TournamentJoinPrefill.groupName,
-                            onRegister = { teamName, groupName ->
-                                TournamentJoinPrefill.groupName = null
-                                tournamentViewModel.register(id, teamName = teamName, groupName = groupName) {
-                                    Toast.makeText(context, "You’re registered!", Toast.LENGTH_SHORT).show()
-                                }
-                            },
-                            onWithdraw = {
-                                tournamentViewModel.withdraw(id, user.phone ?: user.id) {
-                                    Toast.makeText(context, "You’ve withdrawn.", Toast.LENGTH_SHORT).show()
-                                }
-                            },
-                        )
-                    } else {
-                        LoadingWithBack(onBack = { homeNav.safePopBack(Routes.HomeMain) })
-                    }
-                }
+                tournamentPlayerRoutes(
+                    nav = homeNav,
+                    fallbackRoute = Routes.HomeMain,
+                    user = user,
+                    tournamentViewModel = tournamentViewModel,
+                    tournamentState = tournamentState,
+                    golfersState = golfersState,
+                    context = context,
+                )
             }
 
             MainTab.Simulators -> NavHost(
@@ -1576,41 +1549,15 @@ fun MainTabShell(
                         onTournamentClick = { tid -> tourneysNav.navigate(Routes.tournamentDetail(tid)) },
                     )
                 }
-                composable(
-                    route = Routes.TournamentDetail,
-                    arguments = listOf(navArgument("id") { type = NavType.StringType }),
-                ) { entry ->
-                    val id = entry.arguments?.getString("id").orEmpty().decodeRoute()
-                    LaunchedEffect(id) { tournamentViewModel.loadTournament(id) }
-                    val tournament = tournamentState.selected?.takeIf { it.id == id }
-                        ?: tournamentState.tournaments.firstOrNull { it.id == id }
-                    if (tournament != null) {
-                        TournamentDetailScreen(
-                            tournament = tournament,
-                            participants = tournamentState.participants,
-                            currentUserId = user.id,
-                            user = user,
-                            isLoading = tournamentState.isLoading,
-                            isRegistering = tournamentState.isRegistering,
-                            isWithdrawing = tournamentState.isWithdrawing,
-                            onBack = { tourneysNav.safePopBack(Routes.Tournaments) },
-                            prefillGroupName = TournamentJoinPrefill.groupName,
-                            onRegister = { teamName, groupName ->
-                                TournamentJoinPrefill.groupName = null
-                                tournamentViewModel.register(id, teamName = teamName, groupName = groupName) {
-                                    Toast.makeText(context, "You’re registered!", Toast.LENGTH_SHORT).show()
-                                }
-                            },
-                            onWithdraw = {
-                                tournamentViewModel.withdraw(id, user.phone ?: user.id) {
-                                    Toast.makeText(context, "You’ve withdrawn.", Toast.LENGTH_SHORT).show()
-                                }
-                            },
-                        )
-                    } else {
-                        LoadingWithBack(onBack = { tourneysNav.safePopBack(Routes.Tournaments) })
-                    }
-                }
+                tournamentPlayerRoutes(
+                    nav = tourneysNav,
+                    fallbackRoute = Routes.Tournaments,
+                    user = user,
+                    tournamentViewModel = tournamentViewModel,
+                    tournamentState = tournamentState,
+                    golfersState = golfersState,
+                    context = context,
+                )
             }
 
             MainTab.Profile -> NavHost(
@@ -1710,41 +1657,15 @@ fun MainTabShell(
                         },
                     )
                 }
-                composable(
-                    route = Routes.TournamentDetail,
-                    arguments = listOf(navArgument("id") { type = NavType.StringType }),
-                ) { entry ->
-                    val id = entry.arguments?.getString("id").orEmpty().decodeRoute()
-                    LaunchedEffect(id) { tournamentViewModel.loadTournament(id) }
-                    val tournament = tournamentState.selected?.takeIf { it.id == id }
-                        ?: tournamentState.tournaments.firstOrNull { it.id == id }
-                    if (tournament != null) {
-                        TournamentDetailScreen(
-                            tournament = tournament,
-                            participants = tournamentState.participants,
-                            currentUserId = user.id,
-                            user = user,
-                            isLoading = tournamentState.isLoading,
-                            isRegistering = tournamentState.isRegistering,
-                            isWithdrawing = tournamentState.isWithdrawing,
-                            onBack = { profileNav.safePopBack("profile_main") },
-                            prefillGroupName = TournamentJoinPrefill.groupName,
-                            onRegister = { teamName, groupName ->
-                                TournamentJoinPrefill.groupName = null
-                                tournamentViewModel.register(id, teamName = teamName, groupName = groupName) {
-                                    Toast.makeText(context, "You’re registered!", Toast.LENGTH_SHORT).show()
-                                }
-                            },
-                            onWithdraw = {
-                                tournamentViewModel.withdraw(id, user.phone ?: user.id) {
-                                    Toast.makeText(context, "You’ve withdrawn.", Toast.LENGTH_SHORT).show()
-                                }
-                            },
-                        )
-                    } else {
-                        LoadingWithBack(onBack = { profileNav.safePopBack("profile_main") })
-                    }
-                }
+                tournamentPlayerRoutes(
+                    nav = profileNav,
+                    fallbackRoute = "profile_main",
+                    user = user,
+                    tournamentViewModel = tournamentViewModel,
+                    tournamentState = tournamentState,
+                    golfersState = golfersState,
+                    context = context,
+                )
                 composable(
                     route = Routes.TripDetail,
                     arguments = listOf(navArgument("id") { type = NavType.StringType }),
@@ -2239,7 +2160,7 @@ private fun mentionCandidatesFrom(
  * A second tap after returning home (same spot as the back button) used to
  * call popBackStack() on the root and leave the NavHost empty / solid green.
  */
-private fun NavHostController.safePopBack(rootRoute: String) {
+internal fun NavHostController.safePopBack(rootRoute: String) {
     val currentRoute = currentDestination?.route
     if (currentRoute == null || currentRoute == rootRoute) return
     if (previousBackStackEntry == null) return
@@ -2247,7 +2168,7 @@ private fun NavHostController.safePopBack(rootRoute: String) {
 }
 
 @Composable
-private fun LoadingWithBack(
+internal fun LoadingWithBack(
     onBack: () -> Unit,
     title: String? = null,
 ) {

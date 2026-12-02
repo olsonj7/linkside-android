@@ -103,7 +103,7 @@ Stripe publishable key comes from the payment-sheet API at runtime (not bundled)
 | Trip tee time detail parity (roster auto-assign, team name, order) | `TripTeeTimeDetailView` | M |
 | Delete trip photos | `DELETE …/photos/{id}` | S |
 
-### Batch 7 — Tournaments for players
+### Batch 7 — Tournaments for players — ✅ done
 | Item | iOS reference | Size |
 |------|---------------|------|
 | Join flow parity: products, playing group pick, `?group=` links | `TournamentJoinView` | L |

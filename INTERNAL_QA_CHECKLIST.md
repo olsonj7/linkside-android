@@ -159,11 +159,20 @@ Parity is vs the **iOS app** only (`Linkside/Linkside/`). Marketing site and web
 - [ ] **Venmo:** invitee Pay Host via Venmo when a handle is set
 - [ ] **Trip tee times:** assign only from trip roster; team name; host can delete their uploaded photos
 
+## Batch 7 — tournament player flows
+- Implemented on `cursor/android-batch-7-tournaments` (stacks on Batch 6 → 5 → 4 → 3). Mark pass/fail on device:
+- [ ] **Join:** Register on tournament detail opens join; pick ticket + add-ons; optional playing group / team; `?group=` deep link pre-selects the group
+- [ ] **Pay:** paid entry opens Stripe PaymentSheet (Google Pay + delayed methods); free / external payment registers without Stripe; processing fee shown
+- [ ] **Waitlist:** full tournament offers Join Waitlist; waitlisted users can leave the waitlist
+- [ ] **Invited teammate:** teammate with a teamId confirms for free (no ticket / no pay)
+- [ ] **My Team:** registered player with a team opens My Team; add teammates; Text Teammate SMS for off-app golfers
+- [ ] **Player extras:** weather card (forecast ≤16 days; AI caddie if Silver); sponsor logos; prize holes; announcements
+
 ## Known gaps (don’t file as new bugs)
 - Glow Golf waitlist — removed from Android for now (still coming soon on iOS)
 - Invite Contest / Invite & Earn — not on Android (contest still on iOS; Invite & Earn deleted on iOS)
 - Simulator admin / staff hub — Batch 11
-- Tournament join pay / hosting — Batches 7–9
+- Tournament hosting — Batches 8–9
 - Invite Autopilot / Expo — Batch 10
 - AI Swing Check / staff admin — Batch 11
 - Marketing site / web app features that are not in the iOS app
