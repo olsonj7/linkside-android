@@ -81,7 +81,7 @@ iOS kept shipping on tee times, trips, home, and threads after Android Batch 1�
 
 Simulators tab is a placeholder until Batch 5. Trips tab lists invited trips (hosting is Batch 6). Tourneys tab uses the existing player list. Glow Golf stays hidden. Create Golf Trip and AI Swing Check cards go to coming-soon screens.
 
-### Batch 5 — Payments foundation + Simulator rentals
+### Batch 5 — Payments foundation + Simulator rentals — ✅ done
 | Item | iOS reference | Size |
 |------|---------------|------|
 | Stripe Android SDK PaymentSheet + Google Pay (shared component) | `StripePaymentSheet` usage | M |
@@ -91,7 +91,7 @@ Simulators tab is a placeholder until Batch 5. Trips tab lists invited trips (ho
 | 7-day notice, rental agreement, AM/PM times, remaining balance | iOS Nov 2026 simulator commits | S |
 | My Bookings + booking detail | `SimulatorMyBookingsView`, `SimulatorBookingDetailView` | M |
 
-Needs: Stripe publishable key per environment in `build.gradle.kts`.
+Stripe publishable key comes from the payment-sheet API at runtime (not bundled). Admin simulator stays Batch 11.
 
 ### Batch 6 — Trip hosting
 | Item | iOS reference | Size |
