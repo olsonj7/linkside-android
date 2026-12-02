@@ -5,6 +5,10 @@ import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -14,16 +18,23 @@ import com.linkside.app.BuildConfig
 import com.linkside.app.data.model.User
 import com.linkside.app.data.model.teamInviteSmsBody
 import com.linkside.app.data.model.tournamentJoinUrl
+import com.linkside.app.ui.tournaments.CartSignsScreen
 import com.linkside.app.ui.tournaments.CreateTournamentEntryScreen
 import com.linkside.app.ui.tournaments.CreateTournamentScreen
 import com.linkside.app.ui.tournaments.EditTournamentScreen
 import com.linkside.app.ui.tournaments.ManageProductsScreen
 import com.linkside.app.ui.tournaments.ManageTournamentParticipantsScreen
+import com.linkside.app.ui.tournaments.TournamentAnnouncementSheet
+import com.linkside.app.ui.tournaments.TournamentCheckInScreen
 import com.linkside.app.ui.tournaments.TournamentDetailScreen
+import com.linkside.app.ui.tournaments.TournamentGroupsScreen
 import com.linkside.app.ui.tournaments.TournamentJoinPrefill
 import com.linkside.app.ui.tournaments.TournamentJoinScreen
 import com.linkside.app.ui.tournaments.TournamentMyTeamScreen
+import com.linkside.app.ui.tournaments.TournamentPlayerTrackingScreen
+import com.linkside.app.ui.tournaments.TournamentPrizeHolesScreen
 import com.linkside.app.ui.tournaments.TournamentSetupWizardScreen
+import com.linkside.app.ui.tournaments.TournamentSponsorsScreen
 import com.linkside.app.viewmodel.GolfersUiState
 import com.linkside.app.viewmodel.TournamentUiState
 import com.linkside.app.viewmodel.TournamentViewModel
@@ -46,6 +57,7 @@ fun NavGraphBuilder.tournamentPlayerRoutes(
         val tournament = tournamentState.selected?.takeIf { it.id == id }
             ?: tournamentState.tournaments.firstOrNull { it.id == id }
         if (tournament != null) {
+            var showAnnouncement by remember { mutableStateOf(false) }
             TournamentDetailScreen(
                 tournament = tournament,
                 participants = tournamentState.participants,
@@ -69,6 +81,13 @@ fun NavGraphBuilder.tournamentPlayerRoutes(
                 onEdit = { nav.navigate(Routes.editTournament(id)) { launchSingleTop = true } },
                 onManageProducts = { nav.navigate(Routes.manageTournamentProducts(id)) { launchSingleTop = true } },
                 onManageParticipants = { nav.navigate(Routes.manageTournamentParticipants(id)) { launchSingleTop = true } },
+                onPlayerTracking = { nav.navigate(Routes.tournamentPlayerTracking(id)) { launchSingleTop = true } },
+                onCheckIn = { nav.navigate(Routes.tournamentCheckIn(id)) { launchSingleTop = true } },
+                onManageSponsors = { nav.navigate(Routes.manageTournamentSponsors(id)) { launchSingleTop = true } },
+                onManagePrizeHoles = { nav.navigate(Routes.manageTournamentPrizeHoles(id)) { launchSingleTop = true } },
+                onManageGroups = { nav.navigate(Routes.tournamentGroups(id)) { launchSingleTop = true } },
+                onCartSigns = { nav.navigate(Routes.tournamentCartSigns(id)) { launchSingleTop = true } },
+                onPostAnnouncement = { showAnnouncement = true },
                 onConnectStripe = {
                     tournamentViewModel.startStripeOnboard { url ->
                         runCatching {
@@ -85,6 +104,16 @@ fun NavGraphBuilder.tournamentPlayerRoutes(
                 stripeConnected = tournamentState.stripeConnected,
                 isOnboarding = tournamentState.isOnboarding,
             )
+            if (showAnnouncement) {
+                TournamentAnnouncementSheet(
+                    isSaving = tournamentState.isSaving,
+                    errorMessage = tournamentState.errorMessage,
+                    onDismiss = { showAnnouncement = false },
+                    onPost = { message ->
+                        tournamentViewModel.postAnnouncement(id, message) { showAnnouncement = false }
+                    },
+                )
+            }
             LaunchedEffect(id, tournament.isCreator(user.id), tournament.paymentMode) {
                 if (tournament.isCreator(user.id) && tournament.paymentMode != "external") {
                     tournamentViewModel.loadStripeStatus()
@@ -331,6 +360,136 @@ fun NavGraphBuilder.tournamentPlayerRoutes(
                 onRefund = { tournamentViewModel.refundParticipant(id, it.id) },
                 onSendInvites = { phones, onResult -> tournamentViewModel.sendInvites(id, phones, onResult) },
                 onOpenSms = { phones, body -> openSms(context, phones, body) },
+            )
+        } else {
+            LoadingWithBack(onBack = { nav.popBackStack() })
+        }
+    }
+    composable(
+        route = Routes.TournamentPlayerTracking,
+        arguments = listOf(navArgument("id") { type = NavType.StringType }),
+    ) { entry ->
+        val id = entry.arguments?.getString("id").orEmpty().decodeRoute()
+        LaunchedEffect(id) { tournamentViewModel.loadTournament(id) }
+        val tournament = tournamentState.selected?.takeIf { it.id == id }
+            ?: tournamentState.tournaments.firstOrNull { it.id == id }
+        if (tournament != null) {
+            TournamentPlayerTrackingScreen(
+                tournament = tournament,
+                participants = tournamentState.participants,
+                products = tournamentState.products,
+                isSaving = tournamentState.isSaving,
+                errorMessage = tournamentState.errorMessage,
+                onBack = { nav.popBackStack() },
+                onSetPaid = { p, paid -> tournamentViewModel.setParticipantPayment(id, p.id, paid) },
+                onRefund = { tournamentViewModel.refundParticipant(id, it.id) },
+            )
+        } else {
+            LoadingWithBack(onBack = { nav.popBackStack() })
+        }
+    }
+    composable(
+        route = Routes.TournamentCheckIn,
+        arguments = listOf(navArgument("id") { type = NavType.StringType }),
+    ) { entry ->
+        val id = entry.arguments?.getString("id").orEmpty().decodeRoute()
+        LaunchedEffect(id) { tournamentViewModel.loadTournament(id) }
+        val tournament = tournamentState.selected?.takeIf { it.id == id }
+            ?: tournamentState.tournaments.firstOrNull { it.id == id }
+        if (tournament != null) {
+            TournamentCheckInScreen(
+                tournament = tournament,
+                participants = tournamentState.participants,
+                errorMessage = tournamentState.errorMessage,
+                onBack = { nav.popBackStack() },
+                onCheckIn = { tournamentViewModel.checkInParticipant(id, it.id) },
+            )
+        } else {
+            LoadingWithBack(onBack = { nav.popBackStack() })
+        }
+    }
+    composable(
+        route = Routes.ManageTournamentSponsors,
+        arguments = listOf(navArgument("id") { type = NavType.StringType }),
+    ) { entry ->
+        val id = entry.arguments?.getString("id").orEmpty().decodeRoute()
+        LaunchedEffect(id) { tournamentViewModel.loadTournament(id) }
+        val tournament = tournamentState.selected?.takeIf { it.id == id }
+            ?: tournamentState.tournaments.firstOrNull { it.id == id }
+        if (tournament != null) {
+            TournamentSponsorsScreen(
+                tournament = tournament,
+                sponsors = tournamentState.sponsors,
+                isSaving = tournamentState.isSaving,
+                errorMessage = tournamentState.errorMessage,
+                onBack = { nav.popBackStack() },
+                onCreate = { body, onDone -> tournamentViewModel.createSponsor(id, body, onDone) },
+                onUpdate = { sponsorId, body, onDone -> tournamentViewModel.updateSponsor(id, sponsorId, body, onDone) },
+                onDelete = { tournamentViewModel.deleteSponsor(id, it.id) },
+                onGenerateLink = { sponsor, onUrl -> tournamentViewModel.createSponsorPaymentLink(id, sponsor.id, onUrl) },
+                onOpenSms = { phone, body -> openSms(context, listOf(phone), body) },
+            )
+        } else {
+            LoadingWithBack(onBack = { nav.popBackStack() })
+        }
+    }
+    composable(
+        route = Routes.ManageTournamentPrizeHoles,
+        arguments = listOf(navArgument("id") { type = NavType.StringType }),
+    ) { entry ->
+        val id = entry.arguments?.getString("id").orEmpty().decodeRoute()
+        LaunchedEffect(id) { tournamentViewModel.loadTournament(id) }
+        val tournament = tournamentState.selected?.takeIf { it.id == id }
+            ?: tournamentState.tournaments.firstOrNull { it.id == id }
+        if (tournament != null) {
+            TournamentPrizeHolesScreen(
+                tournament = tournament,
+                prizeHoles = tournamentState.prizeHoles,
+                isSaving = tournamentState.isSaving,
+                errorMessage = tournamentState.errorMessage,
+                onBack = { nav.popBackStack() },
+                onCreate = { tournamentViewModel.createPrizeHole(id, it) },
+                onUpdate = { prizeId, body -> tournamentViewModel.updatePrizeHole(id, prizeId, body) },
+                onDelete = { tournamentViewModel.deletePrizeHole(id, it.id) },
+            )
+        } else {
+            LoadingWithBack(onBack = { nav.popBackStack() })
+        }
+    }
+    composable(
+        route = Routes.TournamentGroups,
+        arguments = listOf(navArgument("id") { type = NavType.StringType }),
+    ) { entry ->
+        val id = entry.arguments?.getString("id").orEmpty().decodeRoute()
+        LaunchedEffect(id) { tournamentViewModel.loadTournament(id) }
+        val tournament = tournamentState.selected?.takeIf { it.id == id }
+            ?: tournamentState.tournaments.firstOrNull { it.id == id }
+        if (tournament != null) {
+            TournamentGroupsScreen(
+                tournament = tournament,
+                participants = tournamentState.participants,
+                isSaving = tournamentState.isSaving,
+                errorMessage = tournamentState.errorMessage,
+                onBack = { nav.popBackStack() },
+                onSave = { pending -> tournamentViewModel.assignGroups(id, pending) { nav.popBackStack() } },
+                onAutoAssign = { tournamentViewModel.autoAssignGroups(id) },
+            )
+        } else {
+            LoadingWithBack(onBack = { nav.popBackStack() })
+        }
+    }
+    composable(
+        route = Routes.TournamentCartSigns,
+        arguments = listOf(navArgument("id") { type = NavType.StringType }),
+    ) { entry ->
+        val id = entry.arguments?.getString("id").orEmpty().decodeRoute()
+        val tournament = tournamentState.selected?.takeIf { it.id == id }
+            ?: tournamentState.tournaments.firstOrNull { it.id == id }
+        if (tournament != null) {
+            CartSignsScreen(
+                tournament = tournament,
+                participants = tournamentState.participants,
+                onBack = { nav.popBackStack() },
             )
         } else {
             LoadingWithBack(onBack = { nav.popBackStack() })

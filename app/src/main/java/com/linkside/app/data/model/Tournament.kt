@@ -100,6 +100,7 @@ data class TournamentParticipant(
     val paymentStatus: String? = null,
     val paidOnline: Boolean? = null,
     val productId: String? = null,
+    val addonProductIds: List<String>? = null,
 ) {
     val isPaid: Boolean get() = paymentStatus?.lowercase() == "paid"
     val isRefunded: Boolean get() = paymentStatus?.lowercase() == "refunded"
@@ -187,13 +188,21 @@ data class TournamentParticipantResponse(
 )
 
 object TournamentGrouping {
-    const val PLAYERS_PER_TEAM = 4
+    const val PLAYERS_PER_CART = 2
+    const val CARTS_PER_TEAM = 2
+    const val PLAYERS_PER_TEAM = PLAYERS_PER_CART * CARTS_PER_TEAM
     const val PLAYERS_PER_GROUP = 8
     const val DEFAULT_STARTING_HOLES = 18
     const val MAX_STARTING_HOLES = 27
 
     fun resolvedStartingHoles(value: Int?): Int =
         (value ?: DEFAULT_STARTING_HOLES).coerceIn(1, MAX_STARTING_HOLES)
+
+    fun nextCartNumber(teamCarts: List<Int?>): Int? {
+        if (teamCarts.size >= PLAYERS_PER_TEAM) return null
+        val cart1 = teamCarts.count { it == null || it == 1 }
+        return if (cart1 < PLAYERS_PER_CART) 1 else 2
+    }
 }
 
 val SELECTABLE_TOURNAMENT_FORMATS = listOf("stroke_play", "scramble", "best_ball")
@@ -306,9 +315,19 @@ data class TournamentSponsor(
     val id: String,
     val tournamentId: String? = null,
     val companyName: String,
+    val contactName: String? = null,
+    val contactEmail: String? = null,
+    val contactPhone: String? = null,
+    val companyAddress: String? = null,
     val logoUrl: String? = null,
     val amountSponsored: Double? = null,
-)
+    val paymentLink: String? = null,
+    val paymentStatus: String? = null,
+) {
+    val isPaid: Boolean get() = paymentStatus?.lowercase() == "paid"
+    val formattedAmount: String?
+        get() = amountSponsored?.takeIf { it > 0 }?.let { String.format("$%.2f", it) }
+}
 
 data class TournamentSponsorsResponse(
     val ok: Boolean,
@@ -458,3 +477,63 @@ fun filledTournamentSpots(
     }
     return solo + teamReserve.values.sum()
 }
+
+data class TournamentAssignResponse(
+    val ok: Boolean,
+    val updated: List<TournamentParticipant> = emptyList(),
+    val error: String? = null,
+)
+
+data class PostTournamentAnnouncementRequest(
+    val message: String,
+)
+
+data class TournamentAnnouncementMutationResponse(
+    val ok: Boolean,
+    val announcement: TournamentAnnouncement? = null,
+    val error: String? = null,
+)
+
+data class UpsertTournamentSponsorRequest(
+    val companyName: String? = null,
+    val contactName: String? = null,
+    val contactEmail: String? = null,
+    val contactPhone: String? = null,
+    val companyAddress: String? = null,
+    val amountSponsored: Double? = null,
+    val logoBase64: String? = null,
+)
+
+data class TournamentSponsorMutationResponse(
+    val ok: Boolean,
+    val sponsor: TournamentSponsor? = null,
+    val error: String? = null,
+)
+
+data class TournamentSponsorPaymentLinkResponse(
+    val ok: Boolean,
+    val paymentLink: String? = null,
+    val error: String? = null,
+)
+
+data class UpsertTournamentPrizeHoleRequest(
+    val holeNumber: Int? = null,
+    val prizeType: String? = null,
+    val prizeDescription: String? = null,
+    val prizeLink: String? = null,
+    val winnerName: String? = null,
+)
+
+data class TournamentPrizeHoleMutationResponse(
+    val ok: Boolean,
+    val prizeHole: TournamentPrizeHole? = null,
+    val error: String? = null,
+)
+
+val PRIZE_HOLE_TYPES = listOf(
+    "Longest Drive",
+    "Closest to the Pin",
+    "Longest Putt",
+    "Straightest Drive",
+    "Hole in One",
+)

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -185,8 +186,9 @@ fun TournamentPrizeHolesCard(
 fun TournamentAnnouncementsCard(
     announcements: List<TournamentAnnouncement>,
     modifier: Modifier = Modifier,
+    onPost: (() -> Unit)? = null,
 ) {
-    if (announcements.isEmpty()) return
+    if (announcements.isEmpty() && onPost == null) return
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -206,6 +208,19 @@ fun TournamentAnnouncementsCard(
                 fontWeight = FontWeight.SemiBold,
                 color = LinksideColors.TextSecondary,
             )
+            Spacer(modifier = Modifier.weight(1f))
+            if (onPost != null) {
+                Text(
+                    "Post",
+                    color = LinksideColors.AccentLabel,
+                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.clickable(onClick = onPost),
+                )
+            }
+        }
+        if (announcements.isEmpty()) {
+            Text("No announcements yet.", color = LinksideColors.TextSecondary, style = MaterialTheme.typography.bodySmall)
         }
         announcements.forEach { announcement ->
             Column(

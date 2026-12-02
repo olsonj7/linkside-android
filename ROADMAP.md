@@ -25,7 +25,7 @@ When we turn paid tiers on later, existing users can be grandfathered (keep thei
 | **Silver:** Hole-by-hole score entry, AI scorecard scan, AI round recap | ✅ Done (gated; unlocked while flag is off) |
 | **Silver:** Create and manage golf trips | ✅ Done |
 | **Silver:** AI Swing Check | Batch 11 |
-| **Gold:** Tournament creation and management | ⚠️ Batch 8 hosting I done; Batch 9 remaining |
+| **Gold:** Tournament creation and management | ✅ Done |
 | **Gold:** Leagues | Not built on iOS yet |
 
 ## How each batch runs
@@ -121,7 +121,7 @@ Stripe publishable key comes from the payment-sheet API at runtime (not bundled)
 
 Match Play and Skins stay hidden (coming soon on iOS).
 
-### Batch 9 — Tournament hosting II
+### Batch 9 — Tournament hosting II — ✅ done
 | Item | iOS reference | Size |
 |------|---------------|------|
 | Groups / carts board, auto-assign | `TournamentGroupsView` | L |

@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.linkside.app.data.model.CreateTournamentRequest
 import com.linkside.app.data.model.GolfCourse
+import com.linkside.app.data.model.GroupPending
 import com.linkside.app.data.model.MyTeamResponse
 import com.linkside.app.data.model.PendingTournamentPayment
 import com.linkside.app.data.model.SendTournamentInvitesResponse
@@ -17,6 +18,8 @@ import com.linkside.app.data.model.TournamentPrizeHole
 import com.linkside.app.data.model.TournamentProduct
 import com.linkside.app.data.model.TournamentSponsor
 import com.linkside.app.data.model.UpdateTournamentRequest
+import com.linkside.app.data.model.UpsertTournamentPrizeHoleRequest
+import com.linkside.app.data.model.UpsertTournamentSponsorRequest
 import com.linkside.app.data.model.paymentIntentIdFromClientSecret
 import com.linkside.app.data.repository.LinksideRepository
 import kotlinx.coroutines.async
@@ -430,6 +433,175 @@ class TournamentViewModel(
                 onResult(result)
             } catch (e: Exception) {
                 _uiState.update { it.copy(isSaving = false, errorMessage = e.message) }
+            }
+        }
+    }
+
+    fun assignGroups(id: String, pending: Map<String, GroupPending>, onSuccess: () -> Unit) {
+        if (pending.isEmpty()) {
+            onSuccess()
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSaving = true, errorMessage = null) }
+            try {
+                repository.assignTournamentGroups(id, pending)
+                loadTournament(id)
+                _uiState.update { it.copy(isSaving = false) }
+                onSuccess()
+            } catch (e: Exception) {
+                _uiState.update { it.copy(isSaving = false, errorMessage = e.message) }
+            }
+        }
+    }
+
+    fun autoAssignGroups(id: String, onAssigned: (List<TournamentParticipant>) -> Unit = {}) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSaving = true, errorMessage = null) }
+            try {
+                val assigned = repository.autoAssignTournamentGroups(id)
+                _uiState.update { state ->
+                    val merged = if (assigned.isNotEmpty()) {
+                        val byId = assigned.associateBy { it.id }
+                        state.participants.map { byId[it.id] ?: it }
+                    } else {
+                        state.participants
+                    }
+                    state.copy(isSaving = false, participants = merged, groupParticipants = assigned.ifEmpty { merged })
+                }
+                onAssigned(assigned)
+            } catch (e: Exception) {
+                _uiState.update { it.copy(isSaving = false, errorMessage = e.message) }
+            }
+        }
+    }
+
+    fun checkInParticipant(id: String, participantId: String) {
+        viewModelScope.launch {
+            try {
+                val updated = repository.checkInParticipant(id, participantId)
+                _uiState.update { state ->
+                    state.copy(
+                        participants = state.participants.map { if (it.id == updated.id) updated else it },
+                    )
+                }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(errorMessage = e.message) }
+            }
+        }
+    }
+
+    fun postAnnouncement(id: String, message: String, onSuccess: () -> Unit = {}) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSaving = true, errorMessage = null) }
+            try {
+                val posted = repository.postTournamentAnnouncement(id, message)
+                _uiState.update { it.copy(isSaving = false, announcements = listOf(posted) + it.announcements) }
+                onSuccess()
+            } catch (e: Exception) {
+                _uiState.update { it.copy(isSaving = false, errorMessage = e.message) }
+            }
+        }
+    }
+
+    fun createSponsor(id: String, body: UpsertTournamentSponsorRequest, onSuccess: (TournamentSponsor) -> Unit) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSaving = true, errorMessage = null) }
+            try {
+                val sponsor = repository.createTournamentSponsor(id, body)
+                _uiState.update { it.copy(isSaving = false, sponsors = it.sponsors + sponsor) }
+                onSuccess(sponsor)
+            } catch (e: Exception) {
+                _uiState.update { it.copy(isSaving = false, errorMessage = e.message) }
+            }
+        }
+    }
+
+    fun updateSponsor(id: String, sponsorId: String, body: UpsertTournamentSponsorRequest, onSuccess: (TournamentSponsor) -> Unit) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSaving = true, errorMessage = null) }
+            try {
+                val sponsor = repository.updateTournamentSponsor(id, sponsorId, body)
+                _uiState.update { state ->
+                    state.copy(
+                        isSaving = false,
+                        sponsors = state.sponsors.map { if (it.id == sponsor.id) sponsor else it },
+                    )
+                }
+                onSuccess(sponsor)
+            } catch (e: Exception) {
+                _uiState.update { it.copy(isSaving = false, errorMessage = e.message) }
+            }
+        }
+    }
+
+    fun deleteSponsor(id: String, sponsorId: String) {
+        viewModelScope.launch {
+            try {
+                repository.deleteTournamentSponsor(id, sponsorId)
+                _uiState.update { it.copy(sponsors = it.sponsors.filter { s -> s.id != sponsorId }) }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(errorMessage = e.message) }
+            }
+        }
+    }
+
+    fun createSponsorPaymentLink(id: String, sponsorId: String, onUrl: (String) -> Unit) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSaving = true, errorMessage = null) }
+            try {
+                val url = repository.createSponsorPaymentLink(id, sponsorId)
+                _uiState.update { state ->
+                    state.copy(
+                        isSaving = false,
+                        sponsors = state.sponsors.map { if (it.id == sponsorId) it.copy(paymentLink = url) else it },
+                    )
+                }
+                onUrl(url)
+            } catch (e: Exception) {
+                _uiState.update { it.copy(isSaving = false, errorMessage = e.message) }
+            }
+        }
+    }
+
+    fun createPrizeHole(id: String, body: UpsertTournamentPrizeHoleRequest, onSuccess: () -> Unit = {}) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSaving = true, errorMessage = null) }
+            try {
+                val hole = repository.createTournamentPrizeHole(id, body)
+                _uiState.update { it.copy(isSaving = false, prizeHoles = it.prizeHoles + hole) }
+                onSuccess()
+            } catch (e: Exception) {
+                _uiState.update { it.copy(isSaving = false, errorMessage = e.message) }
+            }
+        }
+    }
+
+    fun updatePrizeHole(id: String, prizeHoleId: String, body: UpsertTournamentPrizeHoleRequest, onSuccess: () -> Unit = {}) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSaving = true, errorMessage = null) }
+            try {
+                val hole = repository.updateTournamentPrizeHole(id, prizeHoleId, body)
+                _uiState.update { state ->
+                    state.copy(
+                        isSaving = false,
+                        prizeHoles = state.prizeHoles.map { if (it.id == hole.id) hole else it },
+                    )
+                }
+                onSuccess()
+            } catch (e: Exception) {
+                _uiState.update { it.copy(isSaving = false, errorMessage = e.message) }
+            }
+        }
+    }
+
+    fun deletePrizeHole(id: String, prizeHoleId: String) {
+        viewModelScope.launch {
+            try {
+                repository.deleteTournamentPrizeHole(id, prizeHoleId)
+                _uiState.update { it.copy(prizeHoles = it.prizeHoles.filter { h -> h.id != prizeHoleId }) }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(errorMessage = e.message) }
             }
         }
     }

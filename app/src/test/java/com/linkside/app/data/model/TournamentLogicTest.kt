@@ -107,6 +107,49 @@ class TournamentLogicTest {
     }
 
     @Test
+    fun nextCartFillsCartOneThenTwo() {
+        assertEquals(1, TournamentGrouping.nextCartNumber(emptyList()))
+        assertEquals(1, TournamentGrouping.nextCartNumber(listOf(1)))
+        assertEquals(2, TournamentGrouping.nextCartNumber(listOf(1, 1)))
+        assertEquals(2, TournamentGrouping.nextCartNumber(listOf(1, 1, 2)))
+        assertNull(TournamentGrouping.nextCartNumber(listOf(1, 1, 2, 2)))
+    }
+
+    @Test
+    fun cartSignsGroupByTeamAndCart() {
+        val pages = cartSignPages(
+            listOf(
+                TournamentParticipant(id = "1", name = "Pat", status = "registered", teamId = "a", teamName = "Birdies", cartNumber = 1, startingHole = 1),
+                TournamentParticipant(id = "2", name = "Sam", status = "checked_in", teamId = "a", teamName = "Birdies", cartNumber = 1, startingHole = 1),
+                TournamentParticipant(id = "3", name = "Kim", status = "registered", teamId = "a", teamName = "Birdies", cartNumber = 2, startingHole = 1),
+                TournamentParticipant(id = "4", name = "Invited", status = "invited", teamId = "a", cartNumber = 1),
+            ),
+        )
+        assertEquals(2, pages.size)
+        assertEquals(listOf("Pat", "Sam"), pages[0].players)
+        assertEquals(1, pages[0].startingHole)
+        assertEquals(listOf("Kim"), pages[1].players)
+        assertTrue(hasCartSigns(pages.flatMap { page ->
+            page.players.map { TournamentParticipant(id = it, name = it, status = "registered", cartNumber = 1) }
+        }))
+    }
+
+    @Test
+    fun trackingFilterInheritsPaidFromCaptain() {
+        val captain = TournamentParticipant(id = "1", name = "Pat", status = "registered", teamId = "t", productId = "prod", paymentStatus = "paid")
+        val mate = TournamentParticipant(id = "2", name = "Sam", status = "registered", teamId = "t")
+        val unpaid = TournamentParticipant(id = "3", name = "Kim", status = "registered")
+        val products = listOf(TournamentProduct(id = "prod", name = "Team of 4", teamSize = 4, priceCents = 10000))
+        val teams = trackingTeams(listOf(captain, mate, unpaid), products)
+        assertTrue(trackingIsPaid(mate, teams))
+        assertFalse(trackingIsPaid(unpaid, teams))
+        assertTrue(matchesPlayerFilter(mate, PlayerTrackingFilter.Paid, teams))
+        assertTrue(matchesPlayerFilter(unpaid, PlayerTrackingFilter.Unpaid, teams))
+        assertEquals(2, teams.getValue("t").openSlots)
+        assertTrue(matchesPlayerFilter(captain, PlayerTrackingFilter.NeedsPlayers, teams))
+    }
+
+    @Test
     fun invitedTeammateIsInvitedWithTeamId() {
         val invited = TournamentParticipant(id = "1", name = "Pat", status = "invited", teamId = "team")
         val soloInvite = TournamentParticipant(id = "2", name = "Sam", status = "invited")

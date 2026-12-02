@@ -1414,6 +1414,132 @@ class LinksideRepository(
         return response
     }
 
+    suspend fun assignTournamentGroups(
+        id: String,
+        pending: Map<String, com.linkside.app.data.model.GroupPending>,
+    ): List<TournamentParticipant> {
+        val assignments = org.json.JSONArray()
+        pending.forEach { (participantId, a) ->
+            val obj = org.json.JSONObject().put("participantId", participantId)
+            if (a.teamId.isNullOrBlank()) {
+                obj.put("teamId", org.json.JSONObject.NULL)
+                obj.put("teamName", org.json.JSONObject.NULL)
+                obj.put("cartNumber", org.json.JSONObject.NULL)
+                obj.put("startingHole", org.json.JSONObject.NULL)
+                obj.put("groupName", org.json.JSONObject.NULL)
+            } else {
+                obj.put("teamId", a.teamId)
+                a.teamName?.let { obj.put("teamName", it) }
+                a.cartNumber?.let { obj.put("cartNumber", it) }
+                a.startingHole?.let { obj.put("startingHole", it) }
+                if (a.groupName == null) obj.put("groupName", org.json.JSONObject.NULL)
+                else obj.put("groupName", a.groupName)
+            }
+            assignments.put(obj)
+        }
+        val json = org.json.JSONObject().put("assignments", assignments).toString()
+        val body = json.toRequestBody("application/json; charset=utf-8".toMediaType())
+        val response = runApi { api.assignTournamentGroups(id, body) }
+        if (!response.ok) {
+            throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to save assignments")
+        }
+        return response.updated
+    }
+
+    suspend fun autoAssignTournamentGroups(id: String): List<TournamentParticipant> {
+        val response = runApi { api.autoAssignTournamentGroups(id, emptyMap()) }
+        if (!response.ok) {
+            throw com.linkside.app.data.api.ApiException("Failed to auto-assign")
+        }
+        return response.participants
+    }
+
+    suspend fun checkInParticipant(id: String, participantId: String): TournamentParticipant {
+        val response = runApi { api.checkInParticipant(id, participantId) }
+        if (!response.ok || response.participant == null) {
+            throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to check in")
+        }
+        return response.participant
+    }
+
+    suspend fun postTournamentAnnouncement(id: String, message: String): TournamentAnnouncement {
+        val response = runApi {
+            api.postTournamentAnnouncement(id, com.linkside.app.data.model.PostTournamentAnnouncementRequest(message))
+        }
+        if (!response.ok || response.announcement == null) {
+            throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to post announcement")
+        }
+        return response.announcement
+    }
+
+    suspend fun createTournamentSponsor(
+        id: String,
+        body: com.linkside.app.data.model.UpsertTournamentSponsorRequest,
+    ): TournamentSponsor {
+        val response = runApi { api.createTournamentSponsor(id, body) }
+        if (!response.ok || response.sponsor == null) {
+            throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to add sponsor")
+        }
+        return response.sponsor
+    }
+
+    suspend fun updateTournamentSponsor(
+        id: String,
+        sponsorId: String,
+        body: com.linkside.app.data.model.UpsertTournamentSponsorRequest,
+    ): TournamentSponsor {
+        val response = runApi { api.updateTournamentSponsor(id, sponsorId, body) }
+        if (!response.ok || response.sponsor == null) {
+            throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to save sponsor")
+        }
+        return response.sponsor
+    }
+
+    suspend fun deleteTournamentSponsor(id: String, sponsorId: String) {
+        val response = runApi { api.deleteTournamentSponsor(id, sponsorId) }
+        if (!response.ok) {
+            throw com.linkside.app.data.api.ApiException("Failed to delete sponsor")
+        }
+    }
+
+    suspend fun createSponsorPaymentLink(id: String, sponsorId: String): String {
+        val response = runApi { api.createSponsorPaymentLink(id, sponsorId, emptyMap()) }
+        if (!response.ok || response.paymentLink.isNullOrBlank()) {
+            throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to generate payment link")
+        }
+        return response.paymentLink
+    }
+
+    suspend fun createTournamentPrizeHole(
+        id: String,
+        body: com.linkside.app.data.model.UpsertTournamentPrizeHoleRequest,
+    ): TournamentPrizeHole {
+        val response = runApi { api.createTournamentPrizeHole(id, body) }
+        if (!response.ok || response.prizeHole == null) {
+            throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to add prize hole")
+        }
+        return response.prizeHole
+    }
+
+    suspend fun updateTournamentPrizeHole(
+        id: String,
+        prizeHoleId: String,
+        body: com.linkside.app.data.model.UpsertTournamentPrizeHoleRequest,
+    ): TournamentPrizeHole {
+        val response = runApi { api.updateTournamentPrizeHole(id, prizeHoleId, body) }
+        if (!response.ok || response.prizeHole == null) {
+            throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to save prize hole")
+        }
+        return response.prizeHole
+    }
+
+    suspend fun deleteTournamentPrizeHole(id: String, prizeHoleId: String) {
+        val response = runApi { api.deleteTournamentPrizeHole(id, prizeHoleId) }
+        if (!response.ok) {
+            throw com.linkside.app.data.api.ApiException("Failed to delete prize hole")
+        }
+    }
+
     suspend fun withdrawFromTournament(id: String, ref: String): TournamentParticipant {
         val response = runApi {
             api.updateTournamentParticipantStatus(
