@@ -43,6 +43,7 @@ import androidx.compose.material.icons.filled.Message
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.SportsGolf
 import androidx.compose.material.icons.filled.StarOutline
@@ -115,6 +116,7 @@ fun ProfileScreen(
     onDeclinedTripClick: (String) -> Unit = {},
     onWithdrawnTournamentClick: (String) -> Unit = {},
     onPreviousTeeTimeClick: (String) -> Unit = {},
+    onOpenStats: () -> Unit = {},
     notificationPrefs: Map<String, Boolean> = emptyMap(),
     onNotificationPrefChange: (String, Boolean) -> Unit = { _, _ -> },
     onSmsConsentChange: (Boolean) -> Unit = {},
@@ -222,6 +224,27 @@ fun ProfileScreen(
             }
 
             item {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            com.linkside.app.ui.share.shareLinksideWithFriend(context)
+                        }
+                        .padding(horizontal = 4.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Default.Share, contentDescription = null, tint = LinksideColors.AccentLabel)
+                    Text(
+                        "Share Linkside with a friend",
+                        fontWeight = FontWeight.SemiBold,
+                        color = LinksideColors.AccentLabel,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
+
+            item {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (homeAddress != null) {
                         ProfileInfoRow(
@@ -291,12 +314,21 @@ fun ProfileScreen(
 
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(
-                        text = "Previous Tee Times",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = LinksideColors.TextPrimary,
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "Previous Rounds",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = LinksideColors.TextPrimary,
+                        )
+                        TextButton(onClick = onOpenStats) {
+                            Text("My Stats", color = LinksideColors.AccentLabel, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
                     if (previousTeeTimes.isEmpty()) {
                         Row(
                             modifier = Modifier

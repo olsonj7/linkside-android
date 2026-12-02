@@ -4,8 +4,11 @@ Goal: every user-facing feature in `linkside-ios` ships on Android, delivered in
 
 Feature-by-feature status lives in [BRONZE_PARITY.md](./BRONZE_PARITY.md). This file is the delivery plan.
 
-**Scope:** ~95 iOS screens vs ~40 Android screens. Everything is free (subscriptions flag off on both apps), so "Silver/Gold" features are in scope.
-**Out of scope:** Invite Contest (admin-site driven), in-app purchases / upsells, GolfNow "Find Tee Times" (shelved on iOS), Brand Kit export (dev-only).
+**Last iOS re-scan:** Dec 2, 2026 (`Linkside/Linkside/` only). iOS is a 5-tab app (Home · Simulators · Trips · Tourneys · Profile) with Home action cards. Android is still 3 tabs (Home · Golfers · Profile). Subscriptions are off on both, so Silver/Gold features are in scope.
+
+**Out of scope:** Invite Contest (`ContestCardView` / `linkside://contest` — still on iOS, run from the admin site), in-app purchases / upsells, GolfNow "Find Tee Times" (shelved on iOS), Brand Kit export (dev-only), Glow Golf waitlist (iOS coming-soon; hidden on Android), Apple Sign-In, guest login (iOS has the API but no Welcome button).
+
+**Removed from this plan:** Invite & Earn / referrals — iOS deleted those screens Nov 9, 2026.
 
 ## Silver & Gold features
 
@@ -19,15 +22,15 @@ When we turn paid tiers on later, existing users can be grandfathered (keep thei
 | **Silver:** Unlimited friend groups | ✅ Done |
 | **Silver:** AI-written invite texts (tee times and trips) | ✅ Automatic (backend) |
 | **Silver:** Add to Calendar / directions | ✅ Done (gated; unlocked while flag is off) |
-| **Silver:** Hole-by-hole score entry, AI scorecard scan, AI round recap | Batch 2 |
-| **Silver:** Create and manage golf trips | Batch 5 |
-| **Silver:** AI Swing Check | Batch 10 |
-| **Gold:** Tournament creation and management | Batches 7–8 |
+| **Silver:** Hole-by-hole score entry, AI scorecard scan, AI round recap | ✅ Done (gated; unlocked while flag is off) |
+| **Silver:** Create and manage golf trips | Batch 6 |
+| **Silver:** AI Swing Check | Batch 11 |
+| **Gold:** Tournament creation and management | Batches 8–9 |
 | **Gold:** Leagues | Not built on iOS yet |
 
 ## How each batch runs
 
-1. **Re-scan iOS first.** `git log` on `linkside-ios` since the last batch; add any new iOS work to that batch or the backlog.
+1. **Re-scan the iOS app first.** `git log` on `linkside-ios` **limited to `Linkside/`** since the last batch (`git log -- Linkside/`). Ignore `docs/` (marketing site) and `linkside-web/` (web app). Add only iOS-app work to that batch or the backlog.
 2. **Build on `develop`** against the dev backend (debug build).
 3. **Test on device** with the batch's checklist (add it to `INTERNAL_QA_CHECKLIST.md`). Test on the dev backend, then once on production with the release build.
 4. **Release:** bump `versionCode` / `versionName`, build the bundle, upload to open testing, then promote to production.
@@ -39,62 +42,68 @@ Backend changes, if any, go in `linkside-ios/linkside-sms-backend` (`develop` �
 
 Sizes: S ≈ ½ day · M ≈ 1–2 days · L ≈ 3–5 days. A batch is roughly one week.
 
-### Batch 1 — Quick wins (no new infrastructure)
+### Batch 1 — Quick wins — ✅ done
+Convert idea thread → tee time, RSVP notes, Add to Calendar + directions, local reminders, change phone, team name, trip invitee avatars.
+
+### Batch 2 — Scoring & stats — ✅ done
+Hole-by-hole entry, course specs / tee selection, AI scorecard scan, AI recap, Previous Rounds, Stats + handicap index, share cards. Install QR / share links use `https://getlinkside.com/get`. Past tee times can be created/edited with a confirm dialog.
+
+### Batch 3 — Catch-up on shipped screens — ✅ done
+iOS kept shipping on tee times, trips, home, and threads after Android Batch 1–2. Do this before the tab-shell rewrite so existing screens match current iOS.
+
 | Item | iOS reference | Size |
 |------|---------------|------|
-| Convert idea thread → tee time | ✅ |
-| RSVP notes (tee times + trips) | ✅ |
-| Add to Calendar + course directions (Silver-gated) | ✅ |
-| Local 24h / 1h tee-time reminders | ✅ |
-| Change phone number | ✅ |
-| Team name on trip tee times | ✅ |
-| Trip invitee avatars | ✅ |
-| Course photo fallback + search filtering | Already on Android / backend |
-| Glow Golf waitlist | ✅ |
-| Handicaps on tee times (`GET …/handicaps`) | Moved to Batch 2 with scoring |
+| Create tee time group size **1–20** (edit already allows 20; create is still 2–4 chips) | `TeeTime.golfersRange`, `CreateTeeTimeView` | S |
+| Home banner when notifications are denied (open system settings; re-register on return) | `PushOffBanner` | S |
+| Course local time when it differs from the phone clock | `CourseLocalTimeNote` | S |
+| Year on tee-time dates (cards, chat timestamps, recap) | `TeeTimeDetailView`, share cards | S |
+| Unread badge on tee-time / trip Group Chat | `ChatReadStore` | S |
+| Idea thread **Members** sheet | `ThreadMembersSheet` | S |
+| Idea thread **delete** (creator, from list) | `IdeaThreadsListView` | S |
+| Trip RSVP: **Notify me when golfers say yes** | `GolfTripDetailView` | S |
+| Trip host: **Allow invite** / CAN INVITE on roster | `POST /golf-trips/:id/invites/toggle-invite-access` | S |
+| Trip host: edit + delete announcements | `GolfTripDetailView` Nov 13 | S |
+| Trip golfer list collapsed to an avatar strip | `GolfTripDetailView` | S |
+| Trip balance Paid/Unpaid (API already on Android, not wired) | `PATCH …/invites/balance-paid` | S |
+| Deep links: `linkside://trip/<id>` + tournament `?group=` prefill | `AppRouter` | S |
+| Profile: **Share Linkside with a friend** (`getlinkside.com/get`) | `AccountView` | S |
+| Delete tee-time / trip photos | iOS photo grids | S |
 
-### Batch 2 — Scoring & stats
-| Item | iOS reference | Size |
-|------|---------------|------|
-| Hole-by-hole score entry + delete scorecard | `HoleByHoleEntryView`, `…/scorecards/manual`, `DELETE …/scorecards/{id}` | L |
-| Course specs / tee selection | `CourseSpecsReviewSheet`, `/courses/specs*` | M |
-| AI scorecard scan (camera / photo → backend) | `TeeTimeScorecardView`, `…/scorecards/scan`, `/scorecard/scan*` | M |
-| Generate AI round recap | `POST /tee-times/{id}/recap` | S |
-| Previous Rounds screen | `PreviousRoundsView` | S |
-| Stats + Linkside handicap index | `StatsView`, `/me/stats`, `/me/handicap-index` | M |
-| Scorecard / recap share cards parity | `ScorecardShareCard`, `RecapShareCard` | S |
-
-### Batch 3 — App shell + Outings
+### Batch 4 — App shell + Outings
 | Item | iOS reference | Size |
 |------|---------------|------|
 | Tabs: Home · Simulators · Trips · Tourneys · Profile (Golfers moves into Home / Profile) | `ContentView`, `HomeActionCards` | M |
 | Home action cards (Book / Plan / Organize / Crew / Track) | `HomeActionCards` | M |
-| Outings: create, Home section, detail, RSVP, assign, edit, push route | `CreateTeeTimeView(isOuting:)`, `OutingDetailView`, `EditOutingView`, `/outings/*` | L |
+| Home: hide empty Upcoming / Golf Trips blocks; hide finished outings | `HomeView` Nov 12 | S |
+| Online booking card → coming soon (do **not** build GolfNow) | `OnlineBookingComingSoonView` | S |
+| Outings: create, Home section, detail, RSVP, assign, edit, cancel, push route | `CreateTeeTimeView(isOuting:)`, `OutingDetailView`, `EditOutingView`, `/outings/*` | L |
+| Past outings in Profile Previous Rounds | `AccountView` `pastOutings` | S |
 
 Simulators / Trips / Tourneys tabs can show their existing content or a placeholder until their batches land.
 
-### Batch 4 — Payments foundation + Simulator rentals
+### Batch 5 — Payments foundation + Simulator rentals
 | Item | iOS reference | Size |
 |------|---------------|------|
 | Stripe Android SDK PaymentSheet + Google Pay (shared component) | `StripePaymentSheet` usage | M |
-| Rentals landing, catalog, packages, add-ons, service-area note | `SimulatorRentalsView` | M |
+| Rentals landing, catalog, packages, add-ons, Twin Cities service-area note | `SimulatorRentalsView` | M |
 | Availability calendar, travel quote, weather, discount codes | `SimulatorAvailabilityCalendarView`, `/simulator/*` | M |
 | Booking + deposit payment, balance checkout | `SimulatorBookingView`, `…/payment-sheet`, `…/balance-checkout` | L |
+| 7-day notice, rental agreement, AM/PM times, remaining balance | iOS Nov 2026 simulator commits | S |
 | My Bookings + booking detail | `SimulatorMyBookingsView`, `SimulatorBookingDetailView` | M |
 
 Needs: Stripe publishable key per environment in `build.gradle.kts`.
 
-### Batch 5 — Trip hosting
+### Batch 6 — Trip hosting
 | Item | iOS reference | Size |
 |------|---------------|------|
-| Trips list tab (hosted + invited, organized like iOS) | `GolfTripsListView` | S |
+| Trips list tab (hosted + invited, upcoming/recent, resort/course photo) | `GolfTripsListView` | S |
 | Create / edit / delete trip | `CreateGolfTripView`, `EditGolfTripView` | L |
 | Manage trip invitees, invite access, status updates | `ManageTripInviteesView` | M |
 | Trip payments (Stripe) + payment info | `GolfTripDetailView`, `…/payment-intent` | M |
 | Trip tee time detail parity (roster auto-assign, team name, order) | `TripTeeTimeDetailView` | M |
 | Delete trip photos | `DELETE …/photos/{id}` | S |
 
-### Batch 6 — Tournaments for players
+### Batch 7 — Tournaments for players
 | Item | iOS reference | Size |
 |------|---------------|------|
 | Join flow parity: products, playing group pick, `?group=` links | `TournamentJoinView` | L |
@@ -102,7 +111,7 @@ Needs: Stripe publishable key per environment in `build.gradle.kts`.
 | My Team + team invites | `TournamentMyTeamView` | M |
 | Tournament weather card, announcements, prize holes, sponsors (view) | `TournamentWeatherCard`, `TournamentDetailView` | M |
 
-### Batch 7 — Tournament hosting I
+### Batch 8 — Tournament hosting I
 | Item | iOS reference | Size |
 |------|---------------|------|
 | Create tournament + setup wizard, edit, cancel | `CreateTournamentView`, `TournamentSetupWizardView`, `EditTournamentView` | L |
@@ -110,7 +119,9 @@ Needs: Stripe publishable key per environment in `build.gradle.kts`.
 | Manage participants, manual entry, payments / refunds | `ManageTournamentParticipantsView`, `ManualParticipantEntrySheet` | L |
 | Stripe Connect onboarding / status | `AccountView`, `/stripe/connect/*` | M |
 
-### Batch 8 — Tournament hosting II
+Match Play and Skins stay hidden (coming soon on iOS).
+
+### Batch 9 — Tournament hosting II
 | Item | iOS reference | Size |
 |------|---------------|------|
 | Groups / carts board, auto-assign | `TournamentGroupsView` | L |
@@ -119,24 +130,22 @@ Needs: Stripe publishable key per environment in `build.gradle.kts`.
 | Player tracking | `TournamentPlayerTrackingView` | M |
 | Cart signs PDF + QR codes, send invites | `CartSignsPDF`, `QRCode` | M |
 
-### Batch 9 — Host power tools
+### Batch 10 — Host power tools
 | Item | iOS reference | Size |
 |------|---------------|------|
 | Invite Autopilot + friend-group reorder | `CreateTeeTimeView` autopilot, `PUT /friend-groups/reorder`, `…/disable-autopilot` | L |
-| Invite & Earn (referrals, no contest) | `ReferralView`, `InviteEarnPromoSheet` | M |
 | Expo prize card + `linkside://expo` link | `ExpoCardView`, `ExpoViewModel` | M |
 
-### Batch 10 — AI Swing Check, admin, extras
+### Batch 11 — AI Swing Check, admin, extras
 | Item | iOS reference | Size |
 |------|---------------|------|
-| AI Swing Check (video capture, pose via ML Kit, `/swing/analyze`, history) | `SwingAnalysisView`, `SwingResultDetail`, `SwingAnalysisViewModel` | L |
-| Staff admin hub + simulator admin (bookings, delivery signature, add-ons) | `AdminSimulatorView`, `/admin/simulator/*` | M |
+| AI Swing Check (video capture, pose via ML Kit, `/swing/analyze`, local Saved Swings) | `SwingAnalysisView`, `SwingResultDetail`, `SwingHistoryStore` | L |
+| Staff admin hub + simulator admin (bookings, change booking, delivery signature) | `AdminSimulatorView`, `/admin/simulator/*` | M |
 | Crash report upload | `/internal/crash-report` | S |
-| Apple / guest sign-in (optional on Android) | `AppleSignInButton`, `/auth/guest` | M |
 
 ## Risks & decisions
 
-- **Payments:** simulator rentals, tournament fees and trip costs are real-world services, so Stripe (not Play Billing) is allowed. Batch 4 builds one shared payment component reused by Batches 5–7.
+- **Payments:** simulator rentals, tournament fees and trip costs are real-world services, so Stripe (not Play Billing) is allowed. Batch 5 builds one shared payment component reused by Batches 6–8.
 - **Swing Check** depends on on-device pose detection (iOS uses Apple Vision); Android needs ML Kit and is the riskiest item, so it is last.
 - **iOS keeps moving.** Re-scan at the start of each batch; small iOS changes ride along with the matching batch.
 - **Subscriptions:** stay off. If paid tiers return, Play Billing is a separate project (see `BRONZE_PARITY.md`).

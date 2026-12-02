@@ -102,6 +102,30 @@ class TeeTimeLogicTest {
         val tt = teeTime(InviteStatus.YES.raw, Instant.now().plus(1, ChronoUnit.DAYS), tripId = "trip1")
         assertTrue(!tt.tripId.isNullOrBlank())
     }
+
+    @Test
+    fun formattedDateIncludesYear() {
+        val instant = Instant.parse("2026-07-04T18:30:00Z")
+        val tt = teeTime(InviteStatus.YES.raw, instant)
+        assertTrue(tt.formattedDate().contains("2026"))
+    }
+
+    @Test
+    fun courseLocalTimeNote_nullWhenZoneMatchesPhone() {
+        val instant = Instant.parse("2026-07-04T18:30:00Z")
+        val tt = teeTime(InviteStatus.YES.raw, instant).copy(timeZone = java.time.ZoneId.systemDefault().id)
+        assertEquals(null, tt.courseLocalTimeNote())
+    }
+
+    @Test
+    fun courseLocalTimeNote_whenZoneDiffers() {
+        val instant = Instant.parse("2026-07-04T18:30:00Z")
+        val phone = java.time.ZoneId.systemDefault().id
+        val other = if (phone == "Pacific/Honolulu") "Europe/London" else "Pacific/Honolulu"
+        val tt = teeTime(InviteStatus.YES.raw, instant).copy(timeZone = other)
+        val note = tt.courseLocalTimeNote()
+        assertTrue(note != null && note.contains("at the course"))
+    }
 }
 
 class GolfTripDeclinedLogicTest {
@@ -259,5 +283,17 @@ class ScoringEngineTest {
         )
         assertEquals(1, rows.size)
         assertEquals("Real", rows[0].name)
+    }
+
+    @Test
+    fun includesScannedAndUnsourcedCards() {
+        val scanned = card("s", "Scan", listOf(4, 5)).copy(source = "scan")
+        val unsourced = card("u", "Batch", listOf(3, 3)).copy(source = null)
+        val rows = ScoringEngine.leaderboard(
+            scorecards = listOf(scanned, unsourced),
+            playFormat = PlayFormat.STROKE_PLAY.raw,
+            holes = 2,
+        )
+        assertEquals(listOf("Batch", "Scan"), rows.map { it.name })
     }
 }

@@ -133,8 +133,9 @@ fun TournamentDetailScreen(
     isRegistering: Boolean,
     isWithdrawing: Boolean,
     onBack: () -> Unit,
-    onRegister: (teamName: String?) -> Unit,
+    onRegister: (teamName: String?, groupName: String?) -> Unit,
     onWithdraw: () -> Unit,
+    prefillGroupName: String? = null,
     modifier: Modifier = Modifier,
 ) {
     // The detail endpoint doesn't include myParticipantStatus, so derive my
@@ -158,7 +159,7 @@ fun TournamentDetailScreen(
     var showWithdrawConfirm by remember { mutableStateOf(false) }
 
     val startRegister: () -> Unit = {
-        if (existingTeams.isNotEmpty()) showTeamPicker = true else onRegister(null)
+        if (existingTeams.isNotEmpty()) showTeamPicker = true else onRegister(null, prefillGroupName)
     }
 
     Scaffold(
@@ -288,7 +289,7 @@ fun TournamentDetailScreen(
             onDismiss = { showTeamPicker = false },
             onConfirm = { teamName ->
                 showTeamPicker = false
-                onRegister(teamName)
+                onRegister(teamName, prefillGroupName)
             },
         )
     }
@@ -425,6 +426,11 @@ private fun TeamOptionRow(label: String, selected: Boolean, onClick: () -> Unit)
 }
 
 private const val TOURNAMENT_PLAYERS_PER_TEAM = 4
+
+/** Consumed by tournament detail when a `?group=` deep link opened the screen. */
+object TournamentJoinPrefill {
+    var groupName: String? = null
+}
 
 private fun registeredLabel(status: String?): String = when (status) {
     "waitlist" -> "You’re on the waitlist"

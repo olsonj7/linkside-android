@@ -64,14 +64,19 @@ class TournamentViewModel(
         }
     }
 
-    fun register(id: String, teamName: String? = null, onSuccess: () -> Unit = {}) {
+    fun register(id: String, teamName: String? = null, groupName: String? = null, onSuccess: () -> Unit = {}) {
         viewModelScope.launch {
             _uiState.update { it.copy(isRegistering = true, errorMessage = null) }
             try {
                 val products = _uiState.value.products
                 val entry = products.firstOrNull { it.isAddon != true }
                 val productIds = listOfNotNull(entry?.id)
-                repository.registerForTournament(id, productIds = productIds, teamName = teamName)
+                repository.registerForTournament(
+                    id,
+                    productIds = productIds,
+                    groupName = groupName,
+                    teamName = teamName,
+                )
                 loadTournament(id)
                 loadTournaments()
                 _uiState.update { it.copy(isRegistering = false) }

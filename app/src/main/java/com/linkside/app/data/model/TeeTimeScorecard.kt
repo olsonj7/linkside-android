@@ -19,6 +19,8 @@ data class TeeTimeScorecard(
     val back9: Int? = null,
     val total: Int? = null,
     val source: String? = null,
+    @Json(name = "course_rating") val courseRating: Double? = null,
+    @Json(name = "course_slope") val courseSlope: Double? = null,
 )
 
 data class TeeTimeScorecardsResponse(
@@ -180,7 +182,8 @@ object ScoringEngine {
     }
 
     private fun playableCards(cards: List<TeeTimeScorecard>): List<TeeTimeScorecard> =
-        cards.filter { it.source == "manual" && it.playerName != "_specs_" }
+        cards.filter { it.playerName != "_specs_" }
+            .filter { it.source == null || it.source == "manual" || it.source == "scan" }
             .filter { card ->
                 card.holes?.any { (it.score ?: 0) > 0 } == true || (card.total ?: 0) > 0
             }

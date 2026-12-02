@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Chat
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.EventAvailable
@@ -45,6 +46,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -66,8 +68,10 @@ import com.linkside.app.data.model.PlayFormat
 import com.linkside.app.data.model.ScoreboardRow
 import com.linkside.app.data.model.ScoringEngine
 import com.linkside.app.data.model.TeeTime
+import com.linkside.app.data.model.TeeTimeChatMessage
 import com.linkside.app.data.model.TeeTimeScorecard
 import com.linkside.app.data.model.User
+import com.linkside.app.data.prefs.ChatReadStore
 import com.linkside.app.data.model.isWithinCourseConditionsWindow
 import com.linkside.app.ui.components.ActionRow
 import com.linkside.app.ui.components.CourseConditionsCard
@@ -103,11 +107,16 @@ fun TeeTimeDetailScreen(
     onRsvp: (status: InviteStatus, note: String?, notifyOnYes: Boolean) -> Unit,
     onOpenChat: () -> Unit,
     onUploadPhoto: (ByteArray, String) -> Unit,
+    onDeletePhoto: (Photo) -> Unit = {},
+    chatMessages: List<TeeTimeChatMessage> = emptyList(),
+    onLoadMessages: () -> Unit = {},
     onSaveScore: (Int) -> Unit,
     onEdit: (() -> Unit)? = null,
     onManageInvitees: (() -> Unit)? = null,
     onSendPendingInvites: (() -> Unit)? = null,
     onViewScorecards: (() -> Unit)? = null,
+    onEnterScores: (() -> Unit)? = null,
+    handicaps: Map<String, Double> = emptyMap(),
     onShareRound: (() -> Unit)? = null,
     onCancelTeeTime: (() -> Unit)? = null,
     onBumpInvite: (Invite) -> Unit = {},
@@ -121,10 +130,16 @@ fun TeeTimeDetailScreen(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    LaunchedEffect(teeTime.id) { onLoadMessages() }
+    val unreadChatCount = ChatReadStore.unreadCount(
+        lastRead = ChatReadStore.lastReadTeeTime(context, teeTime.id),
+        messageTimes = chatMessages.map { it.createdAt to it.senderId },
+        myId = user.id,
+    )
     val myInvite = teeTime.myInvite(user)
     val isHost = teeTime.creatorId == user.id
     val isTripTeeTime = !teeTime.tripId.isNullOrBlank()
-    val canEdit = isHost && !teeTime.isPast() && onEdit != null
+    val canEdit = isHost && onEdit != null
     val canManageInvitees = isHost && onManageInvitees != null && (!teeTime.isPast() || isTripTeeTime)
     // Host can act on each invitee (bump / delegate / re-invite / remove) on standalone tee times.
     val canActOnInvites = isHost && !isTripTeeTime && !teeTime.isPast()
@@ -227,6 +242,7 @@ fun TeeTimeDetailScreen(
                         if (teeTime.isFull) FullBadge()
                     }
                     Text(teeTime.formattedDate(), color = LinksideColors.TextSecondary)
+                    com.linkside.app.ui.components.CourseLocalTimeNote(teeTime)
                     val bookingUrl = teeTime.bookingUrl?.takeIf { it.isNotBlank() }
                     if (bookingUrl != null || !courseWebsiteUrl.isNullOrBlank()) {
                         Row(
@@ -384,6 +400,7 @@ fun TeeTimeDetailScreen(
                     HostInviteRow(
                         invite = invite,
                         avatarUrl = avatarUrl,
+                        handicap = invite.userId?.let(handicaps::get),
                         onBump = { onBumpInvite(invite) },
                         onToggleInviteAccess = { onToggleInviteAccess(invite) },
                         onSendLinksideInvite = { onSendLinksideInvite(invite) },
@@ -396,12 +413,18 @@ fun TeeTimeDetailScreen(
                         isHost = invite.isHost == true,
                         avatarUrl = avatarUrl,
                         showStatusPill = !isTripTeeTime,
+                        handicap = invite.userId?.let(handicaps::get),
                     )
                 }
             }
 
             item {
-                ActionRow(title = "Group Chat", icon = Icons.Default.Chat, onClick = onOpenChat)
+                ActionRow(
+                    title = "Group Chat",
+                    icon = Icons.Default.Chat,
+                    onClick = onOpenChat,
+                    unreadCount = unreadChatCount,
+                )
             }
 
             // Trip tee times skip personal score entry (standalone tee times only).
@@ -434,6 +457,12 @@ fun TeeTimeDetailScreen(
                             Text("Saved score: $myScore", color = LinksideColors.TextSecondary, style = MaterialTheme.typography.bodySmall)
                         }
                     }
+                }
+            }
+
+            if (onEnterScores != null) {
+                item {
+                    LinkButton(title = "Enter Scores", onClick = onEnterScores)
                 }
             }
 
@@ -500,15 +529,39 @@ fun TeeTimeDetailScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         photos.forEach { photo ->
-                            AsyncImage(
-                                model = photo.url,
-                                contentDescription = null,
+                            Box(
                                 modifier = Modifier
                                     .fillMaxWidth(0.48f)
-                                    .aspectRatio(1f)
-                                    .clip(RoundedCornerShape(12.dp)),
-                                contentScale = ContentScale.Crop,
-                            )
+                                    .aspectRatio(1f),
+                            ) {
+                                AsyncImage(
+                                    model = photo.url,
+                                    contentDescription = null,
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .clip(RoundedCornerShape(12.dp)),
+                                    contentScale = ContentScale.Crop,
+                                )
+                                if (photo.uploaderId == user.id) {
+                                    IconButton(
+                                        onClick = { onDeletePhoto(photo) },
+                                        modifier = Modifier
+                                            .align(Alignment.TopEnd)
+                                            .size(28.dp),
+                                    ) {
+                                        Icon(
+                                            Icons.Default.Close,
+                                            contentDescription = "Delete photo",
+                                            tint = Color.White,
+                                            modifier = Modifier
+                                                .size(20.dp)
+                                                .clip(CircleShape)
+                                                .background(Color.Black.copy(alpha = 0.45f))
+                                                .padding(2.dp),
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -654,6 +707,7 @@ private fun ManageResponseRow(
 private fun HostInviteRow(
     invite: Invite,
     avatarUrl: String?,
+    handicap: Double? = null,
     onBump: () -> Unit,
     onToggleInviteAccess: () -> Unit,
     onSendLinksideInvite: () -> Unit,
@@ -690,7 +744,12 @@ private fun HostInviteRow(
                 }
             }
             Text(
-                text = if (isLinksideUser) "Linkside User" else "Not on Linkside",
+                text = listOfNotNull(
+                    if (isLinksideUser) "Linkside User" else "Not on Linkside",
+                    handicap?.let { h ->
+                        "HCP ${if (h % 1.0 == 0.0) h.toInt().toString() else String.format("%.1f", h)}"
+                    },
+                ).joinToString(" · "),
                 style = MaterialTheme.typography.labelSmall,
                 color = if (isLinksideUser) LinksideColors.AccentLabel else LinksideColors.TextSecondary,
             )

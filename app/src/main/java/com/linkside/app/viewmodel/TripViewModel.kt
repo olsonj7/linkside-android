@@ -115,6 +115,72 @@ class TripViewModel(
         }
     }
 
+    fun updateAnnouncement(tripId: String, announcementId: String, message: String, onSuccess: () -> Unit = {}) {
+        val trimmed = message.trim()
+        if (trimmed.isEmpty()) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isPostingAnnouncement = true, errorMessage = null) }
+            try {
+                val updated = repository.updateTripAnnouncement(tripId, announcementId, trimmed)
+                _uiState.update { state ->
+                    val existing = state.tripAnnouncements[tripId].orEmpty()
+                    state.copy(
+                        tripAnnouncements = state.tripAnnouncements +
+                            (tripId to existing.map { if (it.id == updated.id) updated else it }),
+                        isPostingAnnouncement = false,
+                    )
+                }
+                onSuccess()
+            } catch (e: Exception) {
+                _uiState.update { it.copy(isPostingAnnouncement = false, errorMessage = e.message) }
+            }
+        }
+    }
+
+    fun deleteAnnouncement(tripId: String, announcementId: String) {
+        val previous = _uiState.value.tripAnnouncements[tripId].orEmpty()
+        _uiState.update { state ->
+            state.copy(
+                tripAnnouncements = state.tripAnnouncements +
+                    (tripId to previous.filter { it.id != announcementId }),
+            )
+        }
+        viewModelScope.launch {
+            try {
+                repository.deleteTripAnnouncement(tripId, announcementId)
+            } catch (e: Exception) {
+                _uiState.update { state ->
+                    state.copy(
+                        tripAnnouncements = state.tripAnnouncements + (tripId to previous),
+                        errorMessage = e.message,
+                    )
+                }
+            }
+        }
+    }
+
+    fun setNotifyOnYes(tripId: String, enabled: Boolean) {
+        viewModelScope.launch {
+            try {
+                val updated = repository.setTripNotifyOnYes(tripId, enabled)
+                upsertTrip(updated)
+            } catch (e: Exception) {
+                _uiState.update { it.copy(errorMessage = e.message) }
+            }
+        }
+    }
+
+    fun toggleInviteAccess(tripId: String, userId: String) {
+        viewModelScope.launch {
+            try {
+                val updated = repository.toggleTripInviteAccess(tripId, userId)
+                upsertTrip(updated)
+            } catch (e: Exception) {
+                _uiState.update { it.copy(errorMessage = e.message) }
+            }
+        }
+    }
+
     fun rsvpTrip(tripId: String, status: InviteStatus, note: String? = null) {
         val user = currentUser
         // Optimistic update so Home hides and Profile declined list updates immediately.
@@ -315,6 +381,20 @@ class TripViewModel(
                 }
             } catch (e: Exception) {
                 _uiState.update { it.copy(isUploadingPhoto = false, errorMessage = e.message) }
+            }
+        }
+    }
+
+    fun deletePhoto(tripId: String, photoId: String) {
+        viewModelScope.launch {
+            try {
+                repository.deleteTripPhoto(tripId, photoId)
+                _uiState.update { state ->
+                    val existing = state.tripPhotos[tripId].orEmpty()
+                    state.copy(tripPhotos = state.tripPhotos + (tripId to existing.filter { it.id != photoId }))
+                }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(errorMessage = e.message) }
             }
         }
     }

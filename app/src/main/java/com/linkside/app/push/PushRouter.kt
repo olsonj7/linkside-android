@@ -8,7 +8,7 @@ sealed class PushRoute {
     data class PlayerOfTheDay(val teeTimeId: String) : PushRoute()
     data class TeeTime(val id: String) : PushRoute()
     data class Trip(val id: String) : PushRoute()
-    data class Tournament(val id: String, val invite: Boolean = false) : PushRoute()
+    data class Tournament(val id: String, val invite: Boolean = false, val groupName: String? = null) : PushRoute()
     data class IdeaThread(val id: String) : PushRoute()
 }
 
@@ -45,10 +45,17 @@ object PushRouter {
 object PushIntentParser {
     fun parse(intent: Intent?): PushRoute? {
         if (intent == null) return null
-        // linkside://tournament/<id> (tournament join / team-invite links)
-        intent.data?.takeIf { it.scheme == "linkside" && it.host == "tournament" }
-            ?.pathSegments?.firstOrNull()?.takeIf { it.isNotBlank() }
-            ?.let { return PushRoute.Tournament(it, invite = true) }
+        // linkside://tournament/<id>?group=<name> and linkside://trip/<id>
+        intent.data?.takeIf { it.scheme == "linkside" }?.let { uri ->
+            val id = uri.pathSegments.firstOrNull()?.takeIf { it.isNotBlank() }
+            when (uri.host) {
+                "tournament" -> if (id != null) {
+                    val group = uri.getQueryParameter("group")?.takeIf { it.isNotBlank() }
+                    return PushRoute.Tournament(id, invite = true, groupName = group)
+                }
+                "trip" -> if (id != null) return PushRoute.Trip(id)
+            }
+        }
         val teeTimeId = intent.getStringExtra(EXTRA_TEE_TIME_ID)
         if (!teeTimeId.isNullOrBlank()) {
             val playerOfTheDay = intent.getBooleanExtra(EXTRA_PLAYER_OF_THE_DAY, false)
@@ -63,7 +70,8 @@ object PushIntentParser {
         }
         intent.getStringExtra(EXTRA_TOURNAMENT_ID)?.takeIf { it.isNotBlank() }?.let {
             val invite = intent.getBooleanExtra(EXTRA_TOURNAMENT_INVITE, false)
-            return PushRoute.Tournament(it, invite)
+            val group = intent.getStringExtra(EXTRA_TOURNAMENT_GROUP)?.takeIf { g -> g.isNotBlank() }
+            return PushRoute.Tournament(it, invite, group)
         }
         intent.getStringExtra(EXTRA_IDEA_THREAD_ID)?.takeIf { it.isNotBlank() }?.let {
             return PushRoute.IdeaThread(it)
@@ -84,7 +92,8 @@ object PushIntentParser {
         data["tripId"]?.takeIf { it.isNotBlank() }?.let { return PushRoute.Trip(it) }
         data["tournamentId"]?.takeIf { it.isNotBlank() }?.let {
             val invite = data["tournamentInvite"] == "true" || data["tournamentInvite"] == "1"
-            return PushRoute.Tournament(it, invite)
+            val group = data["group"]?.takeIf { g -> g.isNotBlank() }
+            return PushRoute.Tournament(it, invite, group)
         }
         data["ideaThreadId"]?.takeIf { it.isNotBlank() }?.let { return PushRoute.IdeaThread(it) }
         return null
@@ -97,6 +106,7 @@ object PushIntentParser {
         intent.removeExtra(EXTRA_TRIP_ID)
         intent.removeExtra(EXTRA_TOURNAMENT_ID)
         intent.removeExtra(EXTRA_TOURNAMENT_INVITE)
+        intent.removeExtra(EXTRA_TOURNAMENT_GROUP)
         intent.removeExtra(EXTRA_IDEA_THREAD_ID)
         when (route) {
             is PushRoute.RoundSummary -> {
@@ -112,6 +122,7 @@ object PushIntentParser {
             is PushRoute.Tournament -> {
                 intent.putExtra(EXTRA_TOURNAMENT_ID, route.id)
                 intent.putExtra(EXTRA_TOURNAMENT_INVITE, route.invite)
+                if (!route.groupName.isNullOrBlank()) intent.putExtra(EXTRA_TOURNAMENT_GROUP, route.groupName)
             }
             is PushRoute.IdeaThread -> intent.putExtra(EXTRA_IDEA_THREAD_ID, route.id)
         }
@@ -123,5 +134,6 @@ object PushIntentParser {
     const val EXTRA_TRIP_ID = "tripId"
     const val EXTRA_TOURNAMENT_ID = "tournamentId"
     const val EXTRA_TOURNAMENT_INVITE = "tournamentInvite"
+    const val EXTRA_TOURNAMENT_GROUP = "tournamentGroup"
     const val EXTRA_IDEA_THREAD_ID = "ideaThreadId"
 }

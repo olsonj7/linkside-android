@@ -50,8 +50,17 @@ import com.linkside.app.data.model.TripRsvpRequest
 import com.linkside.app.data.model.UpdateFriendGroupRequest
 import com.linkside.app.data.model.UpdateInviteStatusRequest
 import com.linkside.app.data.model.UpdateTeeTimeRequest
-import com.linkside.app.data.model.WaitlistRequest
 import com.linkside.app.data.model.WeatherFunSummaryRequest
+import com.linkside.app.data.model.CourseSpecCandidate
+import com.linkside.app.data.model.CourseSpecsCheck
+import com.linkside.app.data.model.GolfStats
+import com.linkside.app.data.model.ManualScorecardRequest
+import com.linkside.app.data.model.ScorecardBatchRequest
+import com.linkside.app.data.model.ScorecardHole
+import com.linkside.app.data.model.ScorecardPlayerDraft
+import com.linkside.app.data.model.ScorecardScanRequest
+import com.linkside.app.data.model.ScorecardSpecs
+import com.linkside.app.data.model.SelectCourseSpecsRequest
 import com.linkside.app.data.model.toPayload
 import com.linkside.app.data.api.ApiException
 import okhttp3.MediaType.Companion.toMediaType
@@ -526,6 +535,57 @@ class LinksideRepository(
         return response.announcement
     }
 
+    suspend fun updateTripAnnouncement(
+        tripId: String,
+        announcementId: String,
+        message: String,
+    ): com.linkside.app.data.model.TripAnnouncement {
+        val response = runApi {
+            api.updateTripAnnouncement(
+                tripId,
+                announcementId,
+                com.linkside.app.data.model.PostAnnouncementRequest(message.trim()),
+            )
+        }
+        if (!response.ok || response.announcement == null) {
+            throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to save announcement")
+        }
+        return response.announcement
+    }
+
+    suspend fun deleteTripAnnouncement(tripId: String, announcementId: String) {
+        val response = runApi { api.deleteTripAnnouncement(tripId, announcementId) }
+        if (!response.ok) {
+            throw com.linkside.app.data.api.ApiException("Failed to delete announcement")
+        }
+    }
+
+    suspend fun setTripNotifyOnYes(tripId: String, enabled: Boolean): GolfTrip {
+        val response = runApi {
+            api.setTripNotifyOnYes(
+                tripId,
+                com.linkside.app.data.model.TripNotifyOnYesRequest(enabled),
+            )
+        }
+        if (!response.ok || response.trip == null) {
+            throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to update notification preference")
+        }
+        return response.trip
+    }
+
+    suspend fun toggleTripInviteAccess(tripId: String, userId: String): GolfTrip {
+        val response = runApi {
+            api.toggleTripInviteAccess(
+                tripId,
+                com.linkside.app.data.model.ToggleInviteAccessRequest(userId),
+            )
+        }
+        if (!response.ok || response.trip == null) {
+            throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to update invite access")
+        }
+        return response.trip
+    }
+
     suspend fun uploadTripPhoto(tripId: String, imageBytes: ByteArray, mimeType: String): Photo {
         val ext = if (mimeType == "image/png") "png" else "jpg"
         val body = imageBytes.toRequestBody(mimeType.toMediaType())
@@ -535,6 +595,13 @@ class LinksideRepository(
             throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to upload photo")
         }
         return response.photo
+    }
+
+    suspend fun deleteTripPhoto(tripId: String, photoId: String) {
+        val response = runApi { api.deleteTripPhoto(tripId, photoId) }
+        if (!response.ok) {
+            throw com.linkside.app.data.api.ApiException("Couldn't delete photo")
+        }
     }
 
     suspend fun fetchTeeTimeMessages(teeTimeId: String): List<TeeTimeChatMessage> {
@@ -647,6 +714,13 @@ class LinksideRepository(
         return response.photo
     }
 
+    suspend fun deleteTeeTimePhoto(teeTimeId: String, photoId: String) {
+        val response = runApi { api.deleteTeeTimePhoto(teeTimeId, photoId) }
+        if (!response.ok) {
+            throw com.linkside.app.data.api.ApiException("Couldn't delete photo")
+        }
+    }
+
     suspend fun fetchRoundScores(): Map<String, Int> {
         val response = runApi { api.fetchRoundScores() }
         if (!response.ok) return emptyMap()
@@ -659,6 +733,100 @@ class LinksideRepository(
 
     suspend fun deleteRoundScore(teeTimeId: String) {
         runApi { api.deleteRoundScore(teeTimeId) }
+    }
+
+    suspend fun addManualScorecard(
+        teeTimeId: String,
+        playerName: String,
+        holes: List<ScorecardHole>,
+        front9: Int,
+        back9: Int,
+        total: Int,
+        courseRating: Double? = null,
+        courseSlope: Double? = null,
+    ): TeeTimeScorecard {
+        val response = runApi {
+            api.addManualScorecard(
+                teeTimeId,
+                ManualScorecardRequest(
+                    playerName = playerName,
+                    holes = holes,
+                    front9 = front9,
+                    back9 = back9,
+                    total = total,
+                    courseRating = courseRating,
+                    courseSlope = courseSlope,
+                ),
+            )
+        }
+        return response.scorecard
+            ?: throw ApiException(response.error ?: "Failed to save scorecard")
+    }
+
+    suspend fun scanTeeTimeScorecard(teeTimeId: String, imageBytes: ByteArray, mimeType: String): List<ScorecardPlayerDraft> {
+        val response = runApi {
+            api.scanTeeTimeScorecard(
+                teeTimeId,
+                ScorecardScanRequest(
+                    imageBase64 = android.util.Base64.encodeToString(imageBytes, android.util.Base64.NO_WRAP),
+                    mediaType = mimeType,
+                ),
+            )
+        }
+        if (!response.ok) throw ApiException(response.error ?: "Failed to scan scorecard")
+        return response.players
+    }
+
+    suspend fun saveScannedScorecards(teeTimeId: String, players: List<ScorecardPlayerDraft>): List<TeeTimeScorecard> {
+        val response = runApi { api.saveTeeTimeScorecards(teeTimeId, ScorecardBatchRequest(players)) }
+        if (!response.ok) throw ApiException(response.error ?: "Failed to save scanned scorecards")
+        return response.scorecards
+    }
+
+    suspend fun deleteTeeTimeScorecard(teeTimeId: String, scorecardId: String) {
+        runApi { api.deleteTeeTimeScorecard(teeTimeId, scorecardId) }
+    }
+
+    suspend fun generateTeeTimeRecap(teeTimeId: String): String {
+        val response = runApi { api.generateTeeTimeRecap(teeTimeId) }
+        return response.recap ?: throw ApiException(response.error ?: "Failed to generate recap")
+    }
+
+    suspend fun fetchCourseSpecs(courseId: String?, courseName: String): CourseSpecsCheck {
+        return runApi { api.fetchCourseSpecs(courseName = courseName, courseId = courseId) }
+    }
+
+    suspend fun fetchCourseTeeCandidates(externalCourseId: String): List<CourseSpecCandidate> {
+        val response = runApi { api.fetchCourseTeeCandidates(externalCourseId) }
+        return response.teeCandidates
+    }
+
+    suspend fun selectCourseSpecs(courseId: String?, courseName: String, externalId: String): CourseSpecsCheck {
+        return runApi {
+            api.selectCourseSpecs(SelectCourseSpecsRequest(courseId = courseId, courseName = courseName, externalId = externalId))
+        }
+    }
+
+    suspend fun scanScorecardSpecs(imageBytes: ByteArray, mimeType: String): ScorecardSpecs {
+        val response = runApi {
+            api.scanScorecardSpecs(
+                ScorecardScanRequest(
+                    imageBase64 = android.util.Base64.encodeToString(imageBytes, android.util.Base64.NO_WRAP),
+                    mediaType = mimeType,
+                ),
+            )
+        }
+        return response.specs ?: throw ApiException(response.error ?: "Failed to scan course specs")
+    }
+
+    suspend fun fetchStats(): GolfStats {
+        return runApi { api.fetchStats() }
+    }
+
+    suspend fun fetchTeeTimeHandicaps(teeTimeId: String): Map<String, Double> {
+        val response = runApi { api.fetchTeeTimeHandicaps(teeTimeId) }
+        if (!response.ok) return emptyMap()
+        return response.handicaps
     }
 
     suspend fun fetchTeeTimeScorecards(teeTimeId: String): List<TeeTimeScorecard> {
@@ -776,19 +944,6 @@ class LinksideRepository(
 
     suspend fun unregisterDeviceToken() {
         runApi { api.unregisterDeviceToken() }
-    }
-
-    suspend fun joinWaitlist(email: String, region: String?) {
-        val response = runApi {
-            api.joinWaitlist(
-                WaitlistRequest(
-                    email = email.trim(),
-                    platform = "glow_golf",
-                    region = region?.trim()?.takeIf { it.isNotEmpty() },
-                ),
-            )
-        }
-        if (!response.ok) throw ApiException(response.error ?: "Couldn't sign you up right now. Please try again.")
     }
 
     suspend fun updateSmsConsent(enabled: Boolean) {

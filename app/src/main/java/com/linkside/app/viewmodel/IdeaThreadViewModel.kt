@@ -241,13 +241,14 @@ class IdeaThreadViewModel(
         }
     }
 
-    fun deleteThread(threadId: String) {
+    fun deleteThread(threadId: String, onSuccess: () -> Unit = {}) {
         viewModelScope.launch {
             try {
                 repository.deleteIdeaThread(threadId)
                 _uiState.update { state ->
                     state.copy(threads = state.threads.filter { it.id != threadId })
                 }
+                onSuccess()
             } catch (e: Exception) {
                 _uiState.update { it.copy(errorMessage = e.message) }
             }

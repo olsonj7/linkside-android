@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -130,6 +131,7 @@ fun EditTeeTimeScreen(
     var localError by remember { mutableStateOf<String?>(null) }
     var showDatePicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
+    var showPastDateAlert by remember { mutableStateOf(false) }
 
     val dateFormatter = remember { DateTimeFormatter.ofPattern("MMM d, yyyy") }
     val timeFormatter = remember { DateTimeFormatter.ofPattern("h:mm a") }
@@ -153,6 +155,25 @@ fun EditTeeTimeScreen(
             teeDate.atTime(12, 0)
         }
         return local.atZone(zone).toInstant()
+    }
+
+    fun submitSave() {
+        localError = null
+        val instant = saveDateInstant()
+        onSave(
+            instant,
+            golfersNeeded,
+            if (timeMode == EditTimeMode.Flexible) "flexible" else "specific",
+            if (timeMode == EditTimeMode.Flexible) {
+                selectedWindows.map { it.raw }
+            } else {
+                emptyList()
+            },
+            selectedFormat?.raw,
+            greenFeeText.toDoubleOrNull(),
+            holesCount,
+            roundName.trim().take(60),
+        )
     }
 
     Scaffold(
@@ -430,26 +451,11 @@ fun EditTeeTimeScreen(
                 title = if (isLoading) "Saving…" else "Save Changes",
                 enabled = !isLoading,
                 onClick = {
-                    val instant = saveDateInstant()
-                    if (instant.isBefore(Instant.now())) {
-                        localError = "Tee time must be in the future."
-                        return@PrimaryButton
+                    if (saveDateInstant().isBefore(Instant.now())) {
+                        showPastDateAlert = true
+                    } else {
+                        submitSave()
                     }
-                    localError = null
-                    onSave(
-                        instant,
-                        golfersNeeded,
-                        if (timeMode == EditTimeMode.Flexible) "flexible" else "specific",
-                        if (timeMode == EditTimeMode.Flexible) {
-                            selectedWindows.map { it.raw }
-                        } else {
-                            emptyList()
-                        },
-                        selectedFormat?.raw,
-                        greenFeeText.toDoubleOrNull(),
-                        holesCount,
-                        roundName.trim().take(60),
-                    )
                 },
             )
 
@@ -516,6 +522,27 @@ fun EditTeeTimeScreen(
                 TimePicker(state = state)
             }
         }
+    }
+
+    if (showPastDateAlert) {
+        AlertDialog(
+            onDismissRequest = { showPastDateAlert = false },
+            title = { Text("Tee Time in the Past") },
+            text = { Text("You are updating a tee time in the past. Are you sure?") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showPastDateAlert = false
+                        submitSave()
+                    },
+                ) { Text("Save Anyway", color = LinksideColors.Danger) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showPastDateAlert = false }) {
+                    Text("Cancel", color = LinksideColors.AccentLabel)
+                }
+            },
+        )
     }
 }
 

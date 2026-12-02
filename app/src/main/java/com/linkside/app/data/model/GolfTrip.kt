@@ -81,6 +81,14 @@ data class GolfTrip(
         if (amount <= 0) return null
         return "$${amount.toInt()} deposit"
     }
+
+    fun formattedBalance(): String? {
+        val cost = costPerPerson ?: return null
+        val dep = deposit ?: 0.0
+        val balance = cost - dep
+        if (balance <= 0) return null
+        return "$${balance.toInt()} balance"
+    }
 }
 
 object TripDates {
@@ -128,11 +136,7 @@ data class TripChatMessage(
 ) {
     val isPoll: Boolean get() = kind == "poll" && poll != null
 
-    fun formattedTime(): String {
-        val instant = Instant.ofEpochMilli(createdAt.toLong())
-        val formatter = DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault())
-        return formatter.format(instant.atZone(ZoneId.systemDefault()))
-    }
+    fun formattedTime(): String = com.linkside.app.ui.components.ChatTimestamps.format(createdAt)
 }
 
 data class TripMessagesResponse(
@@ -157,11 +161,13 @@ data class TripAnnouncement(
     val tripId: String,
     val message: String,
     val createdAt: Double,
+    val editedAt: Double? = null,
 ) {
     fun formattedDate(): String {
         val instant = Instant.ofEpochMilli(createdAt.toLong())
         val formatter = DateTimeFormatter.ofPattern("MMM d, yyyy • h:mm a", Locale.getDefault())
-        return formatter.format(instant.atZone(ZoneId.systemDefault()))
+        val base = formatter.format(instant.atZone(ZoneId.systemDefault()))
+        return if (editedAt != null) "$base · edited" else base
     }
 }
 
@@ -172,6 +178,10 @@ data class TripAnnouncementsResponse(
 
 data class PostAnnouncementRequest(
     val message: String,
+)
+
+data class TripNotifyOnYesRequest(
+    val enabled: Boolean,
 )
 
 data class PostAnnouncementResponse(

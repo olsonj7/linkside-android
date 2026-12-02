@@ -16,11 +16,7 @@ data class TeeTimeChatMessage(
     val reactions: Map<String, List<String>> = emptyMap(),
     @Json(name = "created_at") val createdAt: Double,
 ) {
-    fun formattedTime(): String {
-        val instant = Instant.ofEpochMilli(createdAt.toLong())
-        val formatter = DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault())
-        return formatter.format(instant.atZone(ZoneId.systemDefault()))
-    }
+    fun formattedTime(): String = com.linkside.app.ui.components.ChatTimestamps.format(createdAt)
 }
 
 data class TeeTimeMessagesResponse(
@@ -67,6 +63,7 @@ data class IdeaThread(
     val id: String,
     val name: String,
     @Json(name = "creator_id") val creatorId: String,
+    @Json(name = "creator_name") val creatorName: String? = null,
     val invitees: List<IdeaInvitee> = emptyList(),
     val status: String,
     @Json(name = "converted_tee_time_id") val convertedTeeTimeId: String? = null,
@@ -120,11 +117,7 @@ data class IdeaMessage(
 ) {
     val isPoll: Boolean get() = kind == "poll" && poll != null
 
-    fun formattedTime(): String {
-        val instant = Instant.ofEpochMilli(createdAt.toLong())
-        val formatter = DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault())
-        return formatter.format(instant.atZone(ZoneId.systemDefault()))
-    }
+    fun formattedTime(): String = com.linkside.app.ui.components.ChatTimestamps.format(createdAt)
 }
 
 data class IdeaMessagesResponse(

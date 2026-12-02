@@ -1,13 +1,21 @@
 # Android ↔ iOS parity
 
-**Source of truth for features:** `linkside-ios/Linkside/Linkside/` (Views, ViewModels, `HomeView.swift`, `ContentView.swift`, `AppDelegate.swift`)  
+**Source of truth for features:** the **iOS app only** — `linkside-ios/Linkside/Linkside/` (Views, ViewModels, `HomeView.swift`, `ContentView.swift`, `AppDelegate.swift`).  
 **Source of truth for API:** `linkside-ios/Linkside/Linkside/Services/ApiService.swift`  
 **Tier matrix:** `linkside-ios/.github/copilot-instructions.md`  
 **Backend (shared):** `linkside-ios/linkside-sms-backend/` — all API/DB changes go there, not in this repo.
 
+The `linkside-ios` git repo is a monorepo. **Do not** treat these as iOS app features when scoring Android parity:
+
+- `linkside-ios/docs/` — marketing site (getlinkside.com)
+- `linkside-ios/linkside-web/` — web app
+- `linkside-ios/specs/` — design notes, not shipped iOS UI
+
+A page or waitlist on the marketing site, or a screen in the web app, is not a reason to build it on Android. Compare only what a user can do in the iOS app.
+
 **QA for devices:** see [INTERNAL_QA_CHECKLIST.md](./INTERNAL_QA_CHECKLIST.md)
 
-Re-scan workflow: compare against iOS `Views/` and `ApiService.swift`, then update the status columns. Last full scan: Oct 2026 (iOS ~150 API routes, Android ~65).
+Re-scan workflow: compare against iOS `Linkside/Linkside/Views/` and `ApiService.swift` (not `docs/` or `linkside-web/`), then update the status columns. Last full scan: **Dec 2, 2026**.
 
 Legend: ✅ done · ⚠️ partial · ❌ missing · — out of scope / skip. Size = rough Android effort (S / M / L / XL).
 
@@ -23,11 +31,13 @@ Do **not** build in-app purchases, upgrade sheets or Manage Subscription until t
 
 | Feature | iOS | Android | Size | Notes |
 |---------|-----|---------|------|-------|
-| Tabs | Home · Simulators · Trips · Tourneys · Profile | Home · Golfers · Profile | M | iOS moved Golfers into Home cards / Account |
-| Home action cards (Book / Plan / Organize / Crew / Track) | ✅ | ❌ | M | `HomeActionCards.swift` |
+| Tabs | Home · Simulators · Trips · Tourneys · Profile | Home · Golfers · Profile | M | Batch 4. iOS moved Golfers into Home cards / Account |
+| Home action cards (Book / Plan / Organize / Crew / Track) | ✅ | ❌ | M | `HomeActionCards.swift`. Book Tee Time is coming-soon on iOS (not GolfNow) |
 | Notifications inbox | ✅ | ✅ | | |
-| Deep links (`linkside://tournament`, `expo`) | ✅ | ⚠️ | S | `tournament/<id>` opens the tournament; `?group=` prefill and `expo` not handled |
-| Expo prize card | ✅ | ❌ | M | `ExpoCardView` |
+| Notifications-denied Home banner | ✅ | ✅ | | `PushOffBanner` |
+| Deep links (`linkside://tournament`, `trip`, `expo`) | ✅ | ⚠️ | | `tournament/<id>?group=` and `trip/<id>` done; `expo` is Batch 10 |
+| Expo prize card | ✅ | ❌ | M | `ExpoCardView` — Batch 10 |
+| Share Linkside with a friend | ✅ | ✅ | | Profile share of `getlinkside.com/get` |
 
 ## Auth & account
 
@@ -35,36 +45,41 @@ Do **not** build in-app purchases, upgrade sheets or Manage Subscription until t
 |---------|-----|---------|------|-------|
 | Phone OTP / email / forgot password | ✅ | ✅ | | |
 | Google Sign-In | ✅ | ⚠️ | S | Config: Android OAuth client + Play App Signing SHA-1 |
-| Apple Sign-In / link Apple | ✅ | — | M | Optional on Android |
-| Guest auth | ✅ | ❌ | S | `/auth/guest` |
+| Apple Sign-In / link Apple | ✅ | — | | Optional on Android; skip |
+| Guest auth | API only | — | | iOS has `/auth/guest` but no Welcome button |
 | Name onboarding / phone setup / link email & Google | ✅ | ✅ | | |
 | Avatar upload / delete | ✅ | ✅ | | |
 | Delete account | ✅ | ✅ | | |
 | SMS consent synced to server | ✅ | ✅ | | `/me/sms-consent` |
 | Notification category prefs synced to server | ✅ | ✅ | | Profile → "What to notify me about" |
-| Change phone | ✅ | ✅ | S | `ChangePhoneView`; Edit Profile → Change |
+| Change phone | ✅ | ✅ | | `ChangePhoneView`; Edit Profile → Change |
 
 ## Tee times
 
 | Feature | iOS | Android | Size | Notes |
 |---------|-----|---------|------|-------|
 | Create / edit / cancel / RSVP | ✅ | ✅ | | |
+| Group size 1–20 | ✅ | ✅ | | Create + edit steppers |
 | Time windows / play format / green fee | ✅ | ✅ | | |
-| Manage invitees, bump, invite access, send pending | ✅ | ✅ | | |
-| Group chat, reactions, mentions, photos | ✅ | ✅ | | |
-| Total score, view scorecards, shared scoreboard | ✅ | ✅ | | View-only scorecards |
-| Round summary / Player of the Day | ✅ | ✅ | | |
+| Manage invitees, bump, invite access, send pending | ✅ | ✅ | | Tee-time invite access is done |
+| Group chat, reactions, mentions, photos | ✅ | ✅ | | Unread badge + uploader can delete photos |
+| Total score, view scorecards, shared scoreboard | ✅ | ✅ | | Hole-by-hole entry + scan |
+| Round summary / Player of the Day | ✅ | ✅ | | Generate recap is Silver-gated |
 | Course conditions + AI weather summary | ✅ | ✅ | | AI summary unlocked by the flag |
-| RSVP notes | ✅ | ✅ | S | `RsvpNoteSheet` on tee times and trips |
-| Manual hole-by-hole scorecard entry / delete | ✅ | ❌ | L | `HoleByHoleEntryView`, `…/scorecards/manual` |
-| AI scorecard scan | ✅ Silver | ❌ | L | `/scorecard/scan*`, `…/scorecards/scan` |
-| Generate AI round recap | ✅ Silver | ❌ | M | `POST /tee-times/{id}/recap`; Android only views |
-| Add to Calendar / directions | ✅ Silver | ✅ | M | Silver-gated; unlocked while subscriptions flag is off |
-| Invite Autopilot | ✅ Silver | ❌ | L | Create flow + `disable-autopilot`; needs group reorder |
-| Team name / handicaps on tee time | ✅ | ⚠️ | M | Team name done; handicaps ride with Batch 2 scoring |
-| Course specs review | ✅ | ❌ | M | `CourseSpecsReviewSheet`, `/courses/specs*` |
-| Local 24h / 1h tee-time reminders | ✅ | ✅ | M | WorkManager; cancelled on sign-out |
-| GolfNow / Find Tee Times | shelved | — | | iOS shows "coming soon" |
+| Course local time note | ✅ | ✅ | | `CourseLocalTimeNote` |
+| Year on tee-time dates | ✅ | ✅ | | Cards, chat, recap |
+| RSVP notes + notify-on-yes | ✅ | ✅ | | Tee times |
+| Create / edit past dates with confirm | ✅ | ✅ | | |
+| Manual hole-by-hole scorecard entry / delete | ✅ | ✅ | | `HoleByHoleEntryScreen` |
+| AI scorecard scan | ✅ Silver | ✅ | | Photo picker → `…/scorecards/scan` + batch save |
+| Generate AI round recap | ✅ Silver | ✅ | | `POST /tee-times/{id}/recap` |
+| Add to Calendar / directions | ✅ Silver | ✅ | | Silver-gated; unlocked while subscriptions flag is off |
+| Invite Autopilot | ✅ Silver | ❌ | L | Create flow + `disable-autopilot`; needs group reorder — Batch 10 |
+| Team name / handicaps on tee time | ✅ | ✅ | | `GET …/handicaps` on invite rows |
+| Course specs review | ✅ | ✅ | | Specs lookup, tee picker, scan-for-pars on Enter Scores |
+| Local 24h / 1h tee-time reminders | ✅ | ✅ | | WorkManager; cancelled on sign-out |
+| Install QR / share download URL | ✅ | ✅ | | `https://getlinkside.com/get` |
+| GolfNow / Find Tee Times | shelved | — | | iOS Home card is "coming soon" only |
 
 ## Golfers & groups
 
@@ -72,77 +87,98 @@ Do **not** build in-app purchases, upgrade sheets or Manage Subscription until t
 |---------|-----|---------|------|-------|
 | Saved golfers, manual add, contacts import, status badges, SMS opt-in | ✅ | ✅ | | |
 | Friend groups CRUD | ✅ | ✅ | | 3-group limit lifted by the flag |
-| Reorder groups (Autopilot priority) | ✅ Silver | ❌ | S–M | `PUT /friend-groups/reorder` |
-| Golfer avatars | ✅ | ✅ | S | Tee-time and trip invitees via `/users/avatars` |
+| Reorder groups (Autopilot priority) | ✅ Silver | ❌ | S–M | `PUT /friend-groups/reorder` — Batch 10 |
+| Golfer avatars | ✅ | ✅ | | Tee-time and trip invitees via `/users/avatars` |
 
 ## Idea threads
 
 | Feature | iOS | Android | Size | Notes |
 |---------|-----|---------|------|-------|
 | Create / view / vote / chat | ✅ | ✅ | | |
-| Convert thread → tee time | ✅ | ✅ | M | `POST /idea-threads/{id}/convert` |
-| Leave thread (non-creator) | ✅ | ✅ | S | `POST /idea-threads/{id}/leave` |
+| Convert thread → tee time | ✅ | ✅ | | `POST /idea-threads/{id}/convert` |
+| Leave thread (non-creator) | ✅ | ✅ | | `POST /idea-threads/{id}/leave` |
+| Members sheet | ✅ | ✅ | | |
+| Delete thread (creator) | ✅ | ✅ | | List delete/leave |
 
 ## Outings
 
 | Feature | iOS | Android | Size | Notes |
 |---------|-----|---------|------|-------|
-| Multi-slot outing create, Home section, detail, RSVP, assign, push | ✅ | ❌ | L | `CreateTeeTimeView(isOuting:)`, `OutingDetailView`, `/outings/*` |
+| Multi-slot outing create, Home section, detail, RSVP, assign, edit, cancel, push | ✅ | ❌ | L | `CreateTeeTimeView(isOuting:)`, `OutingDetailView`, `/outings/*` — Batch 4 |
+| Past outings in Profile | ✅ | ❌ | S | `AccountView` — Batch 4 |
 
 ## Trips
 
 | Feature | iOS | Android | Size | Notes |
 |---------|-----|---------|------|-------|
-| Invitee: view, RSVP, chat, photos, linked tee times | ✅ | ✅ | | |
-| Deposit / balance toggles, announcements, polls | ✅ | ✅ | | |
-| Create / edit / delete trip, manage invitees | ✅ Silver | ❌ | L | `CreateGolfTripView`, `EditGolfTripView`, `ManageTripInviteesView` |
-| Trip payments (Stripe) | ✅ Silver | ❌ | L | `…/payment-info`, `…/payment-intent` |
-| Trips tab | ✅ Silver | ❌ | S | Android reaches trips from Home |
+| Invitee: view, RSVP, chat, photos, linked tee times | ✅ | ✅ | | Avatar-strip roster; uploader can delete photos |
+| Deposit toggle | ✅ | ✅ | | |
+| Balance Paid/Unpaid | ✅ | ✅ | | |
+| Announcements (view + host post) | ✅ | ✅ | | Host edit/delete |
+| Polls | ✅ | ✅ | | |
+| RSVP notify-on-yes | ✅ | ✅ | | Trip-level toggle, default on |
+| Allow invite / CAN INVITE on trip roster | ✅ | ✅ | | Host taps a golfer |
+| Create / edit / delete trip, manage invitees | ✅ Silver | ❌ | L | `CreateGolfTripView`, `EditGolfTripView`, `ManageTripInviteesView` — Batch 6 |
+| Trip payments (Stripe) | ✅ Silver | ❌ | L | `…/payment-info`, `…/payment-intent` — Batch 6 |
+| Trips tab + list photos | ✅ Silver | ❌ | S | Android reaches trips from Home — Batch 6 |
+| Trip deep link `linkside://trip/<id>` | ✅ | ✅ | | |
 
 ## Tournaments
 
 | Feature | iOS | Android | Size | Notes |
 |---------|-----|---------|------|-------|
 | Browse / register / withdraw / participants | ✅ | ✅ | | |
-| Entry products | ✅ | ⚠️ | M | |
-| Pay entry fee (Stripe) | ✅ | ❌ | L | |
-| Hosting suite (create, groups, check-in, sponsors, prizes, announcements, Stripe Connect) | ✅ Gold | ❌ | XL | Many `Views/Tournament*.swift`; also on linkside-web |
-| Tourneys tab | ✅ Gold | ❌ | S | |
+| Entry products | ✅ | ⚠️ | M | Fetched, no picker — Batch 7 |
+| Pay entry fee (Stripe) | ✅ | ❌ | L | Batch 7 |
+| My Team | ✅ | ❌ | M | Batch 7 |
+| Weather / announcements / prizes / sponsors (player view) | ✅ | ❌ | M | Batch 7 |
+| Hosting suite (create, groups, check-in, sponsors, prizes, announcements, Stripe Connect, cart signs) | ✅ Gold | ❌ | XL | Batches 8–9 |
+| Tourneys tab | ✅ Gold | ❌ | S | Batch 4 shell |
+| Match Play / Skins | coming soon | — | | Hidden on iOS; do not build |
 
 ## Scoring & stats
 
 | Feature | iOS | Android | Size | Notes |
 |---------|-----|---------|------|-------|
-| Previous rounds | ✅ | ⚠️ | S | Android shows them on Profile only |
-| Stats / handicap index | ✅ | ❌ | M–L | `StatsView`, `/me/stats`, `/me/handicap-index` |
-| AI Swing Check | ✅ Silver | ❌ | L | `SwingAnalysisView`, `/swing/analyze` |
-| Share cards | ✅ | ⚠️ | S | |
+| Previous rounds | ✅ | ✅ | | Profile **Previous Rounds**; Home Track card waits for Batch 4 |
+| Stats / handicap index | ✅ | ✅ | | Profile → My Stats (`/me/stats`) |
+| AI Swing Check + Saved Swings | ✅ Silver | ❌ | L | `SwingAnalysisView`, `/swing/analyze` — Batch 11 |
+| Share cards | ✅ | ✅ | | Scorecard + recap + POTD; QR → `getlinkside.com/get` |
 
 ## Simulator rentals
 
 | Feature | iOS | Android | Size | Notes |
 |---------|-----|---------|------|-------|
-| Catalog, availability, quote, weather, discount, booking, payment, my bookings | ✅ | ❌ | L | `SimulatorRentalsView`, `SimulatorBookingView`, `/simulator/*` |
-| Admin bookings + delivery signature | ✅ admin | ❌ | M | `AdminSimulatorView` |
+| Catalog, availability, quote, weather, discount, booking, payment, my bookings | ✅ | ❌ | L | `SimulatorRentalsView`, `SimulatorBookingView`, `/simulator/*` — Batch 5 |
+| 7-day notice, rental agreement, service-area note | ✅ | ❌ | S | Batch 5 |
+| Admin bookings + change booking + delivery signature | ✅ admin | ❌ | M | `AdminSimulatorView` — Batch 11 |
 
 ## Profile & misc
 
 | Feature | iOS | Android | Size | Notes |
 |---------|-----|---------|------|-------|
 | Edit profile, favorites, dark mode, default group size, declined lists, sign out | ✅ | ✅ | | |
-| Invite & Earn (referrals, non-contest) | ✅ | ❌ | M | `ReferralView` |
-| Glow Golf waitlist | ✅ | ✅ | S | Home card → `POST /waitlist` |
-| Staff admin hub | ✅ admin | ❌ | M | `AdminHomeView` |
-| Crash report upload | ✅ | ❌ | S | `/internal/crash-report` |
+| Help & Support (`support@getlinkside.com`) | ✅ | ✅ | | |
+| Invite & Earn (referrals) | deleted Nov 2026 | — | | Do not port |
+| Glow Golf waitlist | ✅ coming soon | — | | Hidden on Android |
+| Staff admin hub | ✅ admin | ❌ | M | `AdminHomeView` — Batch 11 |
+| Crash report upload | ✅ | ❌ | S | `/internal/crash-report` — Batch 11 |
 
 ## Skip for now
 
-- **Invite Contest** — removed from Android; contests are run from the admin site.
+- **Invite Contest** — still on iOS (`ContestCardView`, `linkside://contest`); contests are run from the admin site. Removed from Android; do not port.
+- **Invite & Earn** — deleted from iOS Nov 9, 2026.
+- **Glow Golf waitlist** — hidden on Android for now (coming soon on iOS).
 - **In-app purchases / Manage Subscription** — subscriptions flag is off. `TierUpsellSheet` is in place so paid gates can be turned on later without rewriting screens.
-- **GolfNow**, **Leagues**, **Brand Kit export** — shelved or dev-only on iOS.
+- **GolfNow / online tee-time booking** — iOS shows coming soon; full GolfNow UI is unlinked.
+- **Leagues, Match Play, Skins** — coming soon / hidden on iOS.
+- **Brand Kit export** — DEBUG-only on iOS.
+- **Apple Sign-In, guest login** — skip (guest has no iOS Welcome button).
 
 ## Build order
 
 See [ROADMAP.md](./ROADMAP.md) for the batched release plan.
 
-Done so far: subscriptions-off flag, Google Sign-In, tournament deep links, server SMS consent + notification prefs, golfer avatars on tee times.
+**Done:** subscriptions-off flag, Google Sign-In, tournament deep links, server SMS consent + notification prefs, golfer avatars, Batch 1 quick wins, Batch 2 scoring & stats, install URL `https://getlinkside.com/get`, Batch 3 catch-up on shipped screens.
+
+**Next:** Batch 4 tab shell + outings.

@@ -1,0 +1,15 @@
+---
+description: Android parity compares against the iOS app only, not marketing or web
+alwaysApply: true
+---
+
+# iOS parity source of truth
+
+`linkside-ios` is a monorepo. When porting or comparing features for Android, use **only the iOS app**:
+
+- In scope: `linkside-ios/Linkside/Linkside/` (Swift views, view models, `ApiService.swift`)
+- Out of scope for parity: `linkside-ios/docs/` (marketing site), `linkside-ios/linkside-web/` (web app), `linkside-ios/specs/` (design notes)
+
+Do not add an Android screen because it exists on getlinkside.com or in the web app. If it is not in the iOS app, it is not an Android parity item.
+
+Do not edit the `linkside-ios` repo unless the user explicitly asks.

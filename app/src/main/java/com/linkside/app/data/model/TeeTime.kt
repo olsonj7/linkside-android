@@ -63,6 +63,10 @@ data class TeeTime(
     val roundName: String? = null,
     /** Auto-discovered tee-sheet booking URL (GolfNow / ForeUp / etc.). */
     val bookingUrl: String? = null,
+    val courseRating: Double? = null,
+    val courseSlope: Double? = null,
+    /** IANA zone the tee time is played in (server-provided; null for older tee times). */
+    val timeZone: String? = null,
 ) {
     val yesCount: Int get() = invites.count { it.inviteStatus == InviteStatus.YES }
     val maybeCount: Int get() = invites.count { it.inviteStatus == InviteStatus.MAYBE }
@@ -129,7 +133,7 @@ data class TeeTime(
         val instant = parsedInstant() ?: return date
         val zoned = instant.atZone(ZoneId.systemDefault())
         if (isFlexibleTime) {
-            val day = DateTimeFormatter.ofPattern("EEE • MMM d", Locale.getDefault()).format(zoned)
+            val day = DateTimeFormatter.ofPattern("EEE • MMM d, yyyy", Locale.getDefault()).format(zoned)
             val windows = timeWindows.mapNotNull { raw ->
                 TeeTimeWindow.entries.firstOrNull { it.raw == raw }?.label
             }
@@ -139,8 +143,37 @@ data class TeeTime(
             }
             return "$day • $label"
         }
-        val formatter = DateTimeFormatter.ofPattern("EEE • MMM d • h:mm a", Locale.getDefault())
+        val formatter = DateTimeFormatter.ofPattern("EEE • MMM d, yyyy • h:mm a", Locale.getDefault())
         return formatter.format(zoned)
+    }
+
+    /**
+     * The tee time's own zone when it is known AND its UTC offset on that date differs from
+     * this phone's. Null otherwise, so nothing extra is shown when the clocks agree.
+     */
+    private fun differingCourseZone(instant: Instant): ZoneId? {
+        if (isFlexibleTime) return null
+        val id = timeZone?.takeIf { it.isNotBlank() } ?: return null
+        val courseZone = runCatching { ZoneId.of(id) }.getOrNull() ?: return null
+        val phoneZone = ZoneId.systemDefault()
+        val courseOffset = courseZone.rules.getOffset(instant)
+        val phoneOffset = phoneZone.rules.getOffset(instant)
+        return if (courseOffset == phoneOffset) null else courseZone
+    }
+
+    /**
+     * e.g. "1:13 PM MST at the course" — shown when the phone's clock differs from the
+     * course's. Null when they match.
+     */
+    fun courseLocalTimeNote(): String? {
+        val instant = parsedInstant() ?: return null
+        val courseZone = differingCourseZone(instant) ?: return null
+        val courseZoned = instant.atZone(courseZone)
+        val phoneZoned = instant.atZone(ZoneId.systemDefault())
+        val sameDay = courseZoned.dayOfMonth == phoneZoned.dayOfMonth
+        val pattern = if (sameDay) "h:mm a zzz" else "EEE h:mm a zzz"
+        val formatted = DateTimeFormatter.ofPattern(pattern, Locale.US).format(courseZoned)
+        return "$formatted at the course"
     }
 }
 

@@ -45,6 +45,7 @@ import com.linkside.app.data.model.OkResponse
 import com.linkside.app.data.model.PhotoResponse
 import com.linkside.app.data.model.PhotosResponse
 import com.linkside.app.data.model.PostAnnouncementRequest
+import com.linkside.app.data.model.TripNotifyOnYesRequest
 import com.linkside.app.data.model.PostAnnouncementResponse
 import com.linkside.app.data.model.TripAnnouncementsResponse
 import com.linkside.app.data.model.RemoveInviteRequest
@@ -84,8 +85,20 @@ import com.linkside.app.data.model.UpdateInviteStatusRequest
 import com.linkside.app.data.model.UpdateProfileRequest
 import com.linkside.app.data.model.UserResponse
 import com.linkside.app.data.model.VerifyCodeRequest
-import com.linkside.app.data.model.WaitlistRequest
 import com.linkside.app.data.model.WeatherFunSummaryRequest
+import com.linkside.app.data.model.CourseSpecsCheck
+import com.linkside.app.data.model.CourseTeeCandidatesResponse
+import com.linkside.app.data.model.GolfStats
+import com.linkside.app.data.model.HandicapsResponse
+import com.linkside.app.data.model.ManualScorecardRequest
+import com.linkside.app.data.model.RecapResponse
+import com.linkside.app.data.model.ScorecardBatchRequest
+import com.linkside.app.data.model.ScorecardBatchResponse
+import com.linkside.app.data.model.ScorecardResponse
+import com.linkside.app.data.model.ScorecardScanRequest
+import com.linkside.app.data.model.ScorecardScanResponse
+import com.linkside.app.data.model.ScorecardSpecsResponse
+import com.linkside.app.data.model.SelectCourseSpecsRequest
 import com.linkside.app.data.model.WeatherFunSummaryResponse
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
@@ -287,6 +300,56 @@ interface LinksideApi {
     @GET("tee-times/{id}/scorecards")
     suspend fun fetchTeeTimeScorecards(@Path("id") id: String): TeeTimeScorecardsResponse
 
+    @POST("tee-times/{id}/scorecards/manual")
+    suspend fun addManualScorecard(
+        @Path("id") id: String,
+        @Body body: ManualScorecardRequest,
+    ): ScorecardResponse
+
+    @POST("tee-times/{id}/scorecards/scan")
+    suspend fun scanTeeTimeScorecard(
+        @Path("id") id: String,
+        @Body body: ScorecardScanRequest,
+    ): ScorecardScanResponse
+
+    @POST("tee-times/{id}/scorecards/batch")
+    suspend fun saveTeeTimeScorecards(
+        @Path("id") id: String,
+        @Body body: ScorecardBatchRequest,
+    ): ScorecardBatchResponse
+
+    @DELETE("tee-times/{id}/scorecards/{scorecardId}")
+    suspend fun deleteTeeTimeScorecard(
+        @Path("id") id: String,
+        @Path("scorecardId") scorecardId: String,
+    ): OkResponse
+
+    @POST("tee-times/{id}/recap")
+    suspend fun generateTeeTimeRecap(@Path("id") id: String): RecapResponse
+
+    @GET("tee-times/{id}/handicaps")
+    suspend fun fetchTeeTimeHandicaps(@Path("id") id: String): HandicapsResponse
+
+    @GET("courses/specs")
+    suspend fun fetchCourseSpecs(
+        @Query("courseName") courseName: String,
+        @Query("courseId") courseId: String? = null,
+    ): CourseSpecsCheck
+
+    @GET("courses/specs/tees")
+    suspend fun fetchCourseTeeCandidates(
+        @Query("externalCourseId") externalCourseId: String,
+    ): CourseTeeCandidatesResponse
+
+    @POST("courses/specs/select")
+    suspend fun selectCourseSpecs(@Body body: SelectCourseSpecsRequest): CourseSpecsCheck
+
+    @POST("scorecard/scan-specs")
+    suspend fun scanScorecardSpecs(@Body body: ScorecardScanRequest): ScorecardSpecsResponse
+
+    @GET("me/stats")
+    suspend fun fetchStats(): GolfStats
+
     /** Shareable AI blurb for a completed round (free for all tiers). */
     @GET("tee-times/{id}/round-summary")
     suspend fun fetchRoundSummary(@Path("id") id: String): RoundSummaryResponse
@@ -339,6 +402,31 @@ interface LinksideApi {
         @Body body: PostAnnouncementRequest,
     ): PostAnnouncementResponse
 
+    @PATCH("golf-trips/{id}/announcements/{announcementId}")
+    suspend fun updateTripAnnouncement(
+        @Path("id") id: String,
+        @Path("announcementId") announcementId: String,
+        @Body body: PostAnnouncementRequest,
+    ): PostAnnouncementResponse
+
+    @DELETE("golf-trips/{id}/announcements/{announcementId}")
+    suspend fun deleteTripAnnouncement(
+        @Path("id") id: String,
+        @Path("announcementId") announcementId: String,
+    ): OkResponse
+
+    @PATCH("golf-trips/{id}/notify-on-yes")
+    suspend fun setTripNotifyOnYes(
+        @Path("id") id: String,
+        @Body body: TripNotifyOnYesRequest,
+    ): GolfTripResponse
+
+    @POST("golf-trips/{id}/invites/toggle-invite-access")
+    suspend fun toggleTripInviteAccess(
+        @Path("id") id: String,
+        @Body body: ToggleInviteAccessRequest,
+    ): GolfTripResponse
+
     @GET("golf-trips/{id}/messages")
     suspend fun fetchTripMessages(@Path("id") id: String): TripMessagesResponse
 
@@ -384,6 +472,9 @@ interface LinksideApi {
     @Multipart
     @POST("golf-trips/{id}/photos")
     suspend fun uploadTripPhoto(@Path("id") id: String, @Part photo: MultipartBody.Part): PhotoResponse
+
+    @DELETE("golf-trips/{id}/photos/{photoId}")
+    suspend fun deleteTripPhoto(@Path("id") id: String, @Path("photoId") photoId: String): OkResponse
 
     // Idea threads
     @GET("idea-threads")
@@ -450,9 +541,6 @@ interface LinksideApi {
 
     @GET("users/avatars")
     suspend fun fetchAvatars(@Query("ids") ids: String): AvatarsResponse
-
-    @POST("waitlist")
-    suspend fun joinWaitlist(@Body body: WaitlistRequest): OkResponse
 
     // Tournaments (Bronze: list, detail, register)
     @GET("tournaments")

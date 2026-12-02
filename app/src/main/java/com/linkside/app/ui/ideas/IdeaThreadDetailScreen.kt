@@ -17,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Flag
+import androidx.compose.material.icons.filled.People
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -74,6 +75,7 @@ fun IdeaThreadDetailScreen(
     var showCreatePoll by remember { mutableStateOf(false) }
     var showConvertSheet by remember { mutableStateOf(false) }
     var showLeaveConfirm by remember { mutableStateOf(false) }
+    var showMembers by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
     val isCreator = thread.creatorId == user.id
 
@@ -98,6 +100,9 @@ fun IdeaThreadDetailScreen(
                 title = thread.name,
                 onBack = onBack,
                 actions = {
+                    IconButton(onClick = { showMembers = true }) {
+                        Icon(Icons.Default.People, contentDescription = "Members", tint = LinksideColors.AccentLabel)
+                    }
                     if (isCreator && thread.isBrainstorming) {
                         TextButton(onClick = { showConvertSheet = true }) {
                             Text("Book It", color = LinksideColors.AccentLabel, fontWeight = FontWeight.SemiBold)
@@ -238,6 +243,74 @@ fun IdeaThreadDetailScreen(
                 }
             },
         )
+    }
+
+    if (showMembers) {
+        ThreadMembersSheet(
+            thread = thread,
+            user = user,
+            onDismiss = { showMembers = false },
+        )
+    }
+}
+
+private data class ThreadMember(val id: String, val name: String, val isHost: Boolean, val isMe: Boolean)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ThreadMembersSheet(
+    thread: IdeaThread,
+    user: User,
+    onDismiss: () -> Unit,
+) {
+    val hostName = thread.creatorName
+        ?: if (thread.creatorId == user.id) user.displayName else "Host"
+    val members = buildList {
+        add(ThreadMember(thread.creatorId, hostName, isHost = true, isMe = thread.creatorId == user.id))
+        thread.invitees.forEach { inv ->
+            add(ThreadMember(inv.userId, inv.name, isHost = false, isMe = inv.userId == user.id))
+        }
+    }
+    androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(
+                "Members (${members.size})",
+                fontWeight = FontWeight.SemiBold,
+                color = LinksideColors.TextPrimary,
+            )
+            members.forEach { member ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(LinksideColors.Card, androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
+                        .padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    com.linkside.app.ui.components.ProfileAvatarView(name = member.name, size = 40.dp)
+                    Column(Modifier.weight(1f)) {
+                        Text(member.name, fontWeight = FontWeight.SemiBold, color = LinksideColors.TextPrimary)
+                        if (member.isHost) {
+                            Text("Host", style = androidx.compose.material3.MaterialTheme.typography.labelSmall, color = LinksideColors.TextSecondary)
+                        }
+                    }
+                    if (member.isMe) {
+                        Text(
+                            "You",
+                            color = LinksideColors.AccentLabel,
+                            fontWeight = FontWeight.Bold,
+                            style = androidx.compose.material3.MaterialTheme.typography.labelSmall,
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 

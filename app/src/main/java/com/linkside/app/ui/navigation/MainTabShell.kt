@@ -73,11 +73,12 @@ import com.linkside.app.ui.notifications.NotificationsScreen
 import com.linkside.app.ui.components.LinksideTopAppBar
 import com.linkside.app.ui.components.MentionCandidate
 import com.linkside.app.ui.components.ProfileAvatarView
-import com.linkside.app.ui.home.GlowGolfScreen
 import com.linkside.app.ui.home.HomeScreen
 import com.linkside.app.ui.profile.EditProfileScreen
 import com.linkside.app.ui.profile.ProfileScreen
+import com.linkside.app.ui.profile.StatsScreen
 import com.linkside.app.ui.teetimes.CreateTeeTimeScreen
+import com.linkside.app.ui.teetimes.HoleByHoleEntryScreen
 import com.linkside.app.ui.teetimes.EditTeeTimeScreen
 import com.linkside.app.ui.teetimes.ManageInviteesScreen
 import com.linkside.app.ui.teetimes.PlayerOfTheDayScreen
@@ -86,6 +87,7 @@ import com.linkside.app.ui.teetimes.ScorecardViewerScreen
 import com.linkside.app.ui.teetimes.TeeTimeChatScreen
 import com.linkside.app.ui.teetimes.TeeTimeDetailScreen
 import com.linkside.app.ui.tournaments.TournamentDetailScreen
+import com.linkside.app.ui.tournaments.TournamentJoinPrefill
 import com.linkside.app.ui.tournaments.TournamentsScreen
 import com.linkside.app.ui.trips.TripChatScreen
 import com.linkside.app.ui.trips.TripDetailScreen
@@ -183,6 +185,7 @@ fun MainTabShell(
             }
             is PushRoute.Tournament -> {
                 selectedTab = 0
+                TournamentJoinPrefill.groupName = route.groupName
                 homeNav.navigate(Routes.tournamentDetail(route.id)) { launchSingleTop = true }
             }
             is PushRoute.IdeaThread -> {
@@ -462,14 +465,9 @@ fun MainTabShell(
                         onNotifications = { homeNav.navigate(Routes.Notifications) },
                         golferCount = golfersState.golfers.size,
                         onAddGolfers = { selectedTab = 1 },
-                        onGlowGolf = { homeNav.navigate(Routes.GlowGolf) },
-                    )
-                }
-                composable(Routes.GlowGolf) {
-                    GlowGolfScreen(
-                        repository = app.linksideRepository,
-                        defaultEmail = user.email,
-                        onBack = { homeNav.safePopBack(Routes.HomeMain) },
+                        onNotificationsEnabled = {
+                            scope.launch { PushTokenManager.syncWithServer(context, app.linksideRepository) }
+                        },
                     )
                 }
                 composable(Routes.CreateTeeTime) {
@@ -556,6 +554,9 @@ fun MainTabShell(
                             },
                             onOpenChat = { homeNav.navigate(Routes.teeTimeChat(id)) },
                             onUploadPhoto = { bytes, mime -> teeTimeViewModel.uploadPhoto(id, bytes, mime) },
+                            onDeletePhoto = { photo -> teeTimeViewModel.deletePhoto(id, photo.id) },
+                            chatMessages = teeTimeState.teeTimeMessages[id].orEmpty(),
+                            onLoadMessages = { teeTimeViewModel.loadMessages(id) },
                             onSaveScore = { score -> teeTimeViewModel.saveRoundScore(id, score) },
                             onEdit = { homeNav.navigate(Routes.editTeeTime(id)) },
                             onManageInvitees = { homeNav.navigate(Routes.manageInvitees(id)) },
@@ -567,6 +568,8 @@ fun MainTabShell(
                                 }
                             },
                             onViewScorecards = { homeNav.navigate(Routes.scorecards(id)) },
+                            onEnterScores = { homeNav.navigate(Routes.enterScores(id)) },
+                            handicaps = teeTimeState.teeTimeHandicaps[id].orEmpty(),
                             onShareRound = { homeNav.navigate(Routes.roundSummary(id)) },
                             onCancelTeeTime = {
                                 teeTimeViewModel.deleteTeeTime(id) {
@@ -696,10 +699,26 @@ fun MainTabShell(
                             onToggleDeposit = { invite, paid ->
                                 tripViewModel.setDepositPaid(id, invite.phone, invite.userId, paid)
                             },
+                            onToggleBalance = { invite, paid ->
+                                tripViewModel.setBalancePaid(id, invite.phone, invite.userId, paid)
+                            },
+                            onNotifyOnYes = { enabled -> tripViewModel.setNotifyOnYes(id, enabled) },
+                            onToggleInviteAccess = { invite ->
+                                invite.userId?.let { tripViewModel.toggleInviteAccess(id, it) }
+                            },
                             onOpenChat = { homeNav.navigate(Routes.tripChat(id)) },
                             onTeeTimeClick = { teeTimeId -> homeNav.navigate(Routes.teeTimeDetail(teeTimeId)) },
                             onUploadPhoto = { bytes, mime -> tripViewModel.uploadPhoto(id, bytes, mime) },
+                            onDeletePhoto = { photo -> tripViewModel.deletePhoto(id, photo.id) },
                             onPostAnnouncement = { message -> tripViewModel.postAnnouncement(id, message) },
+                            onUpdateAnnouncement = { announcement, message ->
+                                tripViewModel.updateAnnouncement(id, announcement.id, message)
+                            },
+                            onDeleteAnnouncement = { announcement ->
+                                tripViewModel.deleteAnnouncement(id, announcement.id)
+                            },
+                            chatMessages = tripState.tripMessages[id].orEmpty(),
+                            onLoadMessages = { tripViewModel.loadMessages(id) },
                         )
                     } else {
                         LoadingWithBack(onBack = { homeNav.safePopBack(Routes.HomeMain) })
@@ -783,10 +802,13 @@ fun MainTabShell(
                 composable(Routes.IdeaThreads) {
                     IdeaThreadsScreen(
                         threads = ideaState.threads,
+                        currentUserId = user.id,
                         isLoading = ideaState.isLoading,
                         onBack = { homeNav.safePopBack(Routes.HomeMain) },
                         onThreadClick = { id -> homeNav.navigate(Routes.ideaThreadDetail(id)) },
                         onCreateClick = { homeNav.navigate(Routes.CreateIdeaThread) },
+                        onDeleteThread = { thread -> ideaThreadViewModel.deleteThread(thread.id) },
+                        onLeaveThread = { thread -> ideaThreadViewModel.leaveThread(thread.id) },
                     )
                 }
                 composable(Routes.CreateIdeaThread) {
@@ -927,7 +949,52 @@ fun MainTabShell(
                         onBack = { homeNav.safePopBack(Routes.HomeMain) },
                         onShareRound = { homeNav.navigate(Routes.roundSummary(id)) },
                         onPlayerOfTheDay = { homeNav.navigate(Routes.playerOfTheDay(id)) },
+                        onEnterScores = { homeNav.navigate(Routes.enterScores(id)) },
+                        onScanImage = { bytes, mime -> teeTimeViewModel.scanScorecard(id, bytes, mime) },
+                        onDeleteScorecard = { card -> teeTimeViewModel.deleteScorecard(id, card.id) },
+                        onSaveScanDrafts = { drafts -> teeTimeViewModel.saveScanDrafts(id, drafts) },
+                        onDismissScanDrafts = { teeTimeViewModel.clearScanDrafts() },
+                        scanDrafts = teeTimeState.scanDrafts,
+                        currentUserId = user.id,
+                        user = user,
+                        isScanning = teeTimeState.isScanningScorecard,
+                        isSaving = teeTimeState.isSavingScorecard,
                     )
+                }
+                composable(
+                    route = Routes.EnterScores,
+                    arguments = listOf(navArgument("id") { type = NavType.StringType }),
+                ) { entry ->
+                    val id = entry.arguments?.getString("id").orEmpty().decodeRoute()
+                    val teeTime = teeTimeState.teeTimes.firstOrNull { it.id == id }
+                    LaunchedEffect(id) {
+                        if (teeTime == null) teeTimeViewModel.refreshTeeTime(id)
+                        teeTimeViewModel.loadTeeTimeDetail(id)
+                    }
+                    if (teeTime != null) {
+                        HoleByHoleEntryScreen(
+                            teeTime = teeTime,
+                            user = user,
+                            scorecards = teeTimeState.teeTimeScorecards[id].orEmpty(),
+                            repository = app.linksideRepository,
+                            isSaving = teeTimeState.isSavingScorecard,
+                            onBack = { homeNav.safePopBack(Routes.HomeMain) },
+                            onSave = { name, holes, front9, back9, total, rating, slope ->
+                                teeTimeViewModel.saveManualScorecard(
+                                    teeTimeId = id,
+                                    playerName = name,
+                                    holes = holes,
+                                    front9 = front9,
+                                    back9 = back9,
+                                    total = total,
+                                    courseRating = rating,
+                                    courseSlope = slope,
+                                ) { homeNav.safePopBack(Routes.HomeMain) }
+                            },
+                        )
+                    } else {
+                        LoadingWithBack(onBack = { homeNav.safePopBack(Routes.HomeMain) })
+                    }
                 }
                 composable(
                     route = Routes.RoundSummary,
@@ -948,6 +1015,9 @@ fun MainTabShell(
                             onBack = { homeNav.safePopBack(Routes.HomeMain) },
                             onLoad = { teeTimeViewModel.loadRoundSummary(id) },
                             onOpenPlayerOfTheDay = { homeNav.navigate(Routes.playerOfTheDay(id)) },
+                            onGenerateRecap = { teeTimeViewModel.generateRecap(id) },
+                            isGeneratingRecap = teeTimeState.isGeneratingRecap,
+                            user = user,
                         )
                     } else {
                         LoadingWithBack(onBack = { homeNav.safePopBack(Routes.HomeMain) })
@@ -1000,8 +1070,10 @@ fun MainTabShell(
                             isRegistering = tournamentState.isRegistering,
                             isWithdrawing = tournamentState.isWithdrawing,
                             onBack = { homeNav.safePopBack(Routes.HomeMain) },
-                            onRegister = { teamName ->
-                                tournamentViewModel.register(id, teamName = teamName) {
+                            prefillGroupName = TournamentJoinPrefill.groupName,
+                            onRegister = { teamName, groupName ->
+                                TournamentJoinPrefill.groupName = null
+                                tournamentViewModel.register(id, teamName = teamName, groupName = groupName) {
                                     Toast.makeText(context, "You’re registered!", Toast.LENGTH_SHORT).show()
                                 }
                             },
@@ -1103,6 +1175,7 @@ fun MainTabShell(
                         onDeclinedTripClick = { id -> profileNav.navigate(Routes.tripDetail(id)) },
                         onWithdrawnTournamentClick = { id -> profileNav.navigate(Routes.tournamentDetail(id)) },
                         onPreviousTeeTimeClick = { id -> profileNav.navigate(Routes.teeTimeDetail(id)) },
+                        onOpenStats = { profileNav.navigate(Routes.Stats) },
                         notificationPrefs = notificationPrefs,
                         onNotificationPrefChange = { category, enabled ->
                             val previous = notificationPrefs
@@ -1181,8 +1254,10 @@ fun MainTabShell(
                             isRegistering = tournamentState.isRegistering,
                             isWithdrawing = tournamentState.isWithdrawing,
                             onBack = { profileNav.safePopBack("profile_main") },
-                            onRegister = { teamName ->
-                                tournamentViewModel.register(id, teamName = teamName) {
+                            prefillGroupName = TournamentJoinPrefill.groupName,
+                            onRegister = { teamName, groupName ->
+                                TournamentJoinPrefill.groupName = null
+                                tournamentViewModel.register(id, teamName = teamName, groupName = groupName) {
                                     Toast.makeText(context, "You’re registered!", Toast.LENGTH_SHORT).show()
                                 }
                             },
@@ -1223,10 +1298,26 @@ fun MainTabShell(
                             onToggleDeposit = { invite, paid ->
                                 tripViewModel.setDepositPaid(id, invite.phone, invite.userId, paid)
                             },
+                            onToggleBalance = { invite, paid ->
+                                tripViewModel.setBalancePaid(id, invite.phone, invite.userId, paid)
+                            },
+                            onNotifyOnYes = { enabled -> tripViewModel.setNotifyOnYes(id, enabled) },
+                            onToggleInviteAccess = { invite ->
+                                invite.userId?.let { tripViewModel.toggleInviteAccess(id, it) }
+                            },
                             onOpenChat = { profileNav.navigate(Routes.tripChat(id)) },
                             onTeeTimeClick = { teeTimeId -> profileNav.navigate(Routes.teeTimeDetail(teeTimeId)) },
                             onUploadPhoto = { bytes, mime -> tripViewModel.uploadPhoto(id, bytes, mime) },
+                            onDeletePhoto = { photo -> tripViewModel.deletePhoto(id, photo.id) },
                             onPostAnnouncement = { message -> tripViewModel.postAnnouncement(id, message) },
+                            onUpdateAnnouncement = { announcement, message ->
+                                tripViewModel.updateAnnouncement(id, announcement.id, message)
+                            },
+                            onDeleteAnnouncement = { announcement ->
+                                tripViewModel.deleteAnnouncement(id, announcement.id)
+                            },
+                            chatMessages = tripState.tripMessages[id].orEmpty(),
+                            onLoadMessages = { tripViewModel.loadMessages(id) },
                         )
                     } else {
                         LoadingWithBack(onBack = { profileNav.safePopBack("profile_main") })
@@ -1308,6 +1399,9 @@ fun MainTabShell(
                             },
                             onOpenChat = { profileNav.navigate(Routes.teeTimeChat(id)) },
                             onUploadPhoto = { bytes, mime -> teeTimeViewModel.uploadPhoto(id, bytes, mime) },
+                            onDeletePhoto = { photo -> teeTimeViewModel.deletePhoto(id, photo.id) },
+                            chatMessages = teeTimeState.teeTimeMessages[id].orEmpty(),
+                            onLoadMessages = { teeTimeViewModel.loadMessages(id) },
                             onSaveScore = { score -> teeTimeViewModel.saveRoundScore(id, score) },
                             onEdit = null,
                             onSendPendingInvites = {
@@ -1318,6 +1412,8 @@ fun MainTabShell(
                                 }
                             },
                             onViewScorecards = { profileNav.navigate(Routes.scorecards(id)) },
+                            onEnterScores = { profileNav.navigate(Routes.enterScores(id)) },
+                            handicaps = teeTimeState.teeTimeHandicaps[id].orEmpty(),
                             onShareRound = { profileNav.navigate(Routes.roundSummary(id)) },
                             onBumpInvite = { invite ->
                                 bumpInvitee(context, teeTimeViewModel, teeTime, invite, user.displayName)
@@ -1364,7 +1460,52 @@ fun MainTabShell(
                         onBack = { profileNav.safePopBack("profile_main") },
                         onShareRound = { profileNav.navigate(Routes.roundSummary(id)) },
                         onPlayerOfTheDay = { profileNav.navigate(Routes.playerOfTheDay(id)) },
+                        onEnterScores = { profileNav.navigate(Routes.enterScores(id)) },
+                        onScanImage = { bytes, mime -> teeTimeViewModel.scanScorecard(id, bytes, mime) },
+                        onDeleteScorecard = { card -> teeTimeViewModel.deleteScorecard(id, card.id) },
+                        onSaveScanDrafts = { drafts -> teeTimeViewModel.saveScanDrafts(id, drafts) },
+                        onDismissScanDrafts = { teeTimeViewModel.clearScanDrafts() },
+                        scanDrafts = teeTimeState.scanDrafts,
+                        currentUserId = user.id,
+                        user = user,
+                        isScanning = teeTimeState.isScanningScorecard,
+                        isSaving = teeTimeState.isSavingScorecard,
                     )
+                }
+                composable(
+                    route = Routes.EnterScores,
+                    arguments = listOf(navArgument("id") { type = NavType.StringType }),
+                ) { entry ->
+                    val id = entry.arguments?.getString("id").orEmpty().decodeRoute()
+                    val teeTime = teeTimeState.teeTimes.firstOrNull { it.id == id }
+                    LaunchedEffect(id) {
+                        if (teeTime == null) teeTimeViewModel.refreshTeeTime(id)
+                        teeTimeViewModel.loadTeeTimeDetail(id)
+                    }
+                    if (teeTime != null) {
+                        HoleByHoleEntryScreen(
+                            teeTime = teeTime,
+                            user = user,
+                            scorecards = teeTimeState.teeTimeScorecards[id].orEmpty(),
+                            repository = app.linksideRepository,
+                            isSaving = teeTimeState.isSavingScorecard,
+                            onBack = { profileNav.safePopBack("profile_main") },
+                            onSave = { name, holes, front9, back9, total, rating, slope ->
+                                teeTimeViewModel.saveManualScorecard(
+                                    teeTimeId = id,
+                                    playerName = name,
+                                    holes = holes,
+                                    front9 = front9,
+                                    back9 = back9,
+                                    total = total,
+                                    courseRating = rating,
+                                    courseSlope = slope,
+                                ) { profileNav.safePopBack("profile_main") }
+                            },
+                        )
+                    } else {
+                        LoadingWithBack(onBack = { profileNav.safePopBack("profile_main") })
+                    }
                 }
                 composable(
                     route = Routes.RoundSummary,
@@ -1385,6 +1526,9 @@ fun MainTabShell(
                             onBack = { profileNav.safePopBack("profile_main") },
                             onLoad = { teeTimeViewModel.loadRoundSummary(id) },
                             onOpenPlayerOfTheDay = { profileNav.navigate(Routes.playerOfTheDay(id)) },
+                            onGenerateRecap = { teeTimeViewModel.generateRecap(id) },
+                            isGeneratingRecap = teeTimeState.isGeneratingRecap,
+                            user = user,
                         )
                     } else {
                         LoadingWithBack(onBack = { profileNav.safePopBack("profile_main") })
@@ -1440,6 +1584,14 @@ fun MainTabShell(
                     } else {
                         LoadingWithBack(onBack = { profileNav.safePopBack("profile_main") })
                     }
+                }
+                composable(Routes.Stats) {
+                    StatsScreen(
+                        stats = teeTimeState.golfStats,
+                        isLoading = teeTimeState.isLoadingStats,
+                        onBack = { profileNav.safePopBack("profile_main") },
+                        onLoad = { teeTimeViewModel.loadStats() },
+                    )
                 }
                 composable("edit_profile") {
                     EditProfileScreen(

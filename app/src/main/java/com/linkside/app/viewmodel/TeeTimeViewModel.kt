@@ -39,6 +39,13 @@ data class TeeTimeUiState(
     val isSendingMessage: Boolean = false,
     val isUploadingPhoto: Boolean = false,
     val isSavingScore: Boolean = false,
+    val isSavingScorecard: Boolean = false,
+    val isScanningScorecard: Boolean = false,
+    val isGeneratingRecap: Boolean = false,
+    val golfStats: com.linkside.app.data.model.GolfStats? = null,
+    val isLoadingStats: Boolean = false,
+    val scanDrafts: List<com.linkside.app.data.model.ScorecardPlayerDraft> = emptyList(),
+    val teeTimeHandicaps: Map<String, Map<String, Double>> = emptyMap(),
     val errorMessage: String? = null,
 )
 
@@ -365,11 +372,13 @@ class TeeTimeViewModel(
                 val photos = repository.fetchTeeTimePhotos(id)
                 val scores = repository.fetchRoundScores()
                 val scorecards = runCatching { repository.fetchTeeTimeScorecards(id) }.getOrDefault(emptyList())
+                val handicaps = runCatching { repository.fetchTeeTimeHandicaps(id) }.getOrDefault(emptyMap())
                 _uiState.update { state ->
                     state.copy(
                         teeTimePhotos = state.teeTimePhotos + (id to photos),
                         roundScores = scores,
                         teeTimeScorecards = state.teeTimeScorecards + (id to scorecards),
+                        teeTimeHandicaps = state.teeTimeHandicaps + (id to handicaps),
                     )
                 }
                 val placeId = _uiState.value.teeTimes.firstOrNull { it.id == id }?.courseId
@@ -492,6 +501,136 @@ class TeeTimeViewModel(
                 }
             } catch (e: Exception) {
                 _uiState.update { it.copy(isUploadingPhoto = false, errorMessage = e.message) }
+            }
+        }
+    }
+
+    fun deletePhoto(teeTimeId: String, photoId: String) {
+        viewModelScope.launch {
+            try {
+                repository.deleteTeeTimePhoto(teeTimeId, photoId)
+                _uiState.update { state ->
+                    val existing = state.teeTimePhotos[teeTimeId].orEmpty()
+                    state.copy(teeTimePhotos = state.teeTimePhotos + (teeTimeId to existing.filter { it.id != photoId }))
+                }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(errorMessage = e.message) }
+            }
+        }
+    }
+
+    fun saveManualScorecard(
+        teeTimeId: String,
+        playerName: String,
+        holes: List<com.linkside.app.data.model.ScorecardHole>,
+        front9: Int,
+        back9: Int,
+        total: Int,
+        courseRating: Double? = null,
+        courseSlope: Double? = null,
+        onSuccess: () -> Unit = {},
+    ) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSavingScorecard = true, errorMessage = null) }
+            try {
+                repository.addManualScorecard(
+                    teeTimeId, playerName, holes, front9, back9, total, courseRating, courseSlope,
+                )
+                val cards = repository.fetchTeeTimeScorecards(teeTimeId)
+                _uiState.update {
+                    it.copy(
+                        teeTimeScorecards = it.teeTimeScorecards + (teeTimeId to cards),
+                        isSavingScorecard = false,
+                    )
+                }
+                onSuccess()
+            } catch (e: Exception) {
+                _uiState.update { it.copy(isSavingScorecard = false, errorMessage = e.message) }
+            }
+        }
+    }
+
+    fun scanScorecard(teeTimeId: String, imageBytes: ByteArray, mimeType: String) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isScanningScorecard = true, errorMessage = null, scanDrafts = emptyList()) }
+            try {
+                val drafts = repository.scanTeeTimeScorecard(teeTimeId, imageBytes, mimeType)
+                _uiState.update { it.copy(isScanningScorecard = false, scanDrafts = drafts) }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(isScanningScorecard = false, errorMessage = e.message) }
+            }
+        }
+    }
+
+    fun saveScanDrafts(teeTimeId: String, players: List<com.linkside.app.data.model.ScorecardPlayerDraft>, onSuccess: () -> Unit = {}) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSavingScorecard = true, errorMessage = null) }
+            try {
+                repository.saveScannedScorecards(teeTimeId, players)
+                val cards = repository.fetchTeeTimeScorecards(teeTimeId)
+                _uiState.update {
+                    it.copy(
+                        teeTimeScorecards = it.teeTimeScorecards + (teeTimeId to cards),
+                        scanDrafts = emptyList(),
+                        isSavingScorecard = false,
+                    )
+                }
+                onSuccess()
+            } catch (e: Exception) {
+                _uiState.update { it.copy(isSavingScorecard = false, errorMessage = e.message) }
+            }
+        }
+    }
+
+    fun clearScanDrafts() {
+        _uiState.update { it.copy(scanDrafts = emptyList()) }
+    }
+
+    fun deleteScorecard(teeTimeId: String, scorecardId: String) {
+        viewModelScope.launch {
+            try {
+                repository.deleteTeeTimeScorecard(teeTimeId, scorecardId)
+                _uiState.update { state ->
+                    val remaining = state.teeTimeScorecards[teeTimeId].orEmpty().filterNot { it.id == scorecardId }
+                    state.copy(teeTimeScorecards = state.teeTimeScorecards + (teeTimeId to remaining))
+                }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(errorMessage = e.message) }
+            }
+        }
+    }
+
+    fun generateRecap(teeTimeId: String) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isGeneratingRecap = true, errorMessage = null) }
+            try {
+                val recap = repository.generateTeeTimeRecap(teeTimeId)
+                val existing = _uiState.value.roundSummaries[teeTimeId]
+                val summary = com.linkside.app.data.model.RoundSummary(
+                    blurb = recap,
+                    courseName = existing?.courseName.orEmpty(),
+                    hasScores = true,
+                )
+                _uiState.update {
+                    it.copy(
+                        roundSummaries = it.roundSummaries + (teeTimeId to summary),
+                        isGeneratingRecap = false,
+                    )
+                }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(isGeneratingRecap = false, errorMessage = e.message) }
+            }
+        }
+    }
+
+    fun loadStats() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoadingStats = true, errorMessage = null) }
+            try {
+                val stats = repository.fetchStats()
+                _uiState.update { it.copy(golfStats = stats, isLoadingStats = false) }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(isLoadingStats = false, errorMessage = e.message) }
             }
         }
     }

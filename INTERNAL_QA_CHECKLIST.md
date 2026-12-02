@@ -1,11 +1,14 @@
 # Internal testing QA checklist (Android)
 
-Use with Play **Internal testing** or a debug APK on a real device. Mark pass/fail; send screenshots for fails.
+Use with Play **Internal testing** or a debug APK on a real device / emulator. Mark pass/fail; send screenshots for fails.
+
+Parity is vs the **iOS app** only (`Linkside/Linkside/`). Marketing site and web app screens are not Android QA items.
 
 **Build / package**
 - [ ] Debug Studio install: `com.linkside.app.debug`
 - [ ] Play internal: `com.linkside.app`
 - [ ] Google Cloud has Android OAuth client for the package + SHA-1 you’re testing
+- [ ] Home screen icon is the white **LS** mark (not the old green flag)
 
 ---
 
@@ -19,6 +22,7 @@ Use with Play **Internal testing** or a debug APK on a real device. Mark pass/fa
 
 ## Home
 - [ ] Sections order: Friend groups → Upcoming tee times → Idea threads → Golf trips
+- [ ] No Glow Golf card
 - [ ] Declined tee time does **not** appear under Upcoming
 - [ ] Next Up shows when a tee time is within ~48h
 - [ ] Create Tee Time opens and can save (course, date, invites)
@@ -31,11 +35,12 @@ Use with Play **Internal testing** or a debug APK on a real device. Mark pass/fa
 - [ ] Swipe right (or send icon) on Not on Linkside → SMS compose with invite body
 - [ ] Swipe left removes golfer
 - [ ] Import from contacts / add manual works
-- [ ] Friend groups create/edit (Bronze max 3)
+- [ ] Friend groups create/edit (no 3-group cap while subscriptions are off)
 
 ## Tee times (standalone)
 - [ ] Non-host sees **Your RSVP** (Yes / Maybe / No)
-- [ ] Host can edit tee time (pencil)
+- [ ] Host can edit tee time (pencil), including past rounds — confirm “in the past” then Save Anyway
+- [ ] Creating a tee time dated in the past asks “Are you sure?” then saves
 - [ ] Group chat send/receive
 - [ ] Photo upload appears in grid
 - [ ] My Score save works
@@ -50,7 +55,7 @@ Use with Play **Internal testing** or a debug APK on a real device. Mark pass/fa
 - [ ] No RSVP buttons on trip tee time detail
 - [ ] Shows **N of M assigned** / Assigned list (no Yes/Maybe pills)
 - [ ] No personal My Score entry
-- [ ] If host entered scorecards on iOS, Round Scores board appears
+- [ ] Round Scores board appears after hole-by-hole / scan scores are saved
 - [ ] Group chat / photos still work
 
 ## Trips (invitee)
@@ -78,12 +83,48 @@ Use with Play **Internal testing** or a debug APK on a real device. Mark pass/fa
 - [ ] **Change phone:** Profile → Edit Profile → Change → OTP → number updates
 - [ ] **Team name:** open a trip tee time as an assigned golfer or host → set a team name → it persists after leaving the screen
 - [ ] **Trip avatars:** trip golfer rows show profile photos when the user has one
-- [ ] **Glow Golf:** Home card → email + ZIP → “You're on the list”
+
+## Batch 2 — scoring & stats
+- [ ] **Enter Scores:** tee time detail → Enter Scores → pick a YES player → type hole scores → Save. Score appears on the round scoreboard and View Full Scorecards
+- [ ] **Totals:** front 9 / back 9 / total update as you type; total override replaces the hole tally
+- [ ] **Course specs:** if pars aren’t known, course/tee pickers appear; choosing tees fills pars + rating/slope
+- [ ] **Scan card for pars:** Enter Scores → Scan card for pars → photo of a scorecard fills pars/rating/slope (Plus-gated; unlocked while subscriptions are off)
+- [ ] **Delete scorecard:** View Full Scorecards → Delete on a card you uploaded → it disappears
+- [ ] **AI scan:** Scorecards → Scan Scorecard → pick a photo → review dialog → Save. Players land on the scoreboard
+- [ ] **AI recap:** Share Round → Generate AI Recap → blurb appears on the share card
+- [ ] **Handicaps:** YES golfers with a stored handicap show **HCP n** on the invite list
+- [ ] **My Stats:** Profile → My Stats → handicap index (or “n more rounds”) plus scoring tiles after you have hole-by-hole rounds
+- [ ] **Previous Rounds:** Profile list opens past tee times; empty state says “No previous rounds yet”
+- [ ] **Share card:** Round Summary share image includes course, ranked scores, and recap when present
+
+## Batch 3 — catch-up on shipped screens (re-QA)
+- Implemented on `cursor/android-batch-3-parity`. Mark pass/fail on device:
+- [ ] **Group size 1–20:** Create Tee Time stepper/chips go to 20 (not just 2–4)
+- [ ] **Push-off banner:** deny notifications → Home shows a banner that opens system settings; turning them on and returning re-registers the device
+- [ ] **Course local time:** tee time in another timezone shows the course-local time
+- [ ] **Year on dates:** tee-time cards, chat, and recap show the year
+- [ ] **Chat unread:** send a message from another account → Group Chat row shows a badge; opens and clears
+- [ ] **Idea thread Members:** Members opens a list of host + invitees
+- [ ] **Delete thread:** as creator, delete from the idea-thread list
+- [ ] **Trip notify-on-yes:** RSVP In on a trip shows “Notify me when golfers say yes” (on by default); turning it off sticks
+- [ ] **Trip Allow invite:** host grants CAN INVITE; that golfer sees Invite
+- [ ] **Trip announcements:** host can edit and delete an announcement
+- [ ] **Trip roster:** golfer list starts as an avatar strip, expands
+- [ ] **Trip balance:** host/self can toggle Paid / Unpaid on the balance row
+- [ ] **Deep links:** `linkside://trip/<id>` opens the trip; `linkside://tournament/<id>?group=Blue` prefills the group
+- [ ] **Share with a friend:** Profile share uses getlinkside.com/get
+- [ ] **Delete photo:** host/uploader can remove a tee-time or trip photo
 
 ## Known gaps (don’t file as new bugs)
-- Hole-by-hole entry, AI scan, recap, stats — Batch 2
-- Home action-card tab shell / Outings — Batch 3
-- Simulator rentals, trip hosting, tournament hosting — later batches
+- Glow Golf waitlist — removed from Android for now (still coming soon on iOS)
+- Invite Contest / Invite & Earn — not on Android (contest still on iOS; Invite & Earn deleted on iOS)
+- Home action-card tab shell / Outings — Batch 4
+- Simulator rentals — Batch 5
+- Trip hosting — Batch 6
+- Tournament join pay / hosting — Batches 7–9
+- Invite Autopilot / Expo — Batch 10
+- AI Swing Check / staff admin — Batch 11
+- Marketing site / web app features that are not in the iOS app
 
 ## Newly shipped (re-QA)
 - [ ] Host: Cancel tee time (confirm dialog)
