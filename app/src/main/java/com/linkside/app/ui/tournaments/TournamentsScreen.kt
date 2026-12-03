@@ -50,7 +50,7 @@ import com.linkside.app.ui.theme.LinksideColors
 fun TournamentsScreen(
     tournaments: List<Tournament>,
     isLoading: Boolean,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)? = null,
     onTournamentClick: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {

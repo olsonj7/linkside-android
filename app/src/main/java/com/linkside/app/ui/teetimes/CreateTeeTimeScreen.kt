@@ -107,6 +107,15 @@ fun CreateTeeTimeScreen(
     modifier: Modifier = Modifier,
     favoriteCourses: List<FavoriteCourse> = emptyList(),
     contactStatuses: Map<String, com.linkside.app.data.model.ContactStatus> = emptyMap(),
+    isOuting: Boolean = false,
+    onCreateOuting: (
+        courseName: String,
+        courseId: String?,
+        date: Instant,
+        name: String?,
+        slotTimes: List<Instant>,
+        invites: List<Friend>,
+    ) -> Unit = { _, _, _, _, _, _ -> },
 ) {
     var courseQuery by remember { mutableStateOf("") }
     var selectedCourse by remember { mutableStateOf<GolfCourse?>(null) }
@@ -115,6 +124,9 @@ fun CreateTeeTimeScreen(
     var timeMode by remember { mutableStateOf(TimeMode.Specific) }
     var selectedWindows by remember { mutableStateOf(setOf(TeeTimeWindow.ANY)) }
     var golfersNeeded by remember { mutableIntStateOf(defaultGroupSize.coerceIn(1, 20)) }
+    var teeTimeCount by remember { mutableIntStateOf(2) }
+    var outingTimes by remember { mutableStateOf(listOf(LocalTime.of(9, 0), LocalTime.of(9, 10))) }
+    var outingTimeIndex by remember { mutableStateOf<Int?>(null) }
     var holesCount by remember { mutableIntStateOf(18) }
     var roundName by remember { mutableStateOf("") }
     var selectedPhones by remember { mutableStateOf(setOf<String>()) }
@@ -160,8 +172,19 @@ fun CreateTeeTimeScreen(
         combined.filter { it.phone in selectedPhones }
     }
 
-    val canSend = selectedCourse != null && selectedPhones.isNotEmpty() && !isLoading
+    val canSend = selectedCourse != null && (isOuting || selectedPhones.isNotEmpty()) && !isLoading
     val canSaveWithoutInviting = selectedCourse != null && !isLoading
+
+    fun syncOutingTimes(count: Int) {
+        val next = outingTimes.toMutableList()
+        while (next.size < count) {
+            val last = next.lastOrNull() ?: LocalTime.of(9, 0)
+            next.add(last.plusMinutes(10))
+        }
+        while (next.size > count) next.removeAt(next.lastIndex)
+        outingTimes = next
+        teeTimeCount = count
+    }
 
     fun createTeeTime(sendInvites: Boolean, force: Boolean = false) {
         val course = selectedCourse ?: return
@@ -177,6 +200,26 @@ fun CreateTeeTimeScreen(
             selectedWindows.map { it.raw }
         } else {
             emptyList()
+        }
+        if (isOuting) {
+            val slots = outingTimes.map { time ->
+                teeDate.atTime(time).atZone(ZoneId.systemDefault()).toInstant()
+            }
+            val earliest = slots.minOrNull() ?: instant
+            if (earliest.isBefore(Instant.now()) && !force) {
+                pendingSendInvites = sendInvites
+                showPastDateAlert = true
+                return
+            }
+            onCreateOuting(
+                course.name,
+                course.placeId,
+                teeDate.atStartOfDay(ZoneId.systemDefault()).toInstant(),
+                roundName.trim().takeIf { it.isNotEmpty() },
+                slots,
+                selectedFriends,
+            )
+            return
         }
         onCreate(
             course.name,
@@ -243,6 +286,36 @@ fun CreateTeeTimeScreen(
         }
     }
 
+    outingTimeIndex?.let { index ->
+        val current = outingTimes.getOrNull(index) ?: LocalTime.of(9, 0)
+        val outingPickerState = rememberTimePickerState(
+            initialHour = current.hour,
+            initialMinute = current.minute,
+        )
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { outingTimeIndex = null },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        outingTimes = outingTimes.toMutableList().also {
+                            if (index in it.indices) {
+                                it[index] = LocalTime.of(outingPickerState.hour, outingPickerState.minute)
+                            }
+                        }
+                        outingTimeIndex = null
+                    },
+                ) { Text("Done", color = LinksideColors.AccentLabel) }
+            },
+            dismissButton = {
+                TextButton(onClick = { outingTimeIndex = null }) {
+                    Text("Cancel", color = LinksideColors.TextSecondary)
+                }
+            },
+            title = { Text("Tee ${index + 1} time") },
+            text = { TimePicker(state = outingPickerState) },
+        )
+    }
+
     if (showTimePicker) {
         val timePickerState = rememberTimePickerState(
             initialHour = teeTime.hour,
@@ -301,7 +374,7 @@ fun CreateTeeTimeScreen(
     Scaffold(
         modifier = modifier,
         containerColor = LinksideColors.Primary,
-        topBar = { LinksideTopAppBar(title = "New Tee Time", onBack = onBack) },
+        topBar = { LinksideTopAppBar(title = if (isOuting) "Golf Outing" else "New Tee Time", onBack = onBack) },
     ) { padding ->
         LazyColumn(
             modifier = Modifier
@@ -313,11 +386,19 @@ fun CreateTeeTimeScreen(
             item {
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "Create Tee Time",
+                    text = if (isOuting) "Plan a Golf Outing" else "Create Tee Time",
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold,
                     color = LinksideColors.TextPrimary,
                 )
+                if (isOuting) {
+                    Text(
+                        text = "A multi–tee-time event. Pick how many tee times you need — we'll gather 4 golfers for each, with the same RSVP flow.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = LinksideColors.TextSecondary,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
             }
 
             item {
@@ -503,7 +584,7 @@ fun CreateTeeTimeScreen(
                 }
             }
 
-            item {
+            if (!isOuting) item {
                 Text(
                     text = "Time Preference",
                     fontWeight = FontWeight.Medium,
@@ -539,7 +620,7 @@ fun CreateTeeTimeScreen(
                 )
             }
 
-            if (timeMode == TimeMode.Specific) {
+            if (!isOuting && timeMode == TimeMode.Specific) {
                 item {
                     PickerRow(
                         label = "Time",
@@ -551,7 +632,7 @@ fun CreateTeeTimeScreen(
                         },
                     )
                 }
-            } else {
+            } else if (!isOuting) {
                 item {
                     Text(
                         text = "Preferred Time Window",
@@ -621,7 +702,57 @@ fun CreateTeeTimeScreen(
                 )
             }
 
-            item {
+            if (isOuting) {
+                item {
+                    Text(
+                        text = "Tee times",
+                        fontWeight = FontWeight.Medium,
+                        color = LinksideColors.TextSecondary,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(LinksideColors.Card)
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("How many tee times", color = LinksideColors.TextPrimary, modifier = Modifier.weight(1f))
+                        IconButton(
+                            onClick = { if (teeTimeCount > 1) syncOutingTimes(teeTimeCount - 1) },
+                            enabled = teeTimeCount > 1,
+                        ) {
+                            Icon(Icons.Default.Remove, contentDescription = "Decrease", tint = LinksideColors.AccentLabel)
+                        }
+                        Text("$teeTimeCount", fontWeight = FontWeight.Bold, color = LinksideColors.TextPrimary)
+                        IconButton(
+                            onClick = { if (teeTimeCount < 12) syncOutingTimes(teeTimeCount + 1) },
+                            enabled = teeTimeCount < 12,
+                        ) {
+                            Icon(Icons.Default.Add, contentDescription = "Increase", tint = LinksideColors.AccentLabel)
+                        }
+                    }
+                    Text(
+                        "${teeTimeCount * 4} golfers needed",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = LinksideColors.TextSecondary,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
+                items(outingTimes.size) { index ->
+                    val time = outingTimes[index]
+                    PickerRow(
+                        label = "Tee ${index + 1}",
+                        value = time.format(timeFormatter),
+                        expanded = outingTimeIndex == index,
+                        onClick = { outingTimeIndex = index },
+                    )
+                }
+            }
+
+            if (!isOuting) item {
                 Text(
                     text = "Group size (including you)",
                     fontWeight = FontWeight.Medium,
@@ -667,7 +798,7 @@ fun CreateTeeTimeScreen(
                 }
             }
 
-            item {
+            if (!isOuting) item {
                 Text(
                     text = "Holes",
                     fontWeight = FontWeight.Medium,
@@ -727,7 +858,7 @@ fun CreateTeeTimeScreen(
                 }
             }
 
-            item {
+            if (!isOuting) item {
                 Text(
                     text = "Play Format (optional)",
                     fontWeight = FontWeight.Medium,
@@ -752,7 +883,7 @@ fun CreateTeeTimeScreen(
                 }
             }
 
-            item {
+            if (!isOuting) item {
                 Text(
                     text = "Green Fee incl. Cart (optional)",
                     fontWeight = FontWeight.Medium,
@@ -784,22 +915,24 @@ fun CreateTeeTimeScreen(
 
             item {
                 PrimaryButton(
-                    title = if (isLoading) "Saving…" else "Save & Invite",
+                    title = if (isLoading) "Saving…" else if (isOuting) "Create Outing" else "Save & Invite",
                     onClick = { createTeeTime(sendInvites = true) },
                     enabled = canSend,
                 )
-                Spacer(modifier = Modifier.height(12.dp))
-                SecondaryButton(
-                    title = "Save without inviting",
-                    onClick = { createTeeTime(sendInvites = false) },
-                    enabled = canSaveWithoutInviting,
-                )
-                Text(
-                    text = "Your tee time will be saved along with any golfers you've selected, but they won't be invited yet. Come back to the tee time anytime and tap Send Invites.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = LinksideColors.TextSecondary,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
+                if (!isOuting) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    SecondaryButton(
+                        title = "Save without inviting",
+                        onClick = { createTeeTime(sendInvites = false) },
+                        enabled = canSaveWithoutInviting,
+                    )
+                    Text(
+                        text = "Your tee time will be saved along with any golfers you've selected, but they won't be invited yet. Come back to the tee time anytime and tap Send Invites.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = LinksideColors.TextSecondary,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
                 Spacer(modifier = Modifier.height(32.dp))
             }
         }

@@ -8,6 +8,13 @@ import com.linkside.app.data.model.AddInvitesResponse
 import com.linkside.app.data.model.ContactStatus
 import com.linkside.app.data.model.ContactStatusRequest
 import com.linkside.app.data.model.CreateFriendGroupRequest
+import com.linkside.app.data.model.CreateOutingRequest
+import com.linkside.app.data.model.CreateOutingResult
+import com.linkside.app.data.model.Outing
+import com.linkside.app.data.model.OutingAssignRequest
+import com.linkside.app.data.model.OutingRemoveInviteRequest
+import com.linkside.app.data.model.OutingRsvpRequest
+import com.linkside.app.data.model.UpdateOutingRequest
 import com.linkside.app.data.model.ConvertIdeaThreadRequest
 import com.linkside.app.data.model.CreateIdeaThreadRequest
 import com.linkside.app.data.model.CreateTeeTimeRequest
@@ -1027,5 +1034,151 @@ class LinksideRepository(
             throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to withdraw")
         }
         return response.participant
+    }
+
+    suspend fun fetchOutings(): List<Outing> {
+        val response = runApi { api.fetchOutings() }
+        if (!response.ok) {
+            throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to fetch outings")
+        }
+        return response.outings
+    }
+
+    suspend fun fetchOuting(id: String): Outing {
+        val response = runApi { api.fetchOuting(id) }
+        if (!response.ok || response.outing == null) {
+            throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to fetch outing")
+        }
+        return response.outing
+    }
+
+    suspend fun createOuting(
+        courseName: String,
+        courseId: String?,
+        date: Instant,
+        name: String?,
+        slotTimes: List<Instant>,
+        invites: List<Friend>,
+    ): CreateOutingResult {
+        val response = runApi {
+            api.createOuting(
+                CreateOutingRequest(
+                    courseName = courseName,
+                    courseId = courseId,
+                    date = TeeTimeDates.format(date),
+                    name = name?.trim()?.takeIf { it.isNotEmpty() },
+                    slotTimes = slotTimes.map { TeeTimeDates.format(it) },
+                    invites = invites.map {
+                        InvitePayload(
+                            phone = PhoneUtils.normalizePhone(it.phone),
+                            name = it.fullName,
+                        )
+                    },
+                    timeZone = java.time.ZoneId.systemDefault().id,
+                ),
+            )
+        }
+        if (!response.ok || response.outing == null) {
+            throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to create outing")
+        }
+        return CreateOutingResult(outing = response.outing, manualInvites = response.manualInvites)
+    }
+
+    suspend fun updateOuting(
+        id: String,
+        name: String?,
+        date: Instant,
+        slotTimes: List<Instant>,
+    ): Outing {
+        val response = runApi {
+            api.updateOuting(
+                id,
+                UpdateOutingRequest(
+                    date = TeeTimeDates.format(date),
+                    name = name?.trim().orEmpty(),
+                    slotTimes = slotTimes.map { TeeTimeDates.format(it) },
+                ),
+            )
+        }
+        if (!response.ok || response.outing == null) {
+            throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to update outing")
+        }
+        return response.outing
+    }
+
+    suspend fun cancelOuting(id: String) {
+        val response = runApi { api.cancelOuting(id) }
+        if (!response.ok) {
+            throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to cancel outing")
+        }
+    }
+
+    suspend fun reassignOutingGolfer(
+        outingId: String,
+        phone: String?,
+        userId: String?,
+        slotId: String,
+    ): Outing {
+        val response = runApi {
+            api.reassignOutingGolfer(
+                outingId,
+                OutingAssignRequest(slotId = slotId, phone = phone, userId = userId),
+            )
+        }
+        if (!response.ok || response.outing == null) {
+            throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to reassign golfer")
+        }
+        return response.outing
+    }
+
+    suspend fun addOutingInvites(outingId: String, invites: List<Friend>): Outing {
+        val response = runApi {
+            api.addOutingInvites(
+                outingId,
+                AddInvitesRequest(
+                    invites = invites.map {
+                        InvitePayload(
+                            phone = PhoneUtils.normalizePhone(it.phone),
+                            name = it.fullName,
+                        )
+                    },
+                ),
+            )
+        }
+        if (!response.ok || response.outing == null) {
+            throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to add golfers")
+        }
+        return response.outing
+    }
+
+    suspend fun removeOutingInvite(outingId: String, phone: String?, userId: String?): Outing {
+        val response = runApi {
+            api.removeOutingInvite(
+                outingId,
+                OutingRemoveInviteRequest(phone = phone, userId = userId),
+            )
+        }
+        if (!response.ok || response.outing == null) {
+            throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to remove golfer")
+        }
+        return response.outing
+    }
+
+    suspend fun setOutingRsvp(
+        outingId: String,
+        status: String,
+        phone: String? = null,
+        userId: String? = null,
+    ): Outing {
+        val response = runApi {
+            api.setOutingRsvp(
+                outingId,
+                OutingRsvpRequest(status = status, phone = phone, userId = userId),
+            )
+        }
+        if (!response.ok || response.outing == null) {
+            throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to update RSVP")
+        }
+        return response.outing
     }
 }

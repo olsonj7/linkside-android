@@ -21,7 +21,9 @@ Parity is vs the **iOS app** only (`Linkside/Linkside/`). Marketing site and web
 - [ ] Sign out → sign back in with same Google account restores session
 
 ## Home
-- [ ] Sections order: Friend groups → Upcoming tee times → Idea threads → Golf trips
+- [ ] Bottom tabs: Home · Simulators · Trips · Tourneys · Profile (no Golfers tab)
+- [ ] Action cards: Book / Plan / Organize / My Crew / Track & Improve
+- [ ] Empty Upcoming / Golf Trips blocks are hidden
 - [ ] No Glow Golf card
 - [ ] Declined tee time does **not** appear under Upcoming
 - [ ] Next Up shows when a tee time is within ~48h
@@ -115,11 +117,25 @@ Parity is vs the **iOS app** only (`Linkside/Linkside/`). Marketing site and web
 - [ ] **Share with a friend:** Profile share uses getlinkside.com/get
 - [ ] **Delete photo:** host/uploader can remove a tee-time or trip photo
 
+## Batch 4 — app shell + outings
+- Implemented on `cursor/android-batch-4-shell-outings` (stacks on Batch 3). Mark pass/fail on device:
+- [ ] **Tabs:** Home · Simulators · Trips · Tourneys · Profile. Golfers is under Home → My Crew, not a tab
+- [ ] **Action cards:** Book / Plan / Organize / My Crew / Track & Improve. Book Tee Time is coming soon (not GolfNow). No Glow Golf card
+- [ ] **Empty Home blocks:** with no upcoming tee times / trips, those sections are hidden (not empty-state cards)
+- [ ] **Simulators tab:** placeholder copy, no booking flow
+- [ ] **Trips tab:** invited trips list; tap opens trip detail
+- [ ] **Tourneys tab:** existing tournament list as the tab root
+- [ ] **Create outing:** Organize → Golf Outing → 1–12 tee times, shared date, Save creates the outing
+- [ ] **Outing Home row:** upcoming outings show `{n} tee times · {in}/{needed} in`
+- [ ] **Outing detail:** slots, waitlist, roster In/Maybe/Out; host Edit / Add / reassign / cancel
+- [ ] **Outing RSVP:** invitee can tap In / Maybe / Out
+- [ ] **Finished outings** leave Home and appear under Profile Previous Rounds as “Golf outing · date”
+- [ ] **Push / deep link:** `outingId` FCM extra and `linkside://outing/<id>` open the outing
+
 ## Known gaps (don’t file as new bugs)
 - Glow Golf waitlist — removed from Android for now (still coming soon on iOS)
 - Invite Contest / Invite & Earn — not on Android (contest still on iOS; Invite & Earn deleted on iOS)
-- Home action-card tab shell / Outings — Batch 4
-- Simulator rentals — Batch 5
+- Simulator rental booking — Batch 5
 - Trip hosting — Batch 6
 - Tournament join pay / hosting — Batches 7–9
 - Invite Autopilot / Expo — Batch 10

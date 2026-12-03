@@ -33,6 +33,13 @@ data class GolfTrip(
 
     fun isDeclinedBy(user: User?): Boolean = myInvite(user)?.inviteStatus == InviteStatus.NO
 
+    /** Ended when the outing day's start is before today's start (matches iOS `hasEnded`). */
+    fun hasEnded(now: Instant = Instant.now()): Boolean {
+        val end = parsedEnd() ?: parsedStart() ?: return false
+        val zone = ZoneId.systemDefault()
+        return end.atZone(zone).toLocalDate().isBefore(now.atZone(zone).toLocalDate())
+    }
+
     /** Keep declined trips visible for 24 hours after end date (matches iOS). */
     fun isActiveDeclined(user: User?, now: Instant = Instant.now()): Boolean {
         if (!isDeclinedBy(user)) return false

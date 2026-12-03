@@ -11,8 +11,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.Flight
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -73,7 +75,12 @@ import com.linkside.app.ui.notifications.NotificationsScreen
 import com.linkside.app.ui.components.LinksideTopAppBar
 import com.linkside.app.ui.components.MentionCandidate
 import com.linkside.app.ui.components.ProfileAvatarView
+import com.linkside.app.ui.home.ComingSoonKind
+import com.linkside.app.ui.home.ComingSoonScreen
+import com.linkside.app.ui.home.HomeAction
 import com.linkside.app.ui.home.HomeScreen
+import com.linkside.app.ui.outings.EditOutingScreen
+import com.linkside.app.ui.outings.OutingDetailScreen
 import com.linkside.app.ui.profile.EditProfileScreen
 import com.linkside.app.ui.profile.ProfileScreen
 import com.linkside.app.ui.profile.StatsScreen
@@ -91,6 +98,7 @@ import com.linkside.app.ui.tournaments.TournamentJoinPrefill
 import com.linkside.app.ui.tournaments.TournamentsScreen
 import com.linkside.app.ui.trips.TripChatScreen
 import com.linkside.app.ui.trips.TripDetailScreen
+import com.linkside.app.ui.trips.TripsListScreen
 import com.linkside.app.ui.theme.LinksideColors
 import com.linkside.app.viewmodel.AuthViewModel
 import java.time.Instant
@@ -98,6 +106,7 @@ import com.linkside.app.viewmodel.GolfersViewModel
 import com.linkside.app.viewmodel.IdeaThreadViewModel
 import com.linkside.app.viewmodel.NotificationsViewModel
 import com.linkside.app.viewmodel.TeeTimeViewModel
+import com.linkside.app.viewmodel.OutingViewModel
 import com.linkside.app.viewmodel.TournamentViewModel
 import com.linkside.app.viewmodel.TripViewModel
 import kotlinx.coroutines.delay
@@ -115,6 +124,7 @@ fun MainTabShell(
     ideaThreadViewModel: IdeaThreadViewModel,
     notificationsViewModel: NotificationsViewModel,
     tournamentViewModel: TournamentViewModel,
+    outingViewModel: OutingViewModel,
     onDarkModeChange: (Boolean) -> Unit,
     onSignOut: () -> Unit,
     modifier: Modifier = Modifier,
@@ -124,9 +134,11 @@ fun MainTabShell(
     val scope = rememberCoroutineScope()
     val authState by authViewModel.uiState.collectAsStateWithLifecycle()
     val user = authState.user ?: return
-    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    var selectedTab by rememberSaveable { mutableIntStateOf(MainTab.Home.tag) }
     val homeNav = rememberNavController()
-    val golfersNav = rememberNavController()
+    val simulatorsNav = rememberNavController()
+    val tripsNav = rememberNavController()
+    val tourneysNav = rememberNavController()
     val profileNav = rememberNavController()
 
     val golfersState by golfersViewModel.uiState.collectAsStateWithLifecycle()
@@ -135,6 +147,7 @@ fun MainTabShell(
     val ideaState by ideaThreadViewModel.uiState.collectAsStateWithLifecycle()
     val notificationsState by notificationsViewModel.uiState.collectAsStateWithLifecycle()
     val tournamentState by tournamentViewModel.uiState.collectAsStateWithLifecycle()
+    val outingState by outingViewModel.uiState.collectAsStateWithLifecycle()
 
     var showManualGolfer by remember { mutableStateOf(false) }
     var showContactPicker by remember { mutableStateOf(false) }
@@ -180,17 +193,22 @@ fun MainTabShell(
                 homeNav.navigate(Routes.teeTimeDetail(route.id)) { launchSingleTop = true }
             }
             is PushRoute.Trip -> {
-                selectedTab = 0
+                selectedTab = MainTab.Home.tag
                 homeNav.navigate(Routes.tripDetail(route.id)) { launchSingleTop = true }
             }
             is PushRoute.Tournament -> {
-                selectedTab = 0
+                selectedTab = MainTab.Tourneys.tag
                 TournamentJoinPrefill.groupName = route.groupName
-                homeNav.navigate(Routes.tournamentDetail(route.id)) { launchSingleTop = true }
+                tourneysNav.navigate(Routes.tournamentDetail(route.id)) { launchSingleTop = true }
             }
             is PushRoute.IdeaThread -> {
-                selectedTab = 0
+                selectedTab = MainTab.Home.tag
                 homeNav.navigate(Routes.ideaThreadDetail(route.id)) { launchSingleTop = true }
+            }
+            is PushRoute.Outing -> {
+                selectedTab = MainTab.Home.tag
+                outingViewModel.refreshOuting(route.id)
+                homeNav.navigate(Routes.outingDetail(route.id)) { launchSingleTop = true }
             }
         }
         notificationsViewModel.loadNotifications()
@@ -222,34 +240,42 @@ fun MainTabShell(
     val previousTeeTimes = teeTimeViewModel.previousTeeTimes(user)
 
     LaunchedEffect(selectedTab) {
-        if (selectedTab == 0) {
-            authViewModel.refreshUser()
-        }
-        if (selectedTab == 1) {
-            golfersViewModel.syncFromServer()
-        }
-        if (selectedTab == 2) {
-            // Keep Profile declined lists in sync after RSVPs made on Home.
-            teeTimeViewModel.loadTeeTimes()
-            tripViewModel.loadTrips()
-            tournamentViewModel.loadTournaments()
+        when (MainTab.fromTag(selectedTab)) {
+            MainTab.Home -> authViewModel.refreshUser()
+            MainTab.Simulators -> { }
+            MainTab.Trips -> tripViewModel.loadTrips()
+            MainTab.Tourneys -> tournamentViewModel.loadTournaments()
+            MainTab.Profile -> {
+                teeTimeViewModel.loadTeeTimes()
+                tripViewModel.loadTrips()
+                tournamentViewModel.loadTournaments()
+                outingViewModel.loadOutings()
+            }
         }
     }
 
     // If a nested NavHost is popped past its start destination, content goes blank
     // (scaffold green shows through). Restore the tab root.
     val homeEntry by homeNav.currentBackStackEntryAsState()
-    val golfersEntry by golfersNav.currentBackStackEntryAsState()
+    val simulatorsEntry by simulatorsNav.currentBackStackEntryAsState()
+    val tripsEntry by tripsNav.currentBackStackEntryAsState()
+    val tourneysEntry by tourneysNav.currentBackStackEntryAsState()
     val profileEntry by profileNav.currentBackStackEntryAsState()
-    LaunchedEffect(selectedTab, homeEntry, golfersEntry, profileEntry) {
-        when (selectedTab) {
-            0 -> if (homeEntry == null) {
+    LaunchedEffect(selectedTab, homeEntry, simulatorsEntry, tripsEntry, tourneysEntry, profileEntry) {
+        when (MainTab.fromTag(selectedTab)) {
+            MainTab.Home -> if (homeEntry == null) {
                 homeNav.navigate(Routes.HomeMain) { launchSingleTop = true }
             }
-            1 -> if (golfersEntry == null) {
-                golfersNav.navigate("golfers_main") { launchSingleTop = true }
+            MainTab.Simulators -> if (simulatorsEntry == null) {
+                simulatorsNav.navigate(Routes.SimulatorsMain) { launchSingleTop = true }
             }
-            2 -> if (profileEntry == null) {
+            MainTab.Trips -> if (tripsEntry == null) {
+                tripsNav.navigate(Routes.TripsMain) { launchSingleTop = true }
+            }
+            MainTab.Tourneys -> if (tourneysEntry == null) {
+                tourneysNav.navigate(Routes.Tournaments) { launchSingleTop = true }
+            }
+            MainTab.Profile -> if (profileEntry == null) {
                 profileNav.navigate("profile_main") { launchSingleTop = true }
             }
         }
@@ -265,6 +291,8 @@ fun MainTabShell(
         ideaThreadViewModel.loadThreads()
         notificationsViewModel.loadNotifications()
         tournamentViewModel.loadTournaments()
+        outingViewModel.loadOutings()
+        outingViewModel.currentUser = user
         if (profilePreferences.pushNotificationsEnabled) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                 !PushNotificationHelper.canPostNotifications(context)
@@ -298,6 +326,13 @@ fun MainTabShell(
         tournamentState.errorMessage?.let {
             Toast.makeText(context, it, Toast.LENGTH_LONG).show()
             tournamentViewModel.clearError()
+        }
+    }
+
+    LaunchedEffect(outingState.errorMessage) {
+        outingState.errorMessage?.let {
+            Toast.makeText(context, it, Toast.LENGTH_LONG).show()
+            outingViewModel.clearError()
         }
     }
 
@@ -392,22 +427,36 @@ fun MainTabShell(
                 contentColor = LinksideColors.TextSecondary,
             ) {
                 NavigationBarItem(
-                    selected = selectedTab == 0,
-                    onClick = { selectedTab = 0 },
+                    selected = selectedTab == MainTab.Home.tag,
+                    onClick = { selectedTab = MainTab.Home.tag },
                     icon = { Icon(Icons.Default.Home, contentDescription = null) },
                     label = { Text("Home") },
                     colors = navItemColors(),
                 )
                 NavigationBarItem(
-                    selected = selectedTab == 1,
-                    onClick = { selectedTab = 1 },
-                    icon = { Icon(Icons.Default.People, contentDescription = null) },
-                    label = { Text("Golfers") },
+                    selected = selectedTab == MainTab.Simulators.tag,
+                    onClick = { selectedTab = MainTab.Simulators.tag },
+                    icon = { Icon(Icons.Default.SportsEsports, contentDescription = null) },
+                    label = { Text("Simulators") },
                     colors = navItemColors(),
                 )
                 NavigationBarItem(
-                    selected = selectedTab == 2,
-                    onClick = { selectedTab = 2 },
+                    selected = selectedTab == MainTab.Trips.tag,
+                    onClick = { selectedTab = MainTab.Trips.tag },
+                    icon = { Icon(Icons.Default.Flight, contentDescription = null) },
+                    label = { Text("Trips") },
+                    colors = navItemColors(),
+                )
+                NavigationBarItem(
+                    selected = selectedTab == MainTab.Tourneys.tag,
+                    onClick = { selectedTab = MainTab.Tourneys.tag },
+                    icon = { Icon(Icons.Default.EmojiEvents, contentDescription = null) },
+                    label = { Text("Tourneys") },
+                    colors = navItemColors(),
+                )
+                NavigationBarItem(
+                    selected = selectedTab == MainTab.Profile.tag,
+                    onClick = { selectedTab = MainTab.Profile.tag },
                     icon = {
                         ProfileAvatarView(
                             name = user.displayName,
@@ -421,8 +470,8 @@ fun MainTabShell(
             }
         },
     ) { padding ->
-        when (selectedTab) {
-            0 -> NavHost(
+        when (MainTab.fromTag(selectedTab)) {
+            MainTab.Home -> NavHost(
                 navController = homeNav,
                 startDestination = Routes.HomeMain,
                 modifier = Modifier.padding(padding),
@@ -430,7 +479,7 @@ fun MainTabShell(
                 composable(Routes.HomeMain) {
                     // Consume system/gesture back at the tab root so Home can't be popped
                     // out of the NavHost (blank green content area).
-                    BackHandler(enabled = selectedTab == 0) { }
+                    BackHandler(enabled = selectedTab == MainTab.Home.tag) { }
                     HomeScreen(
                         user = user,
                         nextUpTeeTime = teeTimeViewModel.nextUpTeeTime(user),
@@ -452,6 +501,7 @@ fun MainTabShell(
                             ideaThreadViewModel.loadThreads()
                             notificationsViewModel.loadNotifications()
                             tournamentViewModel.loadTournaments()
+                            outingViewModel.loadOutings()
                         },
                         onCreateTeeTime = { homeNav.navigate(Routes.CreateTeeTime) },
                         onTeeTimeClick = { id -> homeNav.navigate(Routes.teeTimeDetail(id)) },
@@ -460,13 +510,33 @@ fun MainTabShell(
                         onEditGroup = { group -> homeNav.navigate(Routes.editGroup(group.id)) },
                         onIdeaThreads = { homeNav.navigate(Routes.IdeaThreads) },
                         onIdeaThreadClick = { id -> homeNav.navigate(Routes.ideaThreadDetail(id)) },
-                        onTournaments = { homeNav.navigate(Routes.Tournaments) },
+                        onTournaments = { selectedTab = MainTab.Tourneys.tag },
                         onTournamentClick = { id -> homeNav.navigate(Routes.tournamentDetail(id)) },
                         onNotifications = { homeNav.navigate(Routes.Notifications) },
                         golferCount = golfersState.golfers.size,
-                        onAddGolfers = { selectedTab = 1 },
+                        onAddGolfers = { homeNav.navigate(Routes.Golfers) },
                         onNotificationsEnabled = {
                             scope.launch { PushTokenManager.syncWithServer(context, app.linksideRepository) }
+                        },
+                        outings = outingViewModel.upcomingOutings(),
+                        isOutingsLoading = outingState.isLoading,
+                        onOutingClick = { id -> homeNav.navigate(Routes.outingDetail(id)) },
+                        onHomeAction = { action ->
+                            when (action) {
+                                HomeAction.Simulators -> selectedTab = MainTab.Simulators.tag
+                                HomeAction.BookTeeTime -> homeNav.navigate(Routes.OnlineBooking)
+                                HomeAction.IdeaThread -> homeNav.navigate(Routes.IdeaThreads)
+                                HomeAction.Tournaments -> selectedTab = MainTab.Tourneys.tag
+                                HomeAction.GolfTrips -> selectedTab = MainTab.Trips.tag
+                                HomeAction.CreateTeeTime -> homeNav.navigate(Routes.CreateTeeTime)
+                                HomeAction.CreateGolfTrip -> homeNav.navigate(Routes.ComingSoonTrip)
+                                HomeAction.CreateOuting -> homeNav.navigate(Routes.CreateOuting)
+                                HomeAction.Golfers -> homeNav.navigate(Routes.Golfers)
+                                HomeAction.FriendGroups -> homeNav.navigate(Routes.FriendGroups)
+                                HomeAction.PreviousRounds -> selectedTab = MainTab.Profile.tag
+                                HomeAction.SwingCheck -> homeNav.navigate(Routes.ComingSoonSwing)
+                                HomeAction.Handicap -> homeNav.navigate(Routes.Stats)
+                            }
                         },
                     )
                 }
@@ -513,6 +583,144 @@ fun MainTabShell(
                                 homeNav.safePopBack(Routes.HomeMain)
                             }
                         },
+                    )
+                }
+                composable(Routes.CreateOuting) {
+                    val latestAuth by authViewModel.uiState.collectAsStateWithLifecycle()
+                    LaunchedEffect(Unit) {
+                        courseQuery = ""
+                        teeTimeViewModel.clearCourseSearch()
+                        golfersViewModel.syncFromServer()
+                        ensureSearchLocation()
+                    }
+                    CreateTeeTimeScreen(
+                        savedGolfers = golfersState.golfers,
+                        friendGroups = golfersState.groups,
+                        contactStatuses = golfersState.contactStatuses,
+                        favoriteCourses = latestAuth.user?.favoriteCourses.orEmpty(),
+                        defaultGroupSize = profilePreferences.defaultGroupSize.coerceIn(1, 20),
+                        courseResults = teeTimeState.courseSearchResults,
+                        isSearching = teeTimeState.isSearchingCourses,
+                        isLoading = outingState.isLoading,
+                        isOuting = true,
+                        onBack = { homeNav.safePopBack(Routes.HomeMain) },
+                        onSearchCourses = { query -> courseQuery = query },
+                        onClearCourseSearch = { teeTimeViewModel.clearCourseSearch() },
+                        onToggleFavoriteCourse = authViewModel::toggleFavoriteCourse,
+                        onCreate = { _, _, _, _, _, _, _, _, _, _, _, _ -> },
+                        onCreateOuting = { courseName, courseId, date, name, slotTimes, invites ->
+                            outingViewModel.createOuting(
+                                courseName, courseId, date, name, slotTimes, invites,
+                            ) { result ->
+                                if (result.manualInvites.isNotEmpty()) {
+                                    openManualInviteSms(context, result.manualInvites)
+                                }
+                                homeNav.safePopBack(Routes.HomeMain)
+                                homeNav.navigate(Routes.outingDetail(result.outing.id))
+                            }
+                        },
+                    )
+                }
+                composable(
+                    route = Routes.OutingDetail,
+                    arguments = listOf(navArgument("id") { type = NavType.StringType }),
+                ) { entry ->
+                    val id = entry.arguments?.getString("id").orEmpty().decodeRoute()
+                    LaunchedEffect(id) { outingViewModel.refreshOuting(id) }
+                    val outing = outingViewModel.outing(id)
+                    if (outing != null) {
+                        OutingDetailScreen(
+                            outing = outing,
+                            user = user,
+                            savedGolfers = golfersState.golfers,
+                            weatherTeeTime = outingState.weatherTeeTime,
+                            isLoading = outingState.isLoading,
+                            onBack = { homeNav.safePopBack(Routes.HomeMain) },
+                            onRefresh = { outingViewModel.refreshOuting(id) },
+                            onEdit = { homeNav.navigate(Routes.editOuting(id)) },
+                            onCancel = {
+                                outingViewModel.cancel(id) { homeNav.safePopBack(Routes.HomeMain) }
+                            },
+                            onSlotClick = { slotId -> homeNav.navigate(Routes.teeTimeDetail(slotId)) },
+                            onReassign = { golfer, slotId -> outingViewModel.reassign(id, golfer, slotId) },
+                            onSetStatus = { golfer, status -> outingViewModel.setStatus(id, golfer, status) },
+                            onRemove = { golfer -> outingViewModel.removeGolfer(id, golfer) },
+                            onAddGolfers = { friends -> outingViewModel.addGolfers(id, friends) },
+                        )
+                    } else {
+                        LoadingWithBack(onBack = { homeNav.safePopBack(Routes.HomeMain) })
+                    }
+                }
+                composable(
+                    route = Routes.EditOuting,
+                    arguments = listOf(navArgument("id") { type = NavType.StringType }),
+                ) { entry ->
+                    val id = entry.arguments?.getString("id").orEmpty().decodeRoute()
+                    val outing = outingViewModel.outing(id)
+                    if (outing != null) {
+                        EditOutingScreen(
+                            outing = outing,
+                            isLoading = outingState.isLoading,
+                            onBack = { homeNav.safePopBack(Routes.HomeMain) },
+                            onSave = { name, date, slots ->
+                                outingViewModel.updateOuting(id, name, date, slots) {
+                                    homeNav.safePopBack(Routes.HomeMain)
+                                }
+                            },
+                        )
+                    } else {
+                        LoadingWithBack(onBack = { homeNav.safePopBack(Routes.HomeMain) })
+                    }
+                }
+                composable(Routes.Golfers) {
+                    GolfersScreen(
+                        onBack = { homeNav.safePopBack(Routes.HomeMain) },
+                        golfers = golfersState.golfers,
+                        contactStatuses = golfersState.contactStatuses,
+                        isLoading = golfersState.isLoading,
+                        isPreparingInvite = golfersState.isPreparingInvite,
+                        inviteError = golfersState.inviteError,
+                        onClearInviteError = golfersViewModel::clearInviteError,
+                        onRefresh = { golfersViewModel.syncFromServer() },
+                        onOpenGroups = { homeNav.navigate(Routes.FriendGroups) },
+                        onAddFromContacts = { openContactPicker() },
+                        onAddManual = { showManualGolfer = true },
+                        onRemove = { golfersViewModel.removeGolfer(it) },
+                        onInviteToApp = { friend ->
+                            golfersViewModel.prepareAppInvite(
+                                friend = friend,
+                                hostName = user.displayName,
+                            ) { phone, message ->
+                                val smsUri = Uri.parse("smsto:${Uri.encode(phone)}")
+                                val intent = Intent(Intent.ACTION_SENDTO, smsUri).apply {
+                                    putExtra("sms_body", message)
+                                }
+                                runCatching { context.startActivity(intent) }.onFailure {
+                                    Toast.makeText(
+                                        context,
+                                        "Could not open Messages. Please text ${friend.fullName} manually.",
+                                        Toast.LENGTH_LONG,
+                                    ).show()
+                                }
+                            }
+                        },
+                    )
+                }
+                composable(Routes.OnlineBooking) {
+                    ComingSoonScreen(ComingSoonKind.OnlineBooking, onBack = { homeNav.safePopBack(Routes.HomeMain) })
+                }
+                composable(Routes.ComingSoonTrip) {
+                    ComingSoonScreen(ComingSoonKind.CreateTrip, onBack = { homeNav.safePopBack(Routes.HomeMain) })
+                }
+                composable(Routes.ComingSoonSwing) {
+                    ComingSoonScreen(ComingSoonKind.SwingCheck, onBack = { homeNav.safePopBack(Routes.HomeMain) })
+                }
+                composable(Routes.Stats) {
+                    StatsScreen(
+                        stats = teeTimeState.golfStats,
+                        isLoading = teeTimeState.isLoadingStats,
+                        onBack = { homeNav.safePopBack(Routes.HomeMain) },
+                        onLoad = { teeTimeViewModel.loadStats() },
                     )
                 }
                 composable(
@@ -1089,65 +1297,95 @@ fun MainTabShell(
                 }
             }
 
-            1 -> NavHost(
-                navController = golfersNav,
-                startDestination = "golfers_main",
+            MainTab.Simulators -> NavHost(
+                navController = simulatorsNav,
+                startDestination = Routes.SimulatorsMain,
                 modifier = Modifier.padding(padding),
             ) {
-                composable("golfers_main") {
-                    BackHandler(enabled = selectedTab == 1) { }
-                    GolfersScreen(
-                        golfers = golfersState.golfers,
-                        contactStatuses = golfersState.contactStatuses,
-                        isLoading = golfersState.isLoading,
-                        isPreparingInvite = golfersState.isPreparingInvite,
-                        inviteError = golfersState.inviteError,
-                        onClearInviteError = golfersViewModel::clearInviteError,
-                        onRefresh = {
-                            golfersViewModel.syncFromServer()
-                        },
-                        onOpenGroups = { golfersNav.navigate(Routes.FriendGroups) },
-                        onAddFromContacts = { openContactPicker() },
-                        onAddManual = { showManualGolfer = true },
-                        onRemove = { golfersViewModel.removeGolfer(it) },
-                        onInviteToApp = { friend ->
-                            golfersViewModel.prepareAppInvite(
-                                friend = friend,
-                                hostName = user.displayName,
-                            ) { phone, message ->
-                                val smsUri = Uri.parse("smsto:${Uri.encode(phone)}")
-                                val intent = Intent(Intent.ACTION_SENDTO, smsUri).apply {
-                                    putExtra("sms_body", message)
-                                }
-                                runCatching {
-                                    context.startActivity(intent)
-                                }.onFailure {
-                                    Toast.makeText(
-                                        context,
-                                        "Could not open Messages. Please text ${friend.fullName} manually.",
-                                        Toast.LENGTH_LONG,
-                                    ).show()
-                                }
-                            }
+                composable(Routes.SimulatorsMain) {
+                    BackHandler(enabled = selectedTab == MainTab.Simulators.tag) { }
+                    ComingSoonScreen(ComingSoonKind.Simulators, onBack = null)
+                }
+            }
+
+            MainTab.Trips -> NavHost(
+                navController = tripsNav,
+                startDestination = Routes.TripsMain,
+                modifier = Modifier.padding(padding),
+            ) {
+                composable(Routes.TripsMain) {
+                    BackHandler(enabled = selectedTab == MainTab.Trips.tag) { }
+                    TripsListScreen(
+                        trips = tripViewModel.upcomingTrips(user).filter { !it.hasEnded() },
+                        isLoading = tripState.isLoading,
+                        onRefresh = { tripViewModel.loadTrips() },
+                        onTripClick = { id ->
+                            selectedTab = MainTab.Home.tag
+                            homeNav.navigate(Routes.tripDetail(id)) { launchSingleTop = true }
                         },
                     )
                 }
-                friendGroupRoutes(
-                    nav = golfersNav,
-                    rootRoute = "golfers_main",
-                    user = user,
-                    golfersViewModel = golfersViewModel,
-                    context = context,
-                )
             }
 
-            else -> NavHost(
+            MainTab.Tourneys -> NavHost(
+                navController = tourneysNav,
+                startDestination = Routes.Tournaments,
+                modifier = Modifier.padding(padding),
+            ) {
+                composable(Routes.Tournaments) {
+                    BackHandler(enabled = selectedTab == MainTab.Tourneys.tag) { }
+                    LaunchedEffect(Unit) { tournamentViewModel.loadTournaments() }
+                    TournamentsScreen(
+                        tournaments = tournamentState.tournaments.filter { !it.isWithdrawn },
+                        isLoading = tournamentState.isLoading,
+                        onBack = null,
+                        onTournamentClick = { tid -> tourneysNav.navigate(Routes.tournamentDetail(tid)) },
+                    )
+                }
+                composable(
+                    route = Routes.TournamentDetail,
+                    arguments = listOf(navArgument("id") { type = NavType.StringType }),
+                ) { entry ->
+                    val id = entry.arguments?.getString("id").orEmpty().decodeRoute()
+                    LaunchedEffect(id) { tournamentViewModel.loadTournament(id) }
+                    val tournament = tournamentState.selected?.takeIf { it.id == id }
+                        ?: tournamentState.tournaments.firstOrNull { it.id == id }
+                    if (tournament != null) {
+                        TournamentDetailScreen(
+                            tournament = tournament,
+                            participants = tournamentState.participants,
+                            currentUserId = user.id,
+                            user = user,
+                            isLoading = tournamentState.isLoading,
+                            isRegistering = tournamentState.isRegistering,
+                            isWithdrawing = tournamentState.isWithdrawing,
+                            onBack = { tourneysNav.safePopBack(Routes.Tournaments) },
+                            prefillGroupName = TournamentJoinPrefill.groupName,
+                            onRegister = { teamName, groupName ->
+                                TournamentJoinPrefill.groupName = null
+                                tournamentViewModel.register(id, teamName = teamName, groupName = groupName) {
+                                    Toast.makeText(context, "You’re registered!", Toast.LENGTH_SHORT).show()
+                                }
+                            },
+                            onWithdraw = {
+                                tournamentViewModel.withdraw(id, user.phone ?: user.id) {
+                                    Toast.makeText(context, "You’ve withdrawn.", Toast.LENGTH_SHORT).show()
+                                }
+                            },
+                        )
+                    } else {
+                        LoadingWithBack(onBack = { tourneysNav.safePopBack(Routes.Tournaments) })
+                    }
+                }
+            }
+
+            MainTab.Profile -> NavHost(
                 navController = profileNav,
                 startDestination = "profile_main",
                 modifier = Modifier.padding(padding),
             ) {
                 composable("profile_main") {
-                    BackHandler(enabled = selectedTab == 2) { }
+                    BackHandler(enabled = selectedTab == MainTab.Profile.tag) { }
                     var notificationPrefs by remember { mutableStateOf<Map<String, Boolean>>(emptyMap()) }
                     LaunchedEffect(user.id) {
                         runCatching { app.linksideRepository.fetchNotificationPrefs() }
@@ -1163,6 +1401,7 @@ fun MainTabShell(
                         declinedTrips = declinedTrips,
                         withdrawnTournaments = withdrawnTournaments,
                         previousTeeTimes = previousTeeTimes,
+                        pastOutings = outingViewModel.pastOutings(user),
                         roundScores = teeTimeState.roundScores,
                         onDarkModeChange = onDarkModeChange,
                         onEditProfile = { profileNav.navigate("edit_profile") },
@@ -1175,6 +1414,7 @@ fun MainTabShell(
                         onDeclinedTripClick = { id -> profileNav.navigate(Routes.tripDetail(id)) },
                         onWithdrawnTournamentClick = { id -> profileNav.navigate(Routes.tournamentDetail(id)) },
                         onPreviousTeeTimeClick = { id -> profileNav.navigate(Routes.teeTimeDetail(id)) },
+                        onPastOutingClick = { id -> profileNav.navigate(Routes.outingDetail(id)) },
                         onOpenStats = { profileNav.navigate(Routes.Stats) },
                         notificationPrefs = notificationPrefs,
                         onNotificationPrefChange = { category, enabled ->
@@ -1579,6 +1819,57 @@ fun MainTabShell(
                             onSend = { text, mentions -> teeTimeViewModel.sendMessage(id, text, mentions) },
                             onToggleReaction = { messageId, emoji ->
                                 teeTimeViewModel.toggleReaction(id, messageId, emoji)
+                            },
+                        )
+                    } else {
+                        LoadingWithBack(onBack = { profileNav.safePopBack("profile_main") })
+                    }
+                }
+                composable(
+                    route = Routes.OutingDetail,
+                    arguments = listOf(navArgument("id") { type = NavType.StringType }),
+                ) { entry ->
+                    val id = entry.arguments?.getString("id").orEmpty().decodeRoute()
+                    LaunchedEffect(id) { outingViewModel.refreshOuting(id) }
+                    val outing = outingViewModel.outing(id)
+                    if (outing != null) {
+                        OutingDetailScreen(
+                            outing = outing,
+                            user = user,
+                            savedGolfers = golfersState.golfers,
+                            weatherTeeTime = outingState.weatherTeeTime,
+                            isLoading = outingState.isLoading,
+                            onBack = { profileNav.safePopBack("profile_main") },
+                            onRefresh = { outingViewModel.refreshOuting(id) },
+                            onEdit = { profileNav.navigate(Routes.editOuting(id)) },
+                            onCancel = {
+                                outingViewModel.cancel(id) { profileNav.safePopBack("profile_main") }
+                            },
+                            onSlotClick = { slotId -> profileNav.navigate(Routes.teeTimeDetail(slotId)) },
+                            onReassign = { golfer, slotId -> outingViewModel.reassign(id, golfer, slotId) },
+                            onSetStatus = { golfer, status -> outingViewModel.setStatus(id, golfer, status) },
+                            onRemove = { golfer -> outingViewModel.removeGolfer(id, golfer) },
+                            onAddGolfers = { friends -> outingViewModel.addGolfers(id, friends) },
+                        )
+                    } else {
+                        LoadingWithBack(onBack = { profileNav.safePopBack("profile_main") })
+                    }
+                }
+                composable(
+                    route = Routes.EditOuting,
+                    arguments = listOf(navArgument("id") { type = NavType.StringType }),
+                ) { entry ->
+                    val id = entry.arguments?.getString("id").orEmpty().decodeRoute()
+                    val outing = outingViewModel.outing(id)
+                    if (outing != null) {
+                        EditOutingScreen(
+                            outing = outing,
+                            isLoading = outingState.isLoading,
+                            onBack = { profileNav.safePopBack("profile_main") },
+                            onSave = { name, date, slots ->
+                                outingViewModel.updateOuting(id, name, date, slots) {
+                                    profileNav.safePopBack("profile_main")
+                                }
                             },
                         )
                     } else {
