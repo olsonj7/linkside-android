@@ -103,10 +103,18 @@ import com.linkside.app.data.model.CreateTournamentRequest
 import com.linkside.app.data.model.SendTournamentInvitesRequest
 import com.linkside.app.data.model.SendTournamentInvitesResponse
 import com.linkside.app.data.model.SetParticipantPaymentRequest
+import com.linkside.app.data.model.PostTournamentAnnouncementRequest
+import com.linkside.app.data.model.TournamentAnnouncementMutationResponse
 import com.linkside.app.data.model.TournamentAnnouncementsResponse
+import com.linkside.app.data.model.TournamentAssignResponse
 import com.linkside.app.data.model.TournamentDetailResponse
 import com.linkside.app.data.model.TournamentGroupsResponse
 import com.linkside.app.data.model.TournamentMutationResponse
+import com.linkside.app.data.model.TournamentPrizeHoleMutationResponse
+import com.linkside.app.data.model.TournamentSponsorMutationResponse
+import com.linkside.app.data.model.TournamentSponsorPaymentLinkResponse
+import com.linkside.app.data.model.UpsertTournamentPrizeHoleRequest
+import com.linkside.app.data.model.UpsertTournamentSponsorRequest
 import com.linkside.app.data.model.TournamentParticipantsMutationResponse
 import com.linkside.app.data.model.TournamentProductMutationResponse
 import com.linkside.app.data.model.UpdateTournamentRequest
@@ -154,6 +162,7 @@ import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import okhttp3.Interceptor
 import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
+import okhttp3.RequestBody
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.HttpException
 import retrofit2.Retrofit
@@ -748,6 +757,75 @@ interface LinksideApi {
         @Path("id") id: String,
         @Body body: SendTournamentInvitesRequest,
     ): SendTournamentInvitesResponse
+
+    @PATCH("tournaments/{id}/participants/assign")
+    suspend fun assignTournamentGroups(
+        @Path("id") id: String,
+        @Body body: RequestBody,
+    ): TournamentAssignResponse
+
+    @POST("tournaments/{id}/auto-assign")
+    suspend fun autoAssignTournamentGroups(
+        @Path("id") id: String,
+        @Body body: Map<String, String>,
+    ): TournamentGroupsResponse
+
+    @PATCH("tournaments/{id}/checkin/{participantId}")
+    suspend fun checkInParticipant(
+        @Path("id") id: String,
+        @Path("participantId") participantId: String,
+    ): TournamentParticipantResponse
+
+    @POST("tournaments/{id}/announcements")
+    suspend fun postTournamentAnnouncement(
+        @Path("id") id: String,
+        @Body body: PostTournamentAnnouncementRequest,
+    ): TournamentAnnouncementMutationResponse
+
+    @POST("tournaments/{id}/sponsors")
+    suspend fun createTournamentSponsor(
+        @Path("id") id: String,
+        @Body body: UpsertTournamentSponsorRequest,
+    ): TournamentSponsorMutationResponse
+
+    @PUT("tournaments/{id}/sponsors/{sponsorId}")
+    suspend fun updateTournamentSponsor(
+        @Path("id") id: String,
+        @Path("sponsorId") sponsorId: String,
+        @Body body: UpsertTournamentSponsorRequest,
+    ): TournamentSponsorMutationResponse
+
+    @DELETE("tournaments/{id}/sponsors/{sponsorId}")
+    suspend fun deleteTournamentSponsor(
+        @Path("id") id: String,
+        @Path("sponsorId") sponsorId: String,
+    ): OkResponse
+
+    @POST("tournaments/{id}/sponsors/{sponsorId}/payment-link")
+    suspend fun createSponsorPaymentLink(
+        @Path("id") id: String,
+        @Path("sponsorId") sponsorId: String,
+        @Body body: Map<String, String>,
+    ): TournamentSponsorPaymentLinkResponse
+
+    @POST("tournaments/{id}/prize-holes")
+    suspend fun createTournamentPrizeHole(
+        @Path("id") id: String,
+        @Body body: UpsertTournamentPrizeHoleRequest,
+    ): TournamentPrizeHoleMutationResponse
+
+    @PUT("tournaments/{id}/prize-holes/{prizeHoleId}")
+    suspend fun updateTournamentPrizeHole(
+        @Path("id") id: String,
+        @Path("prizeHoleId") prizeHoleId: String,
+        @Body body: UpsertTournamentPrizeHoleRequest,
+    ): TournamentPrizeHoleMutationResponse
+
+    @DELETE("tournaments/{id}/prize-holes/{prizeHoleId}")
+    suspend fun deleteTournamentPrizeHole(
+        @Path("id") id: String,
+        @Path("prizeHoleId") prizeHoleId: String,
+    ): OkResponse
 
     @GET("outings")
     suspend fun fetchOutings(): OutingsListResponse

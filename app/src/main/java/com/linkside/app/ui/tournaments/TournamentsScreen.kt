@@ -25,7 +25,11 @@ import androidx.compose.material.icons.filled.ConfirmationNumber
 import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.CardGiftcard
 import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.ListAlt
+import androidx.compose.material.icons.filled.Print
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -193,6 +197,13 @@ fun TournamentDetailScreen(
     onEdit: (() -> Unit)? = null,
     onManageProducts: (() -> Unit)? = null,
     onManageParticipants: (() -> Unit)? = null,
+    onPlayerTracking: (() -> Unit)? = null,
+    onCheckIn: (() -> Unit)? = null,
+    onManageSponsors: (() -> Unit)? = null,
+    onManagePrizeHoles: (() -> Unit)? = null,
+    onManageGroups: (() -> Unit)? = null,
+    onCartSigns: (() -> Unit)? = null,
+    onPostAnnouncement: (() -> Unit)? = null,
     onConnectStripe: (() -> Unit)? = null,
     onCancelTournament: (() -> Unit)? = null,
     stripeConnected: Boolean? = null,
@@ -289,6 +300,74 @@ fun TournamentDetailScreen(
                             title = "Manage Golfers",
                             subtitle = "$filled$maxStr registered · $invitedCount invited",
                             onClick = onManageParticipants,
+                        )
+                    }
+                }
+                if (onPlayerTracking != null) {
+                    item {
+                        HostNavRow(
+                            icon = Icons.Default.ListAlt,
+                            title = "Player Tracking",
+                            subtitle = "Filter by payment, teams & open slots",
+                            onClick = onPlayerTracking,
+                        )
+                    }
+                }
+                if (onCheckIn != null) {
+                    item {
+                        val checkedIn = participants.count { it.status == "checked_in" }
+                        val registered = participants.count { it.status == "registered" || it.status == "checked_in" }
+                        HostNavRow(
+                            icon = Icons.Default.CheckCircle,
+                            title = "Check In Golfers",
+                            subtitle = "$checkedIn of $registered checked in",
+                            onClick = onCheckIn,
+                        )
+                    }
+                }
+                if (onManageSponsors != null) {
+                    item {
+                        HostNavRow(
+                            icon = Icons.Default.Star,
+                            title = "Manage Sponsors",
+                            subtitle = if (sponsors.isEmpty()) "No sponsors yet" else "${sponsors.size} sponsor${if (sponsors.size == 1) "" else "s"}",
+                            onClick = onManageSponsors,
+                        )
+                    }
+                }
+                if (onManagePrizeHoles != null) {
+                    item {
+                        HostNavRow(
+                            icon = Icons.Default.CardGiftcard,
+                            title = "Prize Holes",
+                            subtitle = if (prizeHoles.isEmpty()) "No prize holes set" else "${prizeHoles.size} prize hole${if (prizeHoles.size == 1) "" else "s"}",
+                            onClick = onManagePrizeHoles,
+                        )
+                    }
+                }
+                if (onManageGroups != null) {
+                    item {
+                        val assigned = participants.filter { it.status == "registered" || it.status == "checked_in" }
+                        val withTeam = assigned.count { !it.teamId.isNullOrBlank() }
+                        HostNavRow(
+                            icon = Icons.Default.Groups,
+                            title = "Teams & Carts",
+                            subtitle = when {
+                                assigned.isEmpty() -> "No registered players yet"
+                                withTeam == 0 -> "Not yet assigned"
+                                else -> "$withTeam/${assigned.size} on teams"
+                            },
+                            onClick = onManageGroups,
+                        )
+                    }
+                }
+                if (onCartSigns != null) {
+                    item {
+                        HostNavRow(
+                            icon = Icons.Default.Print,
+                            title = "Cart Signs",
+                            subtitle = "Printable name signs for each cart",
+                            onClick = onCartSigns,
                         )
                     }
                 }
@@ -438,8 +517,13 @@ fun TournamentDetailScreen(
                     )
                 }
             }
-            if (announcements.isNotEmpty()) {
-                item { TournamentAnnouncementsCard(announcements) }
+            if (announcements.isNotEmpty() || (isCreator && onPostAnnouncement != null)) {
+                item {
+                    TournamentAnnouncementsCard(
+                        announcements = announcements,
+                        onPost = if (isCreator) onPostAnnouncement else null,
+                    )
+                }
             }
             val start = tournament.parsedInstant()
             if (start != null && start.isAfter(java.time.Instant.now())) {
