@@ -97,9 +97,19 @@ import com.linkside.app.data.model.TeeTimeMessageResponse
 import com.linkside.app.data.model.TeeTimeMessagesResponse
 import com.linkside.app.data.model.TeeTimeResponse
 import com.linkside.app.data.model.TeeTimeScorecardsResponse
+import com.linkside.app.data.model.AddTournamentParticipantsRequest
+import com.linkside.app.data.model.CreateTournamentProductRequest
+import com.linkside.app.data.model.CreateTournamentRequest
+import com.linkside.app.data.model.SendTournamentInvitesRequest
+import com.linkside.app.data.model.SendTournamentInvitesResponse
+import com.linkside.app.data.model.SetParticipantPaymentRequest
 import com.linkside.app.data.model.TournamentAnnouncementsResponse
 import com.linkside.app.data.model.TournamentDetailResponse
 import com.linkside.app.data.model.TournamentGroupsResponse
+import com.linkside.app.data.model.TournamentMutationResponse
+import com.linkside.app.data.model.TournamentParticipantsMutationResponse
+import com.linkside.app.data.model.TournamentProductMutationResponse
+import com.linkside.app.data.model.UpdateTournamentRequest
 import com.linkside.app.data.model.TournamentParticipantResponse
 import com.linkside.app.data.model.TournamentParticipantStatusRequest
 import com.linkside.app.data.model.TournamentPaymentIntentRequest
@@ -677,6 +687,67 @@ interface LinksideApi {
 
     @GET("tournaments/{id}/announcements")
     suspend fun fetchTournamentAnnouncements(@Path("id") id: String): TournamentAnnouncementsResponse
+
+    @POST("tournaments")
+    suspend fun createTournament(@Body body: CreateTournamentRequest): TournamentMutationResponse
+
+    @PATCH("tournaments/{id}")
+    suspend fun updateTournament(
+        @Path("id") id: String,
+        @Body body: UpdateTournamentRequest,
+    ): TournamentMutationResponse
+
+    @DELETE("tournaments/{id}")
+    suspend fun deleteTournament(@Path("id") id: String): OkResponse
+
+    @POST("tournaments/{id}/products")
+    suspend fun createTournamentProduct(
+        @Path("id") id: String,
+        @Body body: CreateTournamentProductRequest,
+    ): TournamentProductMutationResponse
+
+    @DELETE("tournaments/{id}/products/{productId}")
+    suspend fun deleteTournamentProduct(
+        @Path("id") id: String,
+        @Path("productId") productId: String,
+    ): OkResponse
+
+    @POST("tournaments/{id}/participants")
+    suspend fun addTournamentParticipants(
+        @Path("id") id: String,
+        @Body body: AddTournamentParticipantsRequest,
+    ): TournamentParticipantsMutationResponse
+
+    @DELETE("tournaments/{id}/participants/{phone}")
+    suspend fun removeTournamentParticipant(
+        @Path("id") id: String,
+        @Path(value = "phone", encoded = true) phone: String,
+    ): OkResponse
+
+    @PATCH("tournaments/{id}/participants/{participantId}/register")
+    suspend fun hostRegisterParticipant(
+        @Path("id") id: String,
+        @Path("participantId") participantId: String,
+    ): TournamentParticipantResponse
+
+    @PATCH("tournaments/{id}/participants/{participantId}/payment")
+    suspend fun setParticipantPayment(
+        @Path("id") id: String,
+        @Path("participantId") participantId: String,
+        @Body body: SetParticipantPaymentRequest,
+    ): TournamentParticipantResponse
+
+    @POST("tournaments/{id}/participants/{participantId}/refund")
+    suspend fun refundParticipant(
+        @Path("id") id: String,
+        @Path("participantId") participantId: String,
+    ): TournamentParticipantResponse
+
+    @POST("tournaments/{id}/send-invites")
+    suspend fun sendTournamentInvites(
+        @Path("id") id: String,
+        @Body body: SendTournamentInvitesRequest,
+    ): SendTournamentInvitesResponse
 
     @GET("outings")
     suspend fun fetchOutings(): OutingsListResponse

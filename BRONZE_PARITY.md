@@ -132,7 +132,7 @@ Do **not** build in-app purchases, upgrade sheets or Manage Subscription until t
 | Pay entry fee (Stripe) | ✅ | ✅ | L | PaymentSheet + waitlist + invited-teammate confirm — Batch 7 |
 | My Team | ✅ | ✅ | M | Members, add teammates, SMS — Batch 7 |
 | Weather / announcements / prizes / sponsors (player view) | ✅ | ✅ | M | Batch 7 |
-| Hosting suite (create, groups, check-in, sponsors, prizes, announcements, Stripe Connect, cart signs) | ✅ Gold | ❌ | XL | Batches 8–9 |
+| Hosting suite (create, groups, check-in, sponsors, prizes, announcements, Stripe Connect, cart signs) | ✅ Gold | ⚠️ | XL | Create/edit/cancel, products, manage golfers, Stripe Connect — Batch 8. Groups/check-in/sponsors/prizes host/cart signs — Batch 9 |
 | Tourneys tab | ✅ Gold | ✅ | S | Player list; hosting is Batches 8–9 |
 | Match Play / Skins | coming soon | — | | Hidden on iOS; do not build |
 
@@ -179,6 +179,6 @@ Do **not** build in-app purchases, upgrade sheets or Manage Subscription until t
 
 See [ROADMAP.md](./ROADMAP.md) for the batched release plan.
 
-**Done:** subscriptions-off flag, Google Sign-In, tournament deep links, server SMS consent + notification prefs, golfer avatars, Batch 1 quick wins, Batch 2 scoring & stats, install URL `https://getlinkside.com/get`, Batch 3 catch-up on shipped screens, Batch 4 tab shell + outings, Batch 5 payments + simulator rentals, Batch 6 trip hosting, Batch 7 tournament player flows.
+**Done:** subscriptions-off flag, Google Sign-In, tournament deep links, server SMS consent + notification prefs, golfer avatars, Batch 1 quick wins, Batch 2 scoring & stats, install URL `https://getlinkside.com/get`, Batch 3 catch-up on shipped screens, Batch 4 tab shell + outings, Batch 5 payments + simulator rentals, Batch 6 trip hosting, Batch 7 tournament player flows, Batch 8 tournament hosting I.
 
-**Next:** Batch 8 tournament hosting I.
+**Next:** Batch 9 tournament hosting II.
