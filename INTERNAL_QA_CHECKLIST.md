@@ -198,13 +198,22 @@ Parity is vs the **iOS app** only (`Linkside/Linkside/`). Marketing site and web
 - [ ] **Friend Groups:** Silver + 2+ groups → Edit + up/down reorder persists (`PUT /friend-groups/reorder`)
 - [ ] **Expo:** `linkside://expo?event=` opens Home prize card; join + progress circles; Get My Spin Token when qualified
 
+## Batch 11 — Swing Check + admin
+- Implemented on `cursor/android-batch-11-swing-admin` (stacks on Batch 10 → … → 3). Mark pass/fail on device:
+- [ ] **AI Swing Check:** Home Track card; Plus gate; Record (camera) and Choose from Library
+- [ ] Extracting frames progress + 8 thumbnails; Analyzing copy; results (confidence, strengths, fixes)
+- [ ] Save Result → SAVED SWINGS list; open detail; delete
+- [ ] **Staff Admin:** Profile → STAFF → Admin only when `isAdmin`; Simulator bookings list
+- [ ] Booking detail: delivery handoff, signature pad, save; re-capture when already signed
+- [ ] Change booking remains web-admin only (same as current iOS)
+
 ## Known gaps (don’t file as new bugs)
 - Glow Golf waitlist — removed from Android for now (still coming soon on iOS)
 - Invite Contest / Invite & Earn — not on Android (contest still on iOS; Invite & Earn deleted on iOS)
-- Simulator admin / staff hub — Batch 11
+- Simulator change booking / discount codes / blackouts — web admin only (not in the iOS app)
 - Tournament hosting II — shipped Batch 9; device QA on that checklist
 - Invite Autopilot / Expo — shipped Batch 10; device QA on that checklist
-- AI Swing Check / staff admin — Batch 11
+- AI Swing Check / staff admin — shipped Batch 11; device QA on that checklist
 - Marketing site / web app features that are not in the iOS app
 
 ## Newly shipped (re-QA)

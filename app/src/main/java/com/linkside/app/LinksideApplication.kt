@@ -9,6 +9,7 @@ import com.linkside.app.data.auth.TokenStore
 import com.linkside.app.data.prefs.ProfilePreferences
 import com.linkside.app.data.repository.AuthRepository
 import com.linkside.app.data.repository.LinksideRepository
+import com.linkside.app.crash.CrashReporter
 import com.linkside.app.push.PushNotificationHelper
 import com.linkside.app.ui.components.coursePhotoOkHttpClient
 
@@ -29,6 +30,7 @@ class LinksideApplication : Application(), ImageLoaderFactory {
         linksideRepository = LinksideRepository(api)
         profilePreferences = ProfilePreferences(this)
         PushNotificationHelper.ensureChannel(this)
+        CrashReporter.install(this)
     }
 
     override fun newImageLoader(): ImageLoader =

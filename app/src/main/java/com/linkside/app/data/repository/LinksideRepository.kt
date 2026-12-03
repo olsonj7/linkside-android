@@ -25,6 +25,10 @@ import com.linkside.app.data.model.ConvertIdeaThreadRequest
 import com.linkside.app.data.model.CreateIdeaThreadRequest
 import com.linkside.app.data.model.AutopilotConfig
 import com.linkside.app.data.model.CreateTeeTimeRequest
+import com.linkside.app.data.model.DeliverySignatureRequest
+import com.linkside.app.data.model.SwingAnalyzeRequest
+import com.linkside.app.data.model.SwingAnalysisResult
+import com.linkside.app.data.model.SwingFrame
 import com.linkside.app.data.model.ExpoJoinRequest
 import com.linkside.app.data.model.ExpoStatus
 import com.linkside.app.data.model.ReorderFriendGroupsRequest
@@ -1854,5 +1858,40 @@ class LinksideRepository(
             throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to get spin token")
         }
         return token
+    }
+
+    suspend fun analyzeSwing(frames: List<SwingFrame>): SwingAnalysisResult {
+        val response = runApi { api.analyzeSwing(SwingAnalyzeRequest(frames)) }
+        val analysis = response.analysis
+        if (!response.ok || analysis == null) {
+            throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to analyze swing")
+        }
+        return analysis
+    }
+
+    suspend fun adminFetchSimulatorBookings(
+        status: String? = null,
+        search: String? = null,
+    ): List<SimulatorBooking> {
+        return runApi { api.adminFetchSimulatorBookings(status, search) }.bookings
+    }
+
+    suspend fun adminFetchSimulatorBooking(id: String): SimulatorBooking {
+        val response = runApi { api.adminFetchSimulatorBooking(id) }
+        return response.booking ?: throw ApiException(response.error ?: "Booking not found")
+    }
+
+    suspend fun adminSubmitDeliverySignature(
+        bookingId: String,
+        signatureDataUrl: String,
+        signedName: String,
+    ): SimulatorBooking {
+        val response = runApi {
+            api.adminSubmitDeliverySignature(
+                bookingId,
+                DeliverySignatureRequest(signatureDataUrl = signatureDataUrl, signedName = signedName),
+            )
+        }
+        return response.booking ?: throw ApiException(response.error ?: "Failed to save signature")
     }
 }

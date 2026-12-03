@@ -20,6 +20,7 @@ data class User(
     val googleId: String? = null,
     val tier: String? = null,
     val avatarUrl: String? = null,
+    val isAdmin: Boolean = false,
 ) {
     val isSilver: Boolean
         get() = !FeatureFlags.SUBSCRIPTIONS_ENABLED || tier == "silver" || tier == "gold"

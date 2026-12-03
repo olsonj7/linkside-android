@@ -66,7 +66,12 @@ import com.linkside.app.push.PushRouter
 import com.linkside.app.push.PushTokenManager
 import com.linkside.app.push.TeeTimeReminders
 import com.linkside.app.ui.auth.LinkEmailScreen
+import com.linkside.app.ui.admin.AdminHomeScreen
+import com.linkside.app.ui.admin.AdminSimulatorBookingDetailScreen
+import com.linkside.app.ui.admin.AdminSimulatorBookingsScreen
 import com.linkside.app.ui.expo.ExpoCardScreen
+import com.linkside.app.ui.swing.SavedSwingDetailScreen
+import com.linkside.app.ui.swing.SwingAnalysisScreen
 import com.linkside.app.ui.golfers.ContactPickerSheet
 import com.linkside.app.ui.golfers.EditGroupScreen
 import com.linkside.app.ui.golfers.FriendGroupsScreen
@@ -109,7 +114,9 @@ import com.linkside.app.ui.tournaments.TournamentsScreen
 import com.linkside.app.ui.trips.TripChatScreen
 import com.linkside.app.ui.trips.TripsListScreen
 import com.linkside.app.ui.theme.LinksideColors
+import com.linkside.app.viewmodel.AdminViewModel
 import com.linkside.app.viewmodel.AuthViewModel
+import com.linkside.app.viewmodel.SwingAnalysisViewModel
 import java.time.Instant
 import com.linkside.app.viewmodel.GolfersViewModel
 import com.linkside.app.viewmodel.IdeaThreadViewModel
@@ -171,6 +178,12 @@ fun MainTabShell(
     // courses (mirrors iOS). Null when unavailable or permission was declined.
     var searchLatLng by remember { mutableStateOf<Pair<Double, Double>?>(null) }
     var expoEventId by remember { mutableStateOf<String?>(null) }
+    val swingViewModel: SwingAnalysisViewModel = viewModel(
+        factory = SwingAnalysisViewModel.Factory(app, app.linksideRepository, user.id),
+    )
+    val adminViewModel: AdminViewModel = viewModel(
+        factory = AdminViewModel.Factory(app.linksideRepository),
+    )
 
     fun refreshSearchLocation() {
         if (!LocationHelper.hasPermission(context)) return
@@ -565,7 +578,7 @@ fun MainTabShell(
                                 HomeAction.Golfers -> homeNav.navigate(Routes.Golfers)
                                 HomeAction.FriendGroups -> homeNav.navigate(Routes.FriendGroups)
                                 HomeAction.PreviousRounds -> selectedTab = MainTab.Profile.tag
-                                HomeAction.SwingCheck -> homeNav.navigate(Routes.ComingSoonSwing)
+                                HomeAction.SwingCheck -> homeNav.navigate(Routes.SwingCheck)
                                 HomeAction.Handicap -> homeNav.navigate(Routes.Stats)
                             }
                         },
@@ -793,6 +806,34 @@ fun MainTabShell(
                 }
                 composable(Routes.ComingSoonSwing) {
                     ComingSoonScreen(ComingSoonKind.SwingCheck, onBack = { homeNav.safePopBack(Routes.HomeMain) })
+                }
+                composable(Routes.SwingCheck) {
+                    SwingAnalysisScreen(
+                        user = user,
+                        viewModel = swingViewModel,
+                        onBack = { homeNav.safePopBack(Routes.HomeMain) },
+                        onOpenSaved = { saved -> homeNav.navigate(Routes.savedSwing(saved.id)) },
+                    )
+                }
+                composable(
+                    route = Routes.SavedSwing,
+                    arguments = listOf(navArgument("id") { type = NavType.StringType }),
+                ) { entry ->
+                    val id = entry.arguments?.getString("id").orEmpty().decodeRoute()
+                    val swingState by swingViewModel.uiState.collectAsStateWithLifecycle()
+                    val saved = swingState.savedAnalyses.firstOrNull { it.id == id }
+                    if (saved != null) {
+                        SavedSwingDetailScreen(
+                            saved = saved,
+                            onBack = { homeNav.safePopBack(Routes.SwingCheck) },
+                            onDelete = {
+                                swingViewModel.deleteSaved(id)
+                                homeNav.safePopBack(Routes.SwingCheck)
+                            },
+                        )
+                    } else {
+                        LaunchedEffect(id) { homeNav.safePopBack(Routes.SwingCheck) }
+                    }
                 }
                 composable(Routes.Stats) {
                     StatsScreen(
@@ -1674,6 +1715,11 @@ fun MainTabShell(
                             }
                         },
                         isLinkingGoogle = authState.isLoading,
+                        onOpenAdmin = if (user.isAdmin) {
+                            { profileNav.navigate(Routes.AdminHome) }
+                        } else {
+                            null
+                        },
                         onSignOut = onSignOut,
                         onDeleteAccount = {
                             scope.launch {
@@ -1684,6 +1730,33 @@ fun MainTabShell(
                                 authViewModel.deleteAccount {}
                             }
                         },
+                    )
+                }
+                composable(Routes.AdminHome) {
+                    AdminHomeScreen(
+                        onBack = { profileNav.safePopBack("profile_main") },
+                        onOpenSimulator = { profileNav.navigate(Routes.AdminSimulatorBookings) },
+                    )
+                }
+                composable(Routes.AdminSimulatorBookings) {
+                    AdminSimulatorBookingsScreen(
+                        viewModel = adminViewModel,
+                        onBack = { profileNav.safePopBack(Routes.AdminHome) },
+                        onOpenBooking = { booking ->
+                            adminViewModel.loadBooking(booking.id, booking)
+                            profileNav.navigate(Routes.adminSimulatorBooking(booking.id))
+                        },
+                    )
+                }
+                composable(
+                    route = Routes.AdminSimulatorBooking,
+                    arguments = listOf(navArgument("id") { type = NavType.StringType }),
+                ) { entry ->
+                    val id = entry.arguments?.getString("id").orEmpty().decodeRoute()
+                    AdminSimulatorBookingDetailScreen(
+                        bookingId = id,
+                        viewModel = adminViewModel,
+                        onBack = { profileNav.safePopBack(Routes.AdminSimulatorBookings) },
                     )
                 }
                 composable(Routes.LinkEmail) {

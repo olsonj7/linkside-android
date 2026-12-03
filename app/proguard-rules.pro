@@ -49,6 +49,10 @@
 -keep class com.stripe.** { *; }
 -dontwarn com.stripe.**
 
+# ---- ML Kit pose ----
+-keep class com.google.mlkit.** { *; }
+-dontwarn com.google.mlkit.**
+
 # ---- Coil / ZXing ----
 -dontwarn coil.**
 -keep class com.google.zxing.** { *; }
