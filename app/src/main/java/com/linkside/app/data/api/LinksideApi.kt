@@ -43,6 +43,18 @@ import com.linkside.app.data.model.NotificationPrefRequest
 import com.linkside.app.data.model.NotificationPrefsResponse
 import com.linkside.app.data.model.OkResponse
 import com.linkside.app.data.model.OutingAssignRequest
+import com.linkside.app.data.model.SimulatorAvailabilityResponse
+import com.linkside.app.data.model.SimulatorBookingResponse
+import com.linkside.app.data.model.SimulatorBookingsListResponse
+import com.linkside.app.data.model.SimulatorCatalog
+import com.linkside.app.data.model.SimulatorCheckoutUrlResponse
+import com.linkside.app.data.model.SimulatorCreateBookingRequest
+import com.linkside.app.data.model.SimulatorCreateBookingResponse
+import com.linkside.app.data.model.SimulatorDiscountRequest
+import com.linkside.app.data.model.SimulatorDiscountResponse
+import com.linkside.app.data.model.SimulatorPaymentSheetResponse
+import com.linkside.app.data.model.SimulatorTravelQuote
+import com.linkside.app.data.model.SimulatorWeather
 import com.linkside.app.data.model.OutingRemoveInviteRequest
 import com.linkside.app.data.model.OutingResponse
 import com.linkside.app.data.model.OutingRsvpRequest
@@ -612,6 +624,48 @@ interface LinksideApi {
         @Path("ref") ref: String,
         @Body body: TournamentParticipantStatusRequest,
     ): TournamentParticipantResponse
+
+    // Simulator rentals. Catalog / availability / quote / weather are public.
+    @GET("simulator/catalog")
+    suspend fun fetchSimulatorCatalog(): SimulatorCatalog
+
+    @GET("simulator/availability")
+    suspend fun fetchSimulatorAvailability(
+        @Query("from") from: String,
+        @Query("to") to: String,
+    ): SimulatorAvailabilityResponse
+
+    @GET("simulator/travel-quote")
+    suspend fun simulatorTravelQuote(
+        @Query("zip") zip: String,
+        @Query("address") address: String? = null,
+        @Query("city") city: String? = null,
+        @Query("state") state: String? = null,
+    ): SimulatorTravelQuote
+
+    @GET("simulator/weather")
+    suspend fun fetchSimulatorWeather(
+        @Query("zip") zip: String,
+        @Query("date") date: String,
+    ): SimulatorWeather
+
+    @GET("simulator/bookings")
+    suspend fun fetchMySimulatorBookings(): SimulatorBookingsListResponse
+
+    @GET("simulator/bookings/{id}")
+    suspend fun fetchSimulatorBooking(@Path("id") id: String): SimulatorBookingResponse
+
+    @POST("simulator/validate-discount")
+    suspend fun validateSimulatorDiscount(@Body body: SimulatorDiscountRequest): SimulatorDiscountResponse
+
+    @POST("simulator/bookings")
+    suspend fun createSimulatorBooking(@Body body: SimulatorCreateBookingRequest): SimulatorCreateBookingResponse
+
+    @POST("simulator/bookings/{id}/payment-sheet")
+    suspend fun simulatorBookingPaymentSheet(@Path("id") id: String): SimulatorPaymentSheetResponse
+
+    @POST("simulator/bookings/{id}/balance-checkout")
+    suspend fun simulatorBalanceCheckout(@Path("id") id: String): SimulatorCheckoutUrlResponse
 }
 
 object ApiClient {

@@ -47,6 +47,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.linkside.app.data.contacts.ContactsHelper
 import com.linkside.app.data.location.LocationHelper
 import com.linkside.app.data.model.Friend
@@ -80,6 +81,10 @@ import com.linkside.app.ui.home.ComingSoonScreen
 import com.linkside.app.ui.home.HomeAction
 import com.linkside.app.ui.home.HomeScreen
 import com.linkside.app.ui.outings.EditOutingScreen
+import com.linkside.app.ui.simulators.SimulatorBookingDetailScreen
+import com.linkside.app.ui.simulators.SimulatorBookingScreen
+import com.linkside.app.ui.simulators.SimulatorMyBookingsScreen
+import com.linkside.app.ui.simulators.SimulatorRentalsScreen
 import com.linkside.app.ui.outings.OutingDetailScreen
 import com.linkside.app.ui.profile.EditProfileScreen
 import com.linkside.app.ui.profile.ProfileScreen
@@ -107,6 +112,8 @@ import com.linkside.app.viewmodel.IdeaThreadViewModel
 import com.linkside.app.viewmodel.NotificationsViewModel
 import com.linkside.app.viewmodel.TeeTimeViewModel
 import com.linkside.app.viewmodel.OutingViewModel
+import com.linkside.app.viewmodel.SimulatorBookingViewModel
+import com.linkside.app.viewmodel.SimulatorRentalViewModel
 import com.linkside.app.viewmodel.TournamentViewModel
 import com.linkside.app.viewmodel.TripViewModel
 import kotlinx.coroutines.delay
@@ -125,6 +132,7 @@ fun MainTabShell(
     notificationsViewModel: NotificationsViewModel,
     tournamentViewModel: TournamentViewModel,
     outingViewModel: OutingViewModel,
+    simulatorViewModel: SimulatorRentalViewModel,
     onDarkModeChange: (Boolean) -> Unit,
     onSignOut: () -> Unit,
     modifier: Modifier = Modifier,
@@ -148,6 +156,7 @@ fun MainTabShell(
     val notificationsState by notificationsViewModel.uiState.collectAsStateWithLifecycle()
     val tournamentState by tournamentViewModel.uiState.collectAsStateWithLifecycle()
     val outingState by outingViewModel.uiState.collectAsStateWithLifecycle()
+    val simulatorState by simulatorViewModel.uiState.collectAsStateWithLifecycle()
 
     var showManualGolfer by remember { mutableStateOf(false) }
     var showContactPicker by remember { mutableStateOf(false) }
@@ -242,7 +251,7 @@ fun MainTabShell(
     LaunchedEffect(selectedTab) {
         when (MainTab.fromTag(selectedTab)) {
             MainTab.Home -> authViewModel.refreshUser()
-            MainTab.Simulators -> { }
+            MainTab.Simulators -> simulatorViewModel.loadCatalog()
             MainTab.Trips -> tripViewModel.loadTrips()
             MainTab.Tourneys -> tournamentViewModel.loadTournaments()
             MainTab.Profile -> {
@@ -1304,7 +1313,112 @@ fun MainTabShell(
             ) {
                 composable(Routes.SimulatorsMain) {
                     BackHandler(enabled = selectedTab == MainTab.Simulators.tag) { }
-                    ComingSoonScreen(ComingSoonKind.Simulators, onBack = null)
+                    SimulatorRentalsScreen(
+                        state = simulatorState,
+                        onLoad = { simulatorViewModel.loadCatalog() },
+                        onBook = { slug ->
+                            simulatorsNav.navigate(Routes.simulatorBooking(slug)) { launchSingleTop = true }
+                        },
+                        onMyBookings = {
+                            simulatorsNav.navigate(Routes.SimulatorMyBookings) { launchSingleTop = true }
+                        },
+                    )
+                }
+                composable(
+                    Routes.SimulatorBooking,
+                    arguments = listOf(navArgument("packageSlug") { type = NavType.StringType }),
+                ) { entry ->
+                    val slug = entry.arguments?.getString("packageSlug")?.decodeRoute().orEmpty()
+                    val bookingViewModel: SimulatorBookingViewModel = viewModel(
+                        factory = SimulatorBookingViewModel.Factory(app.linksideRepository),
+                    )
+                    val bookingState by bookingViewModel.uiState.collectAsStateWithLifecycle()
+                    LaunchedEffect(slug) {
+                        bookingViewModel.setup(slug, user, simulatorState.catalog)
+                    }
+                    LaunchedEffect(bookingState.goToConfirmation, bookingState.bookedId) {
+                        val id = bookingState.bookedId
+                        if (bookingState.goToConfirmation && !id.isNullOrBlank()) {
+                            bookingViewModel.consumeConfirmation()
+                            simulatorViewModel.loadMyBookings()
+                            simulatorsNav.navigate(Routes.simulatorBookingConfirm(id)) {
+                                popUpTo(Routes.SimulatorsMain)
+                                launchSingleTop = true
+                            }
+                        }
+                    }
+                    SimulatorBookingScreen(
+                        state = bookingState,
+                        onBack = { simulatorsNav.safePopBack(Routes.SimulatorsMain) },
+                        onPackageChange = bookingViewModel::setPackageSlug,
+                        onDateChange = bookingViewModel::setEventDate,
+                        onSlotChange = bookingViewModel::setSlot,
+                        onExtraHours = bookingViewModel::setExtraHours,
+                        onFullDayStart = bookingViewModel::setFullDayStart,
+                        onToggleAddon = bookingViewModel::toggleAddon,
+                        onAddonQty = bookingViewModel::setAddonQuantity,
+                        onField = bookingViewModel::updateField,
+                        onHomeChanged = bookingViewModel::onHomeChanged,
+                        onEventLocationChanged = bookingViewModel::onEventLocationChanged,
+                        onSameAsHome = bookingViewModel::setSameAsHome,
+                        onToggleExperience = bookingViewModel::toggleExperience,
+                        onApplyDiscount = bookingViewModel::applyDiscount,
+                        onReserve = bookingViewModel::reserve,
+                        onPaymentCompleted = {
+                            simulatorViewModel.loadMyBookings()
+                            bookingViewModel.onPaymentCompleted()
+                        },
+                        onPaymentCanceled = bookingViewModel::onPaymentCanceled,
+                        onPaymentFailed = bookingViewModel::onPaymentFailed,
+                    )
+                }
+                composable(Routes.SimulatorMyBookings) {
+                    SimulatorMyBookingsScreen(
+                        state = simulatorState,
+                        onLoad = { simulatorViewModel.loadMyBookings() },
+                        onBack = { simulatorsNav.safePopBack(Routes.SimulatorsMain) },
+                        onOpen = { id ->
+                            simulatorsNav.navigate(Routes.simulatorBookingDetail(id)) { launchSingleTop = true }
+                        },
+                    )
+                }
+                composable(
+                    Routes.SimulatorBookingDetail,
+                    arguments = listOf(navArgument("id") { type = NavType.StringType }),
+                ) { entry ->
+                    val id = entry.arguments?.getString("id")?.decodeRoute().orEmpty()
+                    SimulatorBookingDetailScreen(
+                        bookingId = id,
+                        repository = app.linksideRepository,
+                        isConfirmation = false,
+                        onBack = { simulatorsNav.safePopBack(Routes.SimulatorMyBookings) },
+                        onFinish = { simulatorsNav.safePopBack(Routes.SimulatorsMain) },
+                        onViewMyBookings = {
+                            simulatorsNav.navigate(Routes.SimulatorMyBookings) { launchSingleTop = true }
+                        },
+                    )
+                }
+                composable(
+                    Routes.SimulatorBookingConfirm,
+                    arguments = listOf(navArgument("id") { type = NavType.StringType }),
+                ) { entry ->
+                    val id = entry.arguments?.getString("id")?.decodeRoute().orEmpty()
+                    SimulatorBookingDetailScreen(
+                        bookingId = id,
+                        repository = app.linksideRepository,
+                        isConfirmation = true,
+                        onBack = { simulatorsNav.safePopBack(Routes.SimulatorsMain) },
+                        onFinish = {
+                            simulatorsNav.popBackStack(Routes.SimulatorsMain, inclusive = false)
+                            selectedTab = MainTab.Home.tag
+                        },
+                        onViewMyBookings = {
+                            simulatorsNav.navigate(Routes.SimulatorMyBookings) {
+                                popUpTo(Routes.SimulatorsMain)
+                                launchSingleTop = true
+                            }
+                        },
+                    )
                 }
             }
 

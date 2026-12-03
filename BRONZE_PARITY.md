@@ -149,8 +149,8 @@ Do **not** build in-app purchases, upgrade sheets or Manage Subscription until t
 
 | Feature | iOS | Android | Size | Notes |
 |---------|-----|---------|------|-------|
-| Catalog, availability, quote, weather, discount, booking, payment, my bookings | ✅ | ❌ | L | `SimulatorRentalsView`, `SimulatorBookingView`, `/simulator/*` — Batch 5 |
-| 7-day notice, rental agreement, service-area note | ✅ | ❌ | S | Batch 5 |
+| Catalog, availability, quote, weather, discount, booking, payment, my bookings | ✅ | ✅ | L | `SimulatorRentalsView`, `SimulatorBookingView`, `/simulator/*` — Batch 5 |
+| 7-day notice, rental agreement, service-area note | ✅ | ✅ | S | Batch 5 |
 | Admin bookings + change booking + delivery signature | ✅ admin | ❌ | M | `AdminSimulatorView` — Batch 11 |
 
 ## Profile & misc
@@ -179,6 +179,6 @@ Do **not** build in-app purchases, upgrade sheets or Manage Subscription until t
 
 See [ROADMAP.md](./ROADMAP.md) for the batched release plan.
 
-**Done:** subscriptions-off flag, Google Sign-In, tournament deep links, server SMS consent + notification prefs, golfer avatars, Batch 1 quick wins, Batch 2 scoring & stats, install URL `https://getlinkside.com/get`, Batch 3 catch-up on shipped screens, Batch 4 tab shell + outings.
+**Done:** subscriptions-off flag, Google Sign-In, tournament deep links, server SMS consent + notification prefs, golfer avatars, Batch 1 quick wins, Batch 2 scoring & stats, install URL `https://getlinkside.com/get`, Batch 3 catch-up on shipped screens, Batch 4 tab shell + outings, Batch 5 payments + simulator rentals.
 
-**Next:** Batch 5 payments foundation + simulator rentals.
+**Next:** Batch 6 trip hosting.

@@ -32,6 +32,7 @@ import com.linkside.app.viewmodel.IdeaThreadViewModel
 import com.linkside.app.viewmodel.NotificationsViewModel
 import com.linkside.app.viewmodel.TeeTimeViewModel
 import com.linkside.app.viewmodel.OutingViewModel
+import com.linkside.app.viewmodel.SimulatorRentalViewModel
 import com.linkside.app.viewmodel.TournamentViewModel
 import com.linkside.app.viewmodel.TripViewModel
 import androidx.compose.runtime.mutableStateOf
@@ -70,6 +71,9 @@ fun LinksideApp(
     )
     val outingViewModel: OutingViewModel = viewModel(
         factory = OutingViewModel.Factory(app.linksideRepository),
+    )
+    val simulatorViewModel: SimulatorRentalViewModel = viewModel(
+        factory = SimulatorRentalViewModel.Factory(app.linksideRepository),
     )
     val uiState by authViewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -146,6 +150,7 @@ fun LinksideApp(
                         notificationsViewModel = notificationsViewModel,
                         tournamentViewModel = tournamentViewModel,
                         outingViewModel = outingViewModel,
+                        simulatorViewModel = simulatorViewModel,
                         onDarkModeChange = onDarkModeChange,
                         onSignOut = { signOutFully() },
                     )

@@ -128,6 +128,7 @@ dependencies {
     implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
 
     implementation("io.coil-kt:coil-compose:2.7.0")
+    implementation("com.stripe:stripe-android:21.16.0")
     implementation("com.google.zxing:core:3.5.3")
 
     implementation(platform("com.google.firebase:firebase-bom:33.7.0"))

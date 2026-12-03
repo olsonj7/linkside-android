@@ -10,6 +10,10 @@ object Routes {
     const val HomeMain = "home_main"
     const val Golfers = "golfers_main"
     const val SimulatorsMain = "simulators_main"
+    const val SimulatorBooking = "simulator_booking/{packageSlug}"
+    const val SimulatorMyBookings = "simulator_my_bookings"
+    const val SimulatorBookingDetail = "simulator_booking_detail/{id}"
+    const val SimulatorBookingConfirm = "simulator_booking_confirm/{id}"
     const val TripsMain = "trips_main"
     const val CreateTeeTime = "create_tee_time"
     const val CreateOuting = "create_outing"
@@ -56,6 +60,9 @@ object Routes {
     fun tournamentDetail(id: String): String = "tournament_detail/${id.encodeRoute()}"
     fun outingDetail(id: String): String = "outing_detail/${id.encodeRoute()}"
     fun editOuting(id: String): String = "edit_outing/${id.encodeRoute()}"
+    fun simulatorBooking(packageSlug: String): String = "simulator_booking/${packageSlug.encodeRoute()}"
+    fun simulatorBookingDetail(id: String): String = "simulator_booking_detail/${id.encodeRoute()}"
+    fun simulatorBookingConfirm(id: String): String = "simulator_booking_confirm/${id.encodeRoute()}"
 }
 
 enum class MainTab(val tag: Int, val label: String) {

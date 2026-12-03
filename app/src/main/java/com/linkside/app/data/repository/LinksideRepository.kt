@@ -69,6 +69,14 @@ import com.linkside.app.data.model.ScorecardScanRequest
 import com.linkside.app.data.model.ScorecardSpecs
 import com.linkside.app.data.model.SelectCourseSpecsRequest
 import com.linkside.app.data.model.toPayload
+import com.linkside.app.data.model.SimulatorAvailabilityResponse
+import com.linkside.app.data.model.SimulatorBooking
+import com.linkside.app.data.model.SimulatorCatalog
+import com.linkside.app.data.model.SimulatorCreateBookingRequest
+import com.linkside.app.data.model.SimulatorDiscountRequest
+import com.linkside.app.data.model.SimulatorSelectedAddon
+import com.linkside.app.data.model.SimulatorTravelQuote
+import com.linkside.app.data.model.SimulatorWeather
 import com.linkside.app.data.api.ApiException
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
@@ -1162,6 +1170,99 @@ class LinksideRepository(
             throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to remove golfer")
         }
         return response.outing
+    }
+
+    suspend fun fetchSimulatorCatalog(): SimulatorCatalog {
+        return runApi { api.fetchSimulatorCatalog() }
+    }
+
+    suspend fun fetchSimulatorAvailability(from: String, to: String): SimulatorAvailabilityResponse {
+        return runApi { api.fetchSimulatorAvailability(from, to) }
+    }
+
+    suspend fun simulatorTravelQuote(
+        zip: String,
+        address: String? = null,
+        city: String? = null,
+        state: String? = null,
+    ): SimulatorTravelQuote {
+        return runApi {
+            api.simulatorTravelQuote(
+                zip = zip,
+                address = address?.takeIf { it.isNotBlank() },
+                city = city?.takeIf { it.isNotBlank() },
+                state = state?.takeIf { it.isNotBlank() },
+            )
+        }
+    }
+
+    suspend fun fetchSimulatorWeather(zip: String, date: String): SimulatorWeather {
+        return try {
+            runApi { api.fetchSimulatorWeather(zip, date) }
+        } catch (_: Exception) {
+            SimulatorWeather()
+        }
+    }
+
+    suspend fun fetchMySimulatorBookings(): List<SimulatorBooking> {
+        return runApi { api.fetchMySimulatorBookings() }.bookings
+    }
+
+    suspend fun fetchSimulatorBooking(id: String): SimulatorBooking {
+        val response = runApi { api.fetchSimulatorBooking(id) }
+        return response.booking ?: throw ApiException(response.error ?: "Booking not found")
+    }
+
+    suspend fun validateSimulatorDiscount(
+        code: String,
+        packageSlug: String,
+        addons: List<SimulatorSelectedAddon>,
+        slot: String,
+        extraHours: Int,
+    ): Pair<String, Int> {
+        val response = runApi {
+            api.validateSimulatorDiscount(
+                SimulatorDiscountRequest(
+                    code = code,
+                    packageSlug = packageSlug,
+                    addons = addons,
+                    slot = slot,
+                    extraHours = extraHours,
+                ),
+            )
+        }
+        if (!response.ok && response.discountCents <= 0) {
+            throw ApiException(response.error ?: "That code isn’t valid")
+        }
+        return response.code.ifBlank { code } to response.discountCents
+    }
+
+    suspend fun createSimulatorBooking(draft: SimulatorCreateBookingRequest): Pair<String, Boolean> {
+        val response = runApi { api.createSimulatorBooking(draft) }
+        val id = response.bookingId
+        if (id.isNullOrBlank()) {
+            throw ApiException(response.error ?: "Could not create booking")
+        }
+        return id to (response.bypassed == true)
+    }
+
+    suspend fun simulatorBookingPaymentSheet(bookingId: String): Triple<String, String, Int> {
+        val response = runApi { api.simulatorBookingPaymentSheet(bookingId) }
+        val secret = response.paymentIntentClientSecret
+        val key = response.publishableKey
+        if (secret.isNullOrBlank() || key.isNullOrBlank()) {
+            throw ApiException(response.error ?: "Could not start payment")
+        }
+        return Triple(secret, key, response.depositCents)
+    }
+
+    suspend fun simulatorBalanceCheckoutUrl(bookingId: String): String {
+        val response = runApi { api.simulatorBalanceCheckout(bookingId) }
+        val url = response.url
+        if (url.isNullOrBlank()) {
+            throw ApiException(response.error ?: "Could not start checkout")
+        }
+        return url
     }
 
     suspend fun setOutingRsvp(

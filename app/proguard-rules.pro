@@ -45,6 +45,10 @@
 -keep class com.google.android.libraries.identity.** { *; }
 -dontwarn com.google.android.gms.**
 
+# ---- Stripe PaymentSheet ----
+-keep class com.stripe.** { *; }
+-dontwarn com.stripe.**
+
 # ---- Coil / ZXing ----
 -dontwarn coil.**
 -keep class com.google.zxing.** { *; }

@@ -132,10 +132,25 @@ Parity is vs the **iOS app** only (`Linkside/Linkside/`). Marketing site and web
 - [ ] **Finished outings** leave Home and appear under Profile Previous Rounds as “Golf outing · date”
 - [ ] **Push / deep link:** `outingId` FCM extra and `linkside://outing/<id>` open the outing
 
+## Batch 5 — payments + simulator rentals
+- Implemented on `cursor/android-batch-5-simulators` (stacks on Batch 4). Mark pass/fail on device:
+- [ ] **Simulators tab:** catalog landing — “Bring the simulator to your event”, Twin Cities note, package cards (POPULAR / COMING SOON)
+- [ ] **Coming soon package** is not tappable; bookable packages open the booking flow
+- [ ] **My Bookings** toolbar list: empty state, then rows with status + balance-due pill
+- [ ] **Calendar:** green / yellow / red dots; days before min lead are disabled; copy “Online bookings need at least N days' notice…”
+- [ ] **Slots:** Morning / Evening / Full day; booked slot shows “That slot is already booked.”; full day “8 hrs · 10% off” + AM/PM start
+- [ ] **Travel quote:** Twin Cities ZIP is serviceable; out-of-area ZIP blocks Reserve
+- [ ] **Weather:** forecast on a date within ~16 days; chilly day offers heater add-on
+- [ ] **Discount code:** valid code updates Price; invalid shows error
+- [ ] **Agreement:** signature + “I authorize charges for documented damages…” required before Reserve
+- [ ] **Deposit:** Reserve opens Stripe PaymentSheet with Google Pay; success goes to “You're booked!”
+- [ ] **Balance:** booking detail “Pay now, or we'll charge your card 24–48 hours before your event.” opens hosted Checkout
+- [ ] **Dev without Stripe:** booking may auto-bypass deposit and still confirm
+
 ## Known gaps (don’t file as new bugs)
 - Glow Golf waitlist — removed from Android for now (still coming soon on iOS)
 - Invite Contest / Invite & Earn — not on Android (contest still on iOS; Invite & Earn deleted on iOS)
-- Simulator rental booking — Batch 5
+- Simulator admin / staff hub — Batch 11
 - Trip hosting — Batch 6
 - Tournament join pay / hosting — Batches 7–9
 - Invite Autopilot / Expo — Batch 10
