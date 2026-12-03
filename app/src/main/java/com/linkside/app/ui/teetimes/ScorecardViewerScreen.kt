@@ -1,5 +1,7 @@
 package com.linkside.app.ui.teetimes
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -13,10 +15,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,14 +28,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.linkside.app.data.model.ScorecardHole
+import com.linkside.app.data.model.ScorecardPlayerDraft
 import com.linkside.app.data.model.TeeTimeScorecard
+import com.linkside.app.data.model.User
 import com.linkside.app.ui.components.LinksideTopAppBar
 import com.linkside.app.ui.components.PrimaryButton
 import com.linkside.app.ui.components.SecondaryButton
+import com.linkside.app.ui.components.Tier
+import com.linkside.app.ui.components.TierUpsellSheet
+import com.linkside.app.ui.components.hasTier
 import com.linkside.app.ui.theme.LinksideColors
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -43,9 +53,33 @@ fun ScorecardViewerScreen(
     modifier: Modifier = Modifier,
     onShareRound: (() -> Unit)? = null,
     onPlayerOfTheDay: (() -> Unit)? = null,
+    onEnterScores: (() -> Unit)? = null,
+    onScanImage: ((ByteArray, String) -> Unit)? = null,
+    onDeleteScorecard: ((TeeTimeScorecard) -> Unit)? = null,
+    onSaveScanDrafts: ((List<ScorecardPlayerDraft>) -> Unit)? = null,
+    onDismissScanDrafts: () -> Unit = {},
+    scanDrafts: List<ScorecardPlayerDraft> = emptyList(),
+    currentUserId: String? = null,
+    user: User? = null,
+    isScanning: Boolean = false,
+    isSaving: Boolean = false,
 ) {
+    val context = LocalContext.current
+    var showUpsell by remember { mutableStateOf(false) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri == null || onScanImage == null) return@rememberLauncherForActivityResult
+        context.contentResolver.openInputStream(uri)?.use { stream ->
+            onScanImage(stream.readBytes(), context.contentResolver.getType(uri) ?: "image/jpeg")
+        }
+    }
+    val onScanScorecard: (() -> Unit)? = onScanImage?.let {
+        {
+            if (user.hasTier(Tier.Silver)) picker.launch("image/*") else showUpsell = true
+        }
+    }
+    if (showUpsell) TierUpsellSheet(Tier.Silver) { showUpsell = false }
     val playable = remember(scorecards) {
-        scorecards.filter { it.playerName != "_specs_" && it.source != null }
+        scorecards.filter { it.playerName != "_specs_" }
             .filter { card ->
                 (card.total ?: 0) > 0 || card.holes.orEmpty().any { (it.score ?: 0) > 0 }
             }
@@ -74,6 +108,18 @@ fun ScorecardViewerScreen(
                     color = LinksideColors.TextSecondary,
                     modifier = Modifier.padding(top = 8.dp),
                 )
+                if (onEnterScores != null) {
+                    Spacer(Modifier.height(16.dp))
+                    PrimaryButton(title = "Enter Scores", onClick = onEnterScores)
+                }
+                if (onScanScorecard != null) {
+                    Spacer(Modifier.height(10.dp))
+                    SecondaryButton(
+                        title = if (isScanning) "Scanning…" else "Scan Scorecard",
+                        onClick = onScanScorecard,
+                        enabled = !isScanning,
+                    )
+                }
             }
         } else {
             LazyColumn(
@@ -92,15 +138,23 @@ fun ScorecardViewerScreen(
                         modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
                     )
                 }
-                if (onShareRound != null || onPlayerOfTheDay != null) {
-                    item {
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            if (onShareRound != null) {
-                                PrimaryButton(title = "Share Round", onClick = onShareRound)
-                            }
-                            if (onPlayerOfTheDay != null) {
-                                SecondaryButton(title = "Player of the Day", onClick = onPlayerOfTheDay)
-                            }
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        if (onEnterScores != null) {
+                            PrimaryButton(title = "Enter Scores", onClick = onEnterScores)
+                        }
+                        if (onScanScorecard != null) {
+                            SecondaryButton(
+                                title = if (isScanning) "Scanning…" else "Scan Scorecard",
+                                onClick = onScanScorecard,
+                                enabled = !isScanning,
+                            )
+                        }
+                        if (onShareRound != null) {
+                            PrimaryButton(title = "Share Round", onClick = onShareRound)
+                        }
+                        if (onPlayerOfTheDay != null) {
+                            SecondaryButton(title = "Player of the Day", onClick = onPlayerOfTheDay)
                         }
                     }
                 }
@@ -124,11 +178,20 @@ fun ScorecardViewerScreen(
                                 card.playerName ?: "Player",
                                 fontWeight = FontWeight.SemiBold,
                                 color = LinksideColors.TextPrimary,
+                                modifier = Modifier.weight(1f),
                             )
                             Text(
                                 "Total ${cardTotal(card)}",
                                 fontWeight = FontWeight.Bold,
                                 color = LinksideColors.AccentLabel,
+                            )
+                        }
+                        if (onDeleteScorecard != null && (currentUserId == null || card.uploadedBy == currentUserId)) {
+                            Text(
+                                "Delete",
+                                color = LinksideColors.Danger,
+                                style = MaterialTheme.typography.labelSmall,
+                                modifier = Modifier.clickable { onDeleteScorecard(card) },
                             )
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -150,6 +213,32 @@ fun ScorecardViewerScreen(
                 item { Spacer(modifier = Modifier.height(24.dp)) }
             }
         }
+    }
+
+    if (scanDrafts.isNotEmpty()) {
+        AlertDialog(
+            onDismissRequest = onDismissScanDrafts,
+            title = { Text("Review scanned scores") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    scanDrafts.forEach { draft ->
+                        Text(
+                            "${draft.playerName.ifBlank { "Player" }} — ${draft.total ?: "?"} (${draft.illegibleHoles.size} unclear holes)",
+                            color = LinksideColors.TextPrimary,
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = { onSaveScanDrafts?.invoke(scanDrafts) },
+                    enabled = !isSaving && onSaveScanDrafts != null,
+                ) { Text(if (isSaving) "Saving…" else "Save", color = LinksideColors.AccentLabel) }
+            },
+            dismissButton = {
+                TextButton(onClick = onDismissScanDrafts) { Text("Cancel", color = LinksideColors.TextSecondary) }
+            },
+        )
     }
 }
 

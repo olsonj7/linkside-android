@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -24,18 +25,26 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.Chat
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.MonetizationOn
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,6 +52,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -55,7 +65,9 @@ import com.linkside.app.data.model.InviteStatus
 import com.linkside.app.data.model.Photo
 import com.linkside.app.data.model.TeeTime
 import com.linkside.app.data.model.TripAnnouncement
+import com.linkside.app.data.model.TripChatMessage
 import com.linkside.app.data.model.User
+import com.linkside.app.data.prefs.ChatReadStore
 import com.linkside.app.ui.components.ActionRow
 import com.linkside.app.ui.components.CourseHeroPhoto
 import com.linkside.app.ui.components.HostingBadge
@@ -63,6 +75,8 @@ import com.linkside.app.ui.components.LinkButton
 import com.linkside.app.ui.components.LinksideTopAppBar
 import com.linkside.app.ui.components.ProfileAvatarView
 import com.linkside.app.ui.components.RsvpButtonRow
+import com.linkside.app.ui.components.RsvpNoteSheet
+import com.linkside.app.ui.components.CalendarAndDirectionsButtons
 import com.linkside.app.ui.components.SectionHeader
 import com.linkside.app.ui.components.StatusPill
 import com.linkside.app.ui.teetimes.TeeTimeCard
@@ -80,19 +94,51 @@ fun TripDetailScreen(
     isUploadingPhoto: Boolean,
     isPostingAnnouncement: Boolean,
     onBack: () -> Unit,
-    onRsvp: (InviteStatus) -> Unit,
+    onRsvp: (status: InviteStatus, note: String?) -> Unit,
     onToggleDeposit: (invite: Invite, paid: Boolean) -> Unit,
+    onToggleBalance: (invite: Invite, paid: Boolean) -> Unit = { _, _ -> },
+    onNotifyOnYes: (Boolean) -> Unit = {},
+    onToggleInviteAccess: (Invite) -> Unit = {},
     onOpenChat: () -> Unit,
     onTeeTimeClick: (String) -> Unit,
     onUploadPhoto: (ByteArray, String) -> Unit,
+    onDeletePhoto: (Photo) -> Unit = {},
     onPostAnnouncement: (String) -> Unit,
+    onUpdateAnnouncement: (TripAnnouncement, String) -> Unit = { _, _ -> },
+    onDeleteAnnouncement: (TripAnnouncement) -> Unit = {},
+    chatMessages: List<TripChatMessage> = emptyList(),
+    onLoadMessages: () -> Unit = {},
     modifier: Modifier = Modifier,
+    inviteeAvatars: Map<String, String> = emptyMap(),
 ) {
     val context = LocalContext.current
+    LaunchedEffect(trip.id) { onLoadMessages() }
+    val unreadChatCount = ChatReadStore.unreadCount(
+        lastRead = ChatReadStore.lastReadTrip(context, trip.id),
+        messageTimes = chatMessages.map { it.createdAt to it.senderId },
+        myId = user.id,
+    )
     val myInvite = trip.myInvite(user)
     val isHost = trip.isHost(user)
     var showPostAnnouncement by remember { mutableStateOf(false) }
+    var editingAnnouncement by remember { mutableStateOf<TripAnnouncement?>(null) }
+    var announcementToDelete by remember { mutableStateOf<TripAnnouncement?>(null) }
+    var inviteAccessTarget by remember { mutableStateOf<Invite?>(null) }
+    var showAllGolfers by remember { mutableStateOf(false) }
+    var rsvpNoteStatus by remember { mutableStateOf<InviteStatus?>(null) }
     val photoUrl = CoursePhotoUtils.photoUrl(trip.resortPlaceId, trip.location)
+
+    rsvpNoteStatus?.let { status ->
+        RsvpNoteSheet(
+            status = status,
+            eventKind = "trip",
+            onDismiss = { rsvpNoteStatus = null },
+            onSend = { note, _ ->
+                rsvpNoteStatus = null
+                onRsvp(status, note)
+            },
+        )
+    }
     val progress = if (trip.golfersNeeded > 0) trip.yesCount.toFloat() / trip.golfersNeeded else 0f
 
     val photoPicker = rememberLauncherForActivityResult(
@@ -194,26 +240,57 @@ fun TripDetailScreen(
             }
 
             item {
-                val attending = trip.invites.filter { it.inviteStatus == InviteStatus.YES }
+                val sortedInvites = trip.invites.sortedWith(
+                    compareByDescending<Invite> { it.isHost == true }
+                        .thenBy {
+                            when (it.inviteStatus) {
+                                InviteStatus.YES -> 0
+                                InviteStatus.MAYBE -> 1
+                                InviteStatus.WAITING -> 2
+                                InviteStatus.NO -> 3
+                            }
+                        },
+                )
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SectionHeader(title = "GOLFERS")
-                    if (attending.isEmpty()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { showAllGolfers = !showAllGolfers },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        SectionHeader(title = "GOLFERS", modifier = Modifier.weight(1f))
                         Text(
-                            "No golfers confirmed yet.",
-                            color = LinksideColors.TextSecondary,
+                            if (showAllGolfers) "Hide" else "Show all ${sortedInvites.size}",
+                            color = LinksideColors.AccentLabel,
                             style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Medium,
                         )
-                    } else {
+                    }
+                    if (showAllGolfers) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(12.dp))
                                 .background(LinksideColors.Card),
                         ) {
-                            attending.forEach { invite ->
-                                GolferRow(invite = invite, isYou = invite.matchesUser(user))
+                            sortedInvites.forEach { invite ->
+                                GolferRow(
+                                    invite = invite,
+                                    isYou = invite.matchesUser(user),
+                                    avatarUrl = invite.userId?.let(inviteeAvatars::get),
+                                    onClick = if (isHost && invite.isHost != true && invite.userId != null) {
+                                        { inviteAccessTarget = invite }
+                                    } else {
+                                        null
+                                    },
+                                )
                             }
                         }
+                    } else {
+                        GolfersStrip(
+                            invites = sortedInvites,
+                            onExpand = { showAllGolfers = true },
+                        )
                     }
                 }
             }
@@ -232,6 +309,8 @@ fun TripDetailScreen(
                             trip.invites.filter { it.isHost != true }.forEach { invite ->
                                 DepositRow(
                                     invite = invite,
+                                    avatarUrl = invite.userId?.let(inviteeAvatars::get),
+                                    paid = invite.depositPaid == true,
                                     enabled = !isLoading,
                                     onToggle = { paid -> onToggleDeposit(invite, paid) },
                                 )
@@ -240,9 +319,43 @@ fun TripDetailScreen(
                             // Attendees only get a toggle for their own deposit.
                             myInvite?.takeIf { it.isHost != true }?.let { invite ->
                                 SelfDepositRow(
+                                    label = "My Deposit",
                                     paid = invite.depositPaid == true,
                                     enabled = !isLoading,
                                     onToggle = { paid -> onToggleDeposit(invite, paid) },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (trip.formattedBalance() != null) {
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        SectionHeader(title = "BALANCE")
+                        Text(
+                            text = trip.formattedBalance().orEmpty(),
+                            color = LinksideColors.TextSecondary,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        if (isHost) {
+                            trip.invites.filter { it.isHost != true }.forEach { invite ->
+                                DepositRow(
+                                    invite = invite,
+                                    avatarUrl = invite.userId?.let(inviteeAvatars::get),
+                                    paid = invite.balancePaid == true,
+                                    enabled = !isLoading,
+                                    onToggle = { paid -> onToggleBalance(invite, paid) },
+                                )
+                            }
+                        } else {
+                            myInvite?.takeIf { it.isHost != true }?.let { invite ->
+                                SelfDepositRow(
+                                    label = "My Balance",
+                                    paid = invite.balancePaid == true,
+                                    enabled = !isLoading,
+                                    onToggle = { paid -> onToggleBalance(invite, paid) },
                                 )
                             }
                         }
@@ -257,8 +370,23 @@ fun TripDetailScreen(
                         RsvpButtonRow(
                             selected = myInvite.inviteStatus,
                             enabled = !isLoading,
-                            onSelect = onRsvp,
+                            onSelect = { rsvpNoteStatus = it },
                         )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text("Notify me when golfers say yes", color = LinksideColors.TextPrimary)
+                                Text(
+                                    "A heads-up as others RSVP to this trip.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = LinksideColors.TextSecondary,
+                                )
+                            }
+                            Switch(
+                                checked = myInvite.notifyOnYes ?: true,
+                                onCheckedChange = onNotifyOnYes,
+                                colors = SwitchDefaults.colors(checkedTrackColor = LinksideColors.Accent),
+                            )
+                        }
                     }
                 }
             }
@@ -289,7 +417,15 @@ fun TripDetailScreen(
                         } else {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 announcements.forEach { announcement ->
-                                    AnnouncementRow(announcement = announcement)
+                                    AnnouncementRow(
+                                        announcement = announcement,
+                                        isHost = isHost,
+                                        onEdit = {
+                                            editingAnnouncement = announcement
+                                            showPostAnnouncement = true
+                                        },
+                                        onDelete = { announcementToDelete = announcement },
+                                    )
                                 }
                             }
                         }
@@ -298,7 +434,12 @@ fun TripDetailScreen(
             }
 
             item {
-                ActionRow(title = "Trip Chat", icon = Icons.Default.Chat, onClick = onOpenChat)
+                ActionRow(
+                    title = "Trip Chat",
+                    icon = Icons.Default.Chat,
+                    onClick = onOpenChat,
+                    unreadCount = unreadChatCount,
+                )
             }
 
             item {
@@ -326,15 +467,39 @@ fun TripDetailScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         photos.forEach { photo ->
-                            AsyncImage(
-                                model = photo.url,
-                                contentDescription = null,
+                            Box(
                                 modifier = Modifier
                                     .fillMaxWidth(0.48f)
-                                    .aspectRatio(1f)
-                                    .clip(RoundedCornerShape(12.dp)),
-                                contentScale = ContentScale.Crop,
-                            )
+                                    .aspectRatio(1f),
+                            ) {
+                                AsyncImage(
+                                    model = photo.url,
+                                    contentDescription = null,
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .clip(RoundedCornerShape(12.dp)),
+                                    contentScale = ContentScale.Crop,
+                                )
+                                if (photo.uploaderId == user.id) {
+                                    IconButton(
+                                        onClick = { onDeletePhoto(photo) },
+                                        modifier = Modifier
+                                            .align(Alignment.TopEnd)
+                                            .size(28.dp),
+                                    ) {
+                                        Icon(
+                                            Icons.Default.Close,
+                                            contentDescription = "Delete photo",
+                                            tint = Color.White,
+                                            modifier = Modifier
+                                                .size(20.dp)
+                                                .clip(CircleShape)
+                                                .background(Color.Black.copy(alpha = 0.45f))
+                                                .padding(2.dp),
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -349,6 +514,20 @@ fun TripDetailScreen(
                 }
             }
 
+            val start = trip.parsedStart()
+            if (start != null && start.isAfter(java.time.Instant.now())) {
+                item {
+                    CalendarAndDirectionsButtons(
+                        user = user,
+                        title = "✈️ ${trip.name}",
+                        startMillis = start.toEpochMilli(),
+                        endMillis = trip.parsedEnd()?.toEpochMilli(),
+                        location = trip.location,
+                        showDirections = false,
+                    )
+                }
+            }
+
             item { Spacer(modifier = Modifier.height(24.dp)) }
         }
     }
@@ -356,17 +535,70 @@ fun TripDetailScreen(
     if (showPostAnnouncement) {
         PostAnnouncementDialog(
             isPosting = isPostingAnnouncement,
-            onDismiss = { showPostAnnouncement = false },
-            onPost = { message ->
-                onPostAnnouncement(message)
+            initialMessage = editingAnnouncement?.message.orEmpty(),
+            isEdit = editingAnnouncement != null,
+            onDismiss = {
                 showPostAnnouncement = false
+                editingAnnouncement = null
+            },
+            onPost = { message ->
+                val editing = editingAnnouncement
+                if (editing != null) onUpdateAnnouncement(editing, message)
+                else onPostAnnouncement(message)
+                showPostAnnouncement = false
+                editingAnnouncement = null
+            },
+        )
+    }
+
+    announcementToDelete?.let { toDelete ->
+        AlertDialog(
+            onDismissRequest = { announcementToDelete = null },
+            title = { Text("Delete this announcement?") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onDeleteAnnouncement(toDelete)
+                        announcementToDelete = null
+                    },
+                ) { Text("Delete", color = LinksideColors.Danger) }
+            },
+            dismissButton = {
+                TextButton(onClick = { announcementToDelete = null }) { Text("Cancel") }
+            },
+        )
+    }
+
+    inviteAccessTarget?.let { target ->
+        AlertDialog(
+            onDismissRequest = { inviteAccessTarget = null },
+            title = { Text(target.name) },
+            text = { Text("Let this golfer invite others to the trip.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onToggleInviteAccess(target)
+                        inviteAccessTarget = null
+                    },
+                ) {
+                    Text(if (target.canInvite == true) "Revoke invite access" else "Allow to invite others")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { inviteAccessTarget = null }) { Text("Cancel") }
             },
         )
     }
 }
 
 @Composable
-private fun AnnouncementRow(announcement: TripAnnouncement) {
+private fun AnnouncementRow(
+    announcement: TripAnnouncement,
+    isHost: Boolean,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    var showMenu by remember { mutableStateOf(false) }
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -390,7 +622,10 @@ private fun AnnouncementRow(announcement: TripAnnouncement) {
                 modifier = Modifier.size(18.dp),
             )
         }
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
             Text(announcement.message, color = LinksideColors.TextPrimary, style = MaterialTheme.typography.bodyMedium)
             Text(
                 announcement.formattedDate(),
@@ -398,23 +633,52 @@ private fun AnnouncementRow(announcement: TripAnnouncement) {
                 style = MaterialTheme.typography.labelSmall,
             )
         }
+        if (isHost) {
+            Box {
+                IconButton(onClick = { showMenu = true }, modifier = Modifier.size(32.dp)) {
+                    Icon(Icons.Default.MoreVert, contentDescription = "Announcement options", tint = LinksideColors.TextSecondary)
+                }
+                DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
+                    DropdownMenuItem(
+                        text = { Text("Edit") },
+                        onClick = {
+                            showMenu = false
+                            onEdit()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Delete", color = LinksideColors.Danger) },
+                        onClick = {
+                            showMenu = false
+                            onDelete()
+                        },
+                    )
+                }
+            }
+        }
     }
 }
 
 @Composable
 private fun PostAnnouncementDialog(
     isPosting: Boolean,
+    initialMessage: String = "",
+    isEdit: Boolean = false,
     onDismiss: () -> Unit,
     onPost: (String) -> Unit,
 ) {
-    var text by remember { mutableStateOf("") }
+    var text by remember { mutableStateOf(initialMessage) }
     AlertDialog(
         onDismissRequest = { if (!isPosting) onDismiss() },
-        title = { Text("New Announcement") },
+        title = { Text(if (isEdit) "Edit Announcement" else "New Announcement") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    "This message is saved to the trip's announcement log and pushed to everyone on the trip.",
+                    if (isEdit) {
+                        "Update the wording in the announcement log. Nobody is notified again."
+                    } else {
+                        "This message is saved to the trip's announcement log and pushed to everyone on the trip."
+                    },
                     color = LinksideColors.TextSecondary,
                     style = MaterialTheme.typography.bodySmall,
                 )
@@ -440,7 +704,7 @@ private fun PostAnnouncementDialog(
                 onClick = { onPost(text.trim()) },
                 enabled = text.isNotBlank() && !isPosting,
             ) {
-                Text(if (isPosting) "Sending…" else "Send", color = LinksideColors.AccentLabel)
+                Text(if (isPosting) "Saving…" else if (isEdit) "Save" else "Send", color = LinksideColors.AccentLabel)
             }
         },
         dismissButton = {
@@ -452,21 +716,36 @@ private fun PostAnnouncementDialog(
 }
 
 @Composable
-private fun GolferRow(invite: Invite, isYou: Boolean) {
+private fun GolferRow(
+    invite: Invite,
+    isYou: Boolean,
+    avatarUrl: String?,
+    onClick: (() -> Unit)? = null,
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ProfileAvatarView(name = invite.name, size = 36.dp)
-        Text(
-            text = if (isYou) "${invite.name} (You)" else invite.name,
-            modifier = Modifier.weight(1f),
-            color = LinksideColors.TextPrimary,
-            fontWeight = FontWeight.Medium,
-        )
+        ProfileAvatarView(name = invite.name, size = 36.dp, remoteUrl = avatarUrl)
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = if (isYou) "${invite.name} (You)" else invite.name,
+                color = LinksideColors.TextPrimary,
+                fontWeight = FontWeight.Medium,
+            )
+            if (invite.canInvite == true && invite.isHost != true) {
+                Text(
+                    "CAN INVITE",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = LinksideColors.AccentLabel,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+        }
         if (invite.isHost == true) {
             Text(
                 "Host",
@@ -474,12 +753,80 @@ private fun GolferRow(invite: Invite, isYou: Boolean) {
                 color = LinksideColors.AccentLabel,
                 fontWeight = FontWeight.SemiBold,
             )
+        } else {
+            StatusPill(
+                text = invite.inviteStatus.raw.replaceFirstChar { it.uppercase() },
+                background = com.linkside.app.ui.components.inviteStatusColors(invite.inviteStatus).first,
+                textColor = com.linkside.app.ui.components.inviteStatusColors(invite.inviteStatus).second,
+            )
         }
     }
 }
 
 @Composable
+private fun GolfersStrip(invites: List<Invite>, onExpand: () -> Unit) {
+    val shown = invites.take(7)
+    val extra = invites.size - shown.size
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(LinksideColors.Card)
+            .clickable(onClick = onExpand)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row {
+            shown.forEachIndexed { index, invite ->
+                val (bg, fg) = when (invite.inviteStatus) {
+                    InviteStatus.YES -> LinksideColors.Accent to LinksideColors.OnGold
+                    InviteStatus.MAYBE -> LinksideColors.Gold to LinksideColors.OnGold
+                    InviteStatus.NO -> LinksideColors.Danger to Color.White
+                    InviteStatus.WAITING -> LinksideColors.Muted to LinksideColors.TextSecondary
+                }
+                Box(
+                    modifier = Modifier
+                        .offset(x = (-10 * index).dp)
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(bg),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        invite.name.trim().split(" ").mapNotNull { it.firstOrNull()?.uppercase() }.take(2).joinToString(""),
+                        color = fg,
+                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                }
+            }
+            if (extra > 0) {
+                Box(
+                    modifier = Modifier
+                        .offset(x = (-10 * shown.size).dp)
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(LinksideColors.Card),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text("+$extra", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelSmall, color = LinksideColors.TextPrimary)
+                }
+            }
+        }
+        Spacer(modifier = Modifier.weight(1f))
+        Text(
+            "Show all ${invites.size}",
+            color = LinksideColors.AccentLabel,
+            fontWeight = FontWeight.Medium,
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
+}
+
+@Composable
 private fun SelfDepositRow(
+    label: String,
     paid: Boolean,
     enabled: Boolean,
     onToggle: (Boolean) -> Unit,
@@ -493,7 +840,7 @@ private fun SelfDepositRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("My Deposit", modifier = Modifier.weight(1f), color = LinksideColors.TextPrimary)
+        Text(label, modifier = Modifier.weight(1f), color = LinksideColors.TextPrimary)
         StatusPill(
             text = if (paid) "Paid" else "Unpaid",
             background = if (paid) LinksideColors.AccentChipBackground else LinksideColors.Muted,
@@ -506,10 +853,11 @@ private fun SelfDepositRow(
 @Composable
 private fun DepositRow(
     invite: Invite,
+    avatarUrl: String?,
+    paid: Boolean,
     enabled: Boolean,
     onToggle: (Boolean) -> Unit,
 ) {
-    val paid = invite.depositPaid == true
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -519,7 +867,7 @@ private fun DepositRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ProfileAvatarView(name = invite.name, size = 36.dp)
+        ProfileAvatarView(name = invite.name, size = 36.dp, remoteUrl = avatarUrl)
         Text(invite.name, modifier = Modifier.weight(1f), color = LinksideColors.TextPrimary)
         StatusPill(
             text = if (paid) "Paid" else "Unpaid",

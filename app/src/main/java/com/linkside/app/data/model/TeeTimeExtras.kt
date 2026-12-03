@@ -16,11 +16,7 @@ data class TeeTimeChatMessage(
     val reactions: Map<String, List<String>> = emptyMap(),
     @Json(name = "created_at") val createdAt: Double,
 ) {
-    fun formattedTime(): String {
-        val instant = Instant.ofEpochMilli(createdAt.toLong())
-        val formatter = DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault())
-        return formatter.format(instant.atZone(ZoneId.systemDefault()))
-    }
+    fun formattedTime(): String = com.linkside.app.ui.components.ChatTimestamps.format(createdAt)
 }
 
 data class TeeTimeMessagesResponse(
@@ -67,6 +63,7 @@ data class IdeaThread(
     val id: String,
     val name: String,
     @Json(name = "creator_id") val creatorId: String,
+    @Json(name = "creator_name") val creatorName: String? = null,
     val invitees: List<IdeaInvitee> = emptyList(),
     val status: String,
     @Json(name = "converted_tee_time_id") val convertedTeeTimeId: String? = null,
@@ -74,7 +71,22 @@ data class IdeaThread(
     @Json(name = "updated_at") val updatedAt: Double,
 ) {
     val isBrainstorming: Boolean get() = status == "brainstorming"
+    val isConverted: Boolean get() = status == "converted"
 }
+
+data class ConvertIdeaThreadRequest(
+    val courseName: String,
+    val courseId: String? = null,
+    /** Epoch millis. */
+    val date: Double,
+    val golfersNeeded: Int,
+)
+
+data class ConvertIdeaThreadResponse(
+    val ok: Boolean,
+    val teeTimeId: String? = null,
+    val error: String? = null,
+)
 
 data class IdeaThreadsResponse(
     val ok: Boolean,
@@ -105,11 +117,7 @@ data class IdeaMessage(
 ) {
     val isPoll: Boolean get() = kind == "poll" && poll != null
 
-    fun formattedTime(): String {
-        val instant = Instant.ofEpochMilli(createdAt.toLong())
-        val formatter = DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault())
-        return formatter.format(instant.atZone(ZoneId.systemDefault()))
-    }
+    fun formattedTime(): String = com.linkside.app.ui.components.ChatTimestamps.format(createdAt)
 }
 
 data class IdeaMessagesResponse(
@@ -151,8 +159,6 @@ data class AppNotification(
 
     fun isRoundRecap(): Boolean = type == "round_recap"
 
-    fun isContestWinner(): Boolean = type == "contest_winner"
-
     /** Chat message / poll notifications that should open the relevant chat thread. */
     fun opensChat(): Boolean =
         type == "tee_time_message" ||
@@ -174,6 +180,24 @@ data class MarkNotificationsReadRequest(
 data class DeviceTokenRequest(
     val token: String,
     val platform: String = "android",
+)
+
+/** Push + SMS category opt-outs. Categories: invites, rsvps, messages, reminders. */
+data class NotificationPrefsResponse(
+    val ok: Boolean,
+    val prefs: Map<String, Boolean> = emptyMap(),
+    val error: String? = null,
+)
+
+data class NotificationPrefRequest(
+    val category: String,
+    val enabled: Boolean,
+)
+
+data class AvatarsResponse(
+    val ok: Boolean,
+    val avatars: Map<String, String?> = emptyMap(),
+    val error: String? = null,
 )
 
 data class LinkPhoneRequest(

@@ -23,7 +23,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.material.icons.filled.Alarm
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Delete
@@ -39,6 +43,7 @@ import androidx.compose.material.icons.filled.Message
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.SportsGolf
 import androidx.compose.material.icons.filled.StarOutline
@@ -79,6 +84,14 @@ import com.linkside.app.ui.theme.LinksideColors
 import com.linkside.app.util.ImageCompression
 import java.time.Instant
 
+/** Server notification categories (apply to push + SMS); keys match `/me/notification-prefs`. */
+private val NotificationCategories: List<Triple<String, String, ImageVector>> = listOf(
+    Triple("invites", "Invites", Icons.Default.Email),
+    Triple("rsvps", "RSVPs & registrations", Icons.Default.CheckCircle),
+    Triple("messages", "Messages & photos", Icons.Default.Forum),
+    Triple("reminders", "Reminders", Icons.Default.Alarm),
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProfileScreen(
@@ -103,7 +116,10 @@ fun ProfileScreen(
     onDeclinedTripClick: (String) -> Unit = {},
     onWithdrawnTournamentClick: (String) -> Unit = {},
     onPreviousTeeTimeClick: (String) -> Unit = {},
-    onInviteContest: () -> Unit = {},
+    onOpenStats: () -> Unit = {},
+    notificationPrefs: Map<String, Boolean> = emptyMap(),
+    onNotificationPrefChange: (String, Boolean) -> Unit = { _, _ -> },
+    onSmsConsentChange: (Boolean) -> Unit = {},
     onLinkEmail: () -> Unit = {},
     onLinkGoogle: () -> Unit = {},
     isLinkingGoogle: Boolean = false,
@@ -208,6 +224,27 @@ fun ProfileScreen(
             }
 
             item {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            com.linkside.app.ui.share.shareLinksideWithFriend(context)
+                        }
+                        .padding(horizontal = 4.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Default.Share, contentDescription = null, tint = LinksideColors.AccentLabel)
+                    Text(
+                        "Share Linkside with a friend",
+                        fontWeight = FontWeight.SemiBold,
+                        color = LinksideColors.AccentLabel,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
+
+            item {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (homeAddress != null) {
                         ProfileInfoRow(
@@ -230,10 +267,6 @@ fun ProfileScreen(
                         )
                     }
                 }
-            }
-
-            item {
-                InviteContestBanner(onClick = onInviteContest)
             }
 
             item {
@@ -281,12 +314,21 @@ fun ProfileScreen(
 
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(
-                        text = "Previous Tee Times",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = LinksideColors.TextPrimary,
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "Previous Rounds",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = LinksideColors.TextPrimary,
+                        )
+                        TextButton(onClick = onOpenStats) {
+                            Text("My Stats", color = LinksideColors.AccentLabel, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
                     if (previousTeeTimes.isEmpty()) {
                         Row(
                             modifier = Modifier
@@ -457,6 +499,7 @@ fun ProfileScreen(
                         onCheckedChange = {
                             smsEnabled = it
                             profilePreferences.smsNotificationsEnabled = it
+                            onSmsConsentChange(it)
                         },
                     )
                     SettingsToggleRow(
@@ -468,6 +511,20 @@ fun ProfileScreen(
                             profilePreferences.pushNotificationsEnabled = it
                         },
                     )
+                    Text(
+                        text = "What to notify me about",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = LinksideColors.TextSecondary,
+                        modifier = Modifier.padding(start = 2.dp, top = 4.dp),
+                    )
+                    NotificationCategories.forEach { (key, label, icon) ->
+                        SettingsToggleRow(
+                            label = label,
+                            icon = icon,
+                            checked = notificationPrefs[key] ?: true,
+                            onCheckedChange = { onNotificationPrefChange(key, it) },
+                        )
+                    }
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -540,51 +597,6 @@ fun ProfileScreen(
                     Text("Cancel")
                 }
             },
-        )
-    }
-}
-
-@Composable
-private fun InviteContestBanner(onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(LinksideColors.Gold.copy(alpha = 0.18f))
-            .clickable(onClick = onClick)
-            .padding(16.dp),
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            modifier = Modifier
-                .size(44.dp)
-                .clip(CircleShape)
-                .background(LinksideColors.Gold.copy(alpha = 0.35f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                Icons.Default.EmojiEvents,
-                contentDescription = null,
-                tint = LinksideColors.Gold,
-            )
-        }
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                "Invite Contest",
-                fontWeight = FontWeight.Bold,
-                color = LinksideColors.TextPrimary,
-            )
-            Text(
-                "Invite friends who join this month — win a golf prize.",
-                style = MaterialTheme.typography.bodySmall,
-                color = LinksideColors.TextSecondary,
-            )
-        }
-        Icon(
-            Icons.AutoMirrored.Filled.KeyboardArrowRight,
-            contentDescription = null,
-            tint = LinksideColors.TextSecondary,
         )
     }
 }

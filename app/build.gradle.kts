@@ -22,13 +22,13 @@ android {
         applicationId = "com.linkside.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 8
-        versionName = "0.1.7"
+        versionCode = 10
+        versionName = "0.1.9"
 
         buildConfigField(
             "String",
             "GOOGLE_WEB_CLIENT_ID",
-            "\"935361415753-kpmpbg28b6akmn6r48q1j3mjq6r5ob60.apps.googleusercontent.com\"",
+            "\"935361415753-vhouf74ghdpjr99t7hlhh8to9u1fubat.apps.googleusercontent.com\"",
         )
     }
 
@@ -118,6 +118,7 @@ dependencies {
 
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+    implementation("androidx.work:work-runtime-ktx:2.10.0")
 
     implementation("com.google.android.gms:play-services-auth:21.3.0")
     implementation("com.google.android.gms:play-services-location:21.3.0")

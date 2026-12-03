@@ -1,5 +1,6 @@
 package com.linkside.app.ui.components
 
+import com.linkside.app.FeatureFlags
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -80,7 +81,7 @@ fun HomeProfileHeader(
                     color = Color.White,
                     maxLines = 1,
                 )
-                user.tier?.let { tierBadge(it) }
+                if (FeatureFlags.SUBSCRIPTIONS_ENABLED) user.tier?.let { tierBadge(it) }
                 Spacer(modifier = Modifier.size(10.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),

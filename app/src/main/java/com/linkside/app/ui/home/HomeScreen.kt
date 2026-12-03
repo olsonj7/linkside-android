@@ -101,6 +101,7 @@ fun HomeScreen(
     onNotifications: () -> Unit,
     golferCount: Int = 0,
     onAddGolfers: () -> Unit = {},
+    onNotificationsEnabled: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var dismissedAddGolfersPrompt by rememberSaveable { mutableStateOf(false) }
@@ -164,7 +165,10 @@ fun HomeScreen(
                 verticalArrangement = Arrangement.spacedBy(24.dp),
             ) {
                 item {
-                    HomeProfileHeader(user = user, roundsThisYear = roundsThisYear)
+                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        HomeProfileHeader(user = user, roundsThisYear = roundsThisYear)
+                        com.linkside.app.ui.components.PushOffBanner(onEnabled = onNotificationsEnabled)
+                    }
                 }
 
                 nextUpTeeTime?.let { nextUp ->
@@ -536,6 +540,7 @@ private fun NextUpCard(teeTime: TeeTime, onClick: () -> Unit) {
                 Text("NEXT UP", style = MaterialTheme.typography.labelSmall, color = LinksideColors.AccentLabel)
                 Text(teeTime.courseName, fontWeight = FontWeight.Bold, color = LinksideColors.TextPrimary)
                 Text(teeTime.formattedDate(), color = LinksideColors.TextSecondary, style = MaterialTheme.typography.bodySmall)
+                com.linkside.app.ui.components.CourseLocalTimeNote(teeTime)
             }
             CoursePhotoThumbnail(url = photoUrl)
         }

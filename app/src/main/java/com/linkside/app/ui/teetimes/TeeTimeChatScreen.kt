@@ -29,7 +29,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.linkside.app.data.prefs.ChatReadStore
 import com.linkside.app.data.model.TeeTimeChatMessage
 import com.linkside.app.data.model.User
 import com.linkside.app.ui.components.ChatBubble
@@ -58,6 +60,7 @@ fun TeeTimeChatScreen(
 ) {
     var draft by remember { mutableStateOf("") }
     val listState = rememberLazyListState()
+    val context = LocalContext.current
     val mentionMatches = ChatSocial.activeMentionQuery(draft)?.let {
         ChatSocial.filterMentions(mentionCandidates, it)
     }.orEmpty()
@@ -74,6 +77,7 @@ fun TeeTimeChatScreen(
     LaunchedEffect(messages.size) {
         if (messages.isNotEmpty()) {
             listState.animateScrollToItem(messages.lastIndex)
+            messages.maxOfOrNull { it.createdAt }?.let { ChatReadStore.markTeeTimeRead(context, teeTimeId, it) }
         }
     }
 

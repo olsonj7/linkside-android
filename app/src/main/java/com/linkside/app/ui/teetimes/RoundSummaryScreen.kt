@@ -46,8 +46,12 @@ import com.linkside.app.data.model.RoundSummary
 import com.linkside.app.data.model.ScorecardShareEntry
 import com.linkside.app.data.model.TeeTime
 import com.linkside.app.data.model.TeeTimeScorecard
+import com.linkside.app.data.model.User
 import com.linkside.app.ui.components.LinksideTopAppBar
 import com.linkside.app.ui.components.PrimaryButton
+import com.linkside.app.ui.components.Tier
+import com.linkside.app.ui.components.TierUpsellSheet
+import com.linkside.app.ui.components.hasTier
 import com.linkside.app.ui.share.ScorecardShareContent
 import com.linkside.app.ui.share.ShareLinks
 import com.linkside.app.ui.share.cacheShareBitmap
@@ -69,6 +73,9 @@ fun RoundSummaryScreen(
     onBack: () -> Unit,
     onLoad: () -> Unit,
     onOpenPlayerOfTheDay: () -> Unit,
+    onGenerateRecap: (() -> Unit)? = null,
+    isGeneratingRecap: Boolean = false,
+    user: User? = null,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -79,6 +86,8 @@ fun RoundSummaryScreen(
     }
     val capture = rememberShareCardCapture()
     var isSharing by remember { mutableStateOf(false) }
+    var showUpsell by remember { mutableStateOf(false) }
+    if (showUpsell) TierUpsellSheet(Tier.Silver) { showUpsell = false }
 
     LaunchedEffect(teeTime.id) { onLoad() }
 
@@ -133,6 +142,21 @@ fun RoundSummaryScreen(
                             .padding(horizontal = 20.dp)
                             .then(capture.layerModifier),
                     )
+
+                    if (onGenerateRecap != null) {
+                        PrimaryButton(
+                            title = if (isGeneratingRecap) "Writing recap…" else "Generate AI Recap",
+                            onClick = {
+                                if (user.hasTier(Tier.Silver)) {
+                                    onGenerateRecap()
+                                } else {
+                                    showUpsell = true
+                                }
+                            },
+                            enabled = !isGeneratingRecap,
+                            modifier = Modifier.padding(horizontal = 20.dp),
+                        )
+                    }
 
                     if (summary?.blurb != null) {
                         Column(

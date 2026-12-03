@@ -1,5 +1,6 @@
 package com.linkside.app.data.model
 
+import com.linkside.app.FeatureFlags
 import com.squareup.moshi.Json
 
 data class User(
@@ -21,10 +22,10 @@ data class User(
     val avatarUrl: String? = null,
 ) {
     val isSilver: Boolean
-        get() = tier == "silver" || tier == "gold"
+        get() = !FeatureFlags.SUBSCRIPTIONS_ENABLED || tier == "silver" || tier == "gold"
 
     val isGold: Boolean
-        get() = tier == "gold"
+        get() = !FeatureFlags.SUBSCRIPTIONS_ENABLED || tier == "gold"
 
     val displayName: String
         get() {

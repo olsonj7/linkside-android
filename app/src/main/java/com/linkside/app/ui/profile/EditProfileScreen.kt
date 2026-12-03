@@ -39,8 +39,19 @@ fun EditProfileScreen(
         zipCode: String,
         handicapText: String,
     ) -> Unit,
+    onSendPhoneCode: (phone: String, onResult: (Boolean) -> Unit) -> Unit,
+    onChangePhone: (phone: String, code: String, onSuccess: () -> Unit) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var showChangePhone by remember { mutableStateOf(false) }
+    if (showChangePhone) {
+        ChangePhoneSheet(
+            onDismiss = { showChangePhone = false },
+            onSendCode = onSendPhoneCode,
+            onConfirm = onChangePhone,
+            isConfirming = isLoading,
+        )
+    }
     var firstName by remember(user.id) { mutableStateOf(user.firstName.orEmpty()) }
     var lastName by remember(user.id) { mutableStateOf(user.lastName.orEmpty()) }
     var address by remember(user.id) { mutableStateOf(user.address.orEmpty()) }
@@ -118,6 +129,23 @@ fun EditProfileScreen(
                     color = LinksideColors.TextTertiary,
                     style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
                 )
+            }
+
+            user.phone?.takeIf { it.isNotBlank() }?.let { phone ->
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "Phone Number",
+                            fontWeight = FontWeight.SemiBold,
+                            color = LinksideColors.TextPrimary,
+                            modifier = Modifier.weight(1f),
+                        )
+                        androidx.compose.material3.TextButton(onClick = { showChangePhone = true }) {
+                            Text("Change", color = LinksideColors.AccentLabel, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                    Text(phone, color = LinksideColors.TextSecondary)
+                }
             }
 
             Spacer(modifier = Modifier.weight(1f))

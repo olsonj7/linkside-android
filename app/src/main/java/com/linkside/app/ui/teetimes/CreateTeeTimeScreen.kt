@@ -19,13 +19,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AttachMoney
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.ListAlt
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -111,7 +114,7 @@ fun CreateTeeTimeScreen(
     var teeTime by remember { mutableStateOf(LocalTime.of(18, 30)) }
     var timeMode by remember { mutableStateOf(TimeMode.Specific) }
     var selectedWindows by remember { mutableStateOf(setOf(TeeTimeWindow.ANY)) }
-    var golfersNeeded by remember { mutableIntStateOf(defaultGroupSize.coerceIn(2, 4)) }
+    var golfersNeeded by remember { mutableIntStateOf(defaultGroupSize.coerceIn(1, 20)) }
     var holesCount by remember { mutableIntStateOf(18) }
     var roundName by remember { mutableStateOf("") }
     var selectedPhones by remember { mutableStateOf(setOf<String>()) }
@@ -120,6 +123,8 @@ fun CreateTeeTimeScreen(
     var showFriendPicker by remember { mutableStateOf(false) }
     var showDatePicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
+    var showPastDateAlert by remember { mutableStateOf(false) }
+    var pendingSendInvites by remember { mutableStateOf<Boolean?>(null) }
 
     LaunchedEffect(Unit) {
         onClearCourseSearch()
@@ -157,6 +162,37 @@ fun CreateTeeTimeScreen(
 
     val canSend = selectedCourse != null && selectedPhones.isNotEmpty() && !isLoading
     val canSaveWithoutInviting = selectedCourse != null && !isLoading
+
+    fun createTeeTime(sendInvites: Boolean, force: Boolean = false) {
+        val course = selectedCourse ?: return
+        val instant = teeDate.atTime(teeTime).atZone(ZoneId.systemDefault()).toInstant()
+        if (instant.isBefore(Instant.now()) && !force) {
+            pendingSendInvites = sendInvites
+            showPastDateAlert = true
+            return
+        }
+        val greenFee = greenFeeText.trim().toDoubleOrNull()
+        val apiTimeMode = if (timeMode == TimeMode.Specific) "specific" else "flexible"
+        val windows = if (timeMode == TimeMode.Flexible) {
+            selectedWindows.map { it.raw }
+        } else {
+            emptyList()
+        }
+        onCreate(
+            course.name,
+            course.placeId,
+            instant,
+            golfersNeeded,
+            selectedFriends,
+            apiTimeMode,
+            windows,
+            selectedFormat?.raw,
+            greenFee,
+            holesCount,
+            roundName.trim().takeIf { it.isNotEmpty() },
+            sendInvites,
+        )
+    }
 
     fun selectCourse(course: GolfCourse) {
         selectedCourse = course
@@ -230,6 +266,35 @@ fun CreateTeeTimeScreen(
                 }
             },
             text = { TimePicker(state = timePickerState) },
+        )
+    }
+
+    if (showPastDateAlert) {
+        AlertDialog(
+            onDismissRequest = {
+                showPastDateAlert = false
+                pendingSendInvites = null
+            },
+            title = { Text("Tee Time in the Past") },
+            text = { Text("You are creating a tee time in the past. Are you sure?") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val sendInvites = pendingSendInvites ?: false
+                        showPastDateAlert = false
+                        pendingSendInvites = null
+                        createTeeTime(sendInvites = sendInvites, force = true)
+                    },
+                ) { Text("Save Anyway", color = LinksideColors.Danger) }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showPastDateAlert = false
+                        pendingSendInvites = null
+                    },
+                ) { Text("Cancel", color = LinksideColors.AccentLabel) }
+            },
         )
     }
 
@@ -564,13 +629,39 @@ fun CreateTeeTimeScreen(
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Spacer(modifier = Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    (2..4).forEach { value ->
-                        GroupSizeChip(
-                            value = value,
-                            selected = golfersNeeded == value,
-                            modifier = Modifier.weight(1f),
-                            onClick = { golfersNeeded = value },
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(LinksideColors.Card)
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("Golfers needed", color = LinksideColors.TextPrimary, modifier = Modifier.weight(1f))
+                    IconButton(
+                        onClick = { if (golfersNeeded > 1) golfersNeeded -= 1 },
+                        enabled = golfersNeeded > 1,
+                    ) {
+                        Icon(
+                            Icons.Default.Remove,
+                            contentDescription = "Decrease",
+                            tint = if (golfersNeeded > 1) LinksideColors.AccentLabel else LinksideColors.Muted,
+                        )
+                    }
+                    Text(
+                        "$golfersNeeded",
+                        fontWeight = FontWeight.Bold,
+                        color = LinksideColors.TextPrimary,
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                    )
+                    IconButton(
+                        onClick = { if (golfersNeeded < 20) golfersNeeded += 1 },
+                        enabled = golfersNeeded < 20,
+                    ) {
+                        Icon(
+                            Icons.Default.Add,
+                            contentDescription = "Increase",
+                            tint = if (golfersNeeded < 20) LinksideColors.AccentLabel else LinksideColors.Muted,
                         )
                     }
                 }
@@ -692,42 +783,15 @@ fun CreateTeeTimeScreen(
             }
 
             item {
-                val instant = teeDate.atTime(teeTime).atZone(ZoneId.systemDefault()).toInstant()
-                val greenFee = greenFeeText.trim().toDoubleOrNull()
-                val apiTimeMode = if (timeMode == TimeMode.Specific) "specific" else "flexible"
-                val windows = if (timeMode == TimeMode.Flexible) {
-                    selectedWindows.map { it.raw }
-                } else {
-                    emptyList()
-                }
-
-                fun submit(sendInvites: Boolean) {
-                    val course = selectedCourse ?: return
-                    onCreate(
-                        course.name,
-                        course.placeId,
-                        instant,
-                        golfersNeeded,
-                        selectedFriends,
-                        apiTimeMode,
-                        windows,
-                        selectedFormat?.raw,
-                        greenFee,
-                        holesCount,
-                        roundName.trim().takeIf { it.isNotEmpty() },
-                        sendInvites,
-                    )
-                }
-
                 PrimaryButton(
                     title = if (isLoading) "Saving…" else "Save & Invite",
-                    onClick = { submit(sendInvites = true) },
+                    onClick = { createTeeTime(sendInvites = true) },
                     enabled = canSend,
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 SecondaryButton(
                     title = "Save without inviting",
-                    onClick = { submit(sendInvites = false) },
+                    onClick = { createTeeTime(sendInvites = false) },
                     enabled = canSaveWithoutInviting,
                 )
                 Text(

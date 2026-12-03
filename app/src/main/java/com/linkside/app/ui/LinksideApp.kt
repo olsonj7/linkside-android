@@ -24,9 +24,9 @@ import com.linkside.app.ui.navigation.MainTabShell
 import com.linkside.app.ui.navigation.Routes
 import com.linkside.app.ui.navigation.decodeRoute
 import com.linkside.app.push.PushTokenManager
+import com.linkside.app.push.TeeTimeReminders
 import com.linkside.app.ui.splash.SplashScreen
 import com.linkside.app.viewmodel.AuthViewModel
-import com.linkside.app.viewmodel.ContestViewModel
 import com.linkside.app.viewmodel.GolfersViewModel
 import com.linkside.app.viewmodel.IdeaThreadViewModel
 import com.linkside.app.viewmodel.NotificationsViewModel
@@ -67,10 +67,6 @@ fun LinksideApp(
     val tournamentViewModel: TournamentViewModel = viewModel(
         factory = TournamentViewModel.Factory(app.linksideRepository),
     )
-    val contestViewModel: ContestViewModel = viewModel(
-        factory = ContestViewModel.Factory(app.linksideRepository),
-    )
-
     val uiState by authViewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val navController = rememberNavController()
@@ -81,6 +77,7 @@ fun LinksideApp(
         scope.launch {
             PushTokenManager.unregisterFromServer(app.linksideRepository)
             PushTokenManager.clearCache(context)
+            TeeTimeReminders.cancelAll(context)
             golfersViewModel.clearLocalData()
             authViewModel.signOut()
         }
@@ -144,7 +141,6 @@ fun LinksideApp(
                         ideaThreadViewModel = ideaThreadViewModel,
                         notificationsViewModel = notificationsViewModel,
                         tournamentViewModel = tournamentViewModel,
-                        contestViewModel = contestViewModel,
                         onDarkModeChange = onDarkModeChange,
                         onSignOut = { signOutFully() },
                     )

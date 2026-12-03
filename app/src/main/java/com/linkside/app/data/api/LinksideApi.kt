@@ -9,16 +9,14 @@ import com.linkside.app.data.model.BumpInviteeRequest
 import com.linkside.app.data.model.ToggleInviteAccessRequest
 import com.linkside.app.data.model.ContactStatusRequest
 import com.linkside.app.data.model.ContactStatusResponse
-import com.linkside.app.data.model.ContestClaimRequest
-import com.linkside.app.data.model.ContestClaimResponse
-import com.linkside.app.data.model.ContestClaimSubmitResponse
-import com.linkside.app.data.model.ContestLeaderboardResponse
 import com.linkside.app.data.model.ManualInvite
 import com.linkside.app.data.model.OptInMessageRequest
 import com.linkside.app.data.model.CourseLocationResponse
 import com.linkside.app.data.model.CourseSearchResponse
 import com.linkside.app.data.model.CourseWebsiteResponse
 import com.linkside.app.data.model.CreateFriendGroupRequest
+import com.linkside.app.data.model.ConvertIdeaThreadRequest
+import com.linkside.app.data.model.ConvertIdeaThreadResponse
 import com.linkside.app.data.model.CreateIdeaThreadRequest
 import com.linkside.app.data.model.CreateTeeTimeRequest
 import com.linkside.app.data.model.DeleteTeeTimeResponse
@@ -40,12 +38,15 @@ import com.linkside.app.data.model.LinkEmailRequest
 import com.linkside.app.data.model.LinkPhoneRequest
 import com.linkside.app.data.model.MarkNotificationsReadRequest
 import com.linkside.app.data.model.NotificationsResponse
+import com.linkside.app.data.model.AvatarsResponse
+import com.linkside.app.data.model.NotificationPrefRequest
+import com.linkside.app.data.model.NotificationPrefsResponse
 import com.linkside.app.data.model.OkResponse
 import com.linkside.app.data.model.PhotoResponse
 import com.linkside.app.data.model.PhotosResponse
 import com.linkside.app.data.model.PostAnnouncementRequest
+import com.linkside.app.data.model.TripNotifyOnYesRequest
 import com.linkside.app.data.model.PostAnnouncementResponse
-import com.linkside.app.data.model.ReferralSummaryResponse
 import com.linkside.app.data.model.TripAnnouncementsResponse
 import com.linkside.app.data.model.RemoveInviteRequest
 import com.linkside.app.data.model.ResetPasswordRequest
@@ -77,6 +78,7 @@ import com.linkside.app.data.model.TournamentsListResponse
 import com.linkside.app.data.model.TripMessageResponse
 import com.linkside.app.data.model.TripMessagesResponse
 import com.linkside.app.data.model.TripPaymentRequest
+import com.linkside.app.data.model.TeamNameRequest
 import com.linkside.app.data.model.TripRsvpRequest
 import com.linkside.app.data.model.UpdateFriendGroupRequest
 import com.linkside.app.data.model.UpdateInviteStatusRequest
@@ -84,6 +86,19 @@ import com.linkside.app.data.model.UpdateProfileRequest
 import com.linkside.app.data.model.UserResponse
 import com.linkside.app.data.model.VerifyCodeRequest
 import com.linkside.app.data.model.WeatherFunSummaryRequest
+import com.linkside.app.data.model.CourseSpecsCheck
+import com.linkside.app.data.model.CourseTeeCandidatesResponse
+import com.linkside.app.data.model.GolfStats
+import com.linkside.app.data.model.HandicapsResponse
+import com.linkside.app.data.model.ManualScorecardRequest
+import com.linkside.app.data.model.RecapResponse
+import com.linkside.app.data.model.ScorecardBatchRequest
+import com.linkside.app.data.model.ScorecardBatchResponse
+import com.linkside.app.data.model.ScorecardResponse
+import com.linkside.app.data.model.ScorecardScanRequest
+import com.linkside.app.data.model.ScorecardScanResponse
+import com.linkside.app.data.model.ScorecardSpecsResponse
+import com.linkside.app.data.model.SelectCourseSpecsRequest
 import com.linkside.app.data.model.WeatherFunSummaryResponse
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
@@ -240,6 +255,13 @@ interface LinksideApi {
         @Body body: UpdateInviteStatusRequest,
     ): TeeTimeResponse
 
+    /** Same endpoint, with a body that omits unset keys (the server treats a present `notifyOnYes` as a change). */
+    @POST("tee-times/{id}/update-status")
+    suspend fun updateInviteStatusWithNote(
+        @Path("id") id: String,
+        @Body body: Map<String, @JvmSuppressWildcards Any>,
+    ): TeeTimeResponse
+
     @GET("tee-times/{id}/messages")
     suspend fun fetchTeeTimeMessages(@Path("id") id: String): TeeTimeMessagesResponse
 
@@ -277,6 +299,56 @@ interface LinksideApi {
 
     @GET("tee-times/{id}/scorecards")
     suspend fun fetchTeeTimeScorecards(@Path("id") id: String): TeeTimeScorecardsResponse
+
+    @POST("tee-times/{id}/scorecards/manual")
+    suspend fun addManualScorecard(
+        @Path("id") id: String,
+        @Body body: ManualScorecardRequest,
+    ): ScorecardResponse
+
+    @POST("tee-times/{id}/scorecards/scan")
+    suspend fun scanTeeTimeScorecard(
+        @Path("id") id: String,
+        @Body body: ScorecardScanRequest,
+    ): ScorecardScanResponse
+
+    @POST("tee-times/{id}/scorecards/batch")
+    suspend fun saveTeeTimeScorecards(
+        @Path("id") id: String,
+        @Body body: ScorecardBatchRequest,
+    ): ScorecardBatchResponse
+
+    @DELETE("tee-times/{id}/scorecards/{scorecardId}")
+    suspend fun deleteTeeTimeScorecard(
+        @Path("id") id: String,
+        @Path("scorecardId") scorecardId: String,
+    ): OkResponse
+
+    @POST("tee-times/{id}/recap")
+    suspend fun generateTeeTimeRecap(@Path("id") id: String): RecapResponse
+
+    @GET("tee-times/{id}/handicaps")
+    suspend fun fetchTeeTimeHandicaps(@Path("id") id: String): HandicapsResponse
+
+    @GET("courses/specs")
+    suspend fun fetchCourseSpecs(
+        @Query("courseName") courseName: String,
+        @Query("courseId") courseId: String? = null,
+    ): CourseSpecsCheck
+
+    @GET("courses/specs/tees")
+    suspend fun fetchCourseTeeCandidates(
+        @Query("externalCourseId") externalCourseId: String,
+    ): CourseTeeCandidatesResponse
+
+    @POST("courses/specs/select")
+    suspend fun selectCourseSpecs(@Body body: SelectCourseSpecsRequest): CourseSpecsCheck
+
+    @POST("scorecard/scan-specs")
+    suspend fun scanScorecardSpecs(@Body body: ScorecardScanRequest): ScorecardSpecsResponse
+
+    @GET("me/stats")
+    suspend fun fetchStats(): GolfStats
 
     /** Shareable AI blurb for a completed round (free for all tiers). */
     @GET("tee-times/{id}/round-summary")
@@ -330,6 +402,31 @@ interface LinksideApi {
         @Body body: PostAnnouncementRequest,
     ): PostAnnouncementResponse
 
+    @PATCH("golf-trips/{id}/announcements/{announcementId}")
+    suspend fun updateTripAnnouncement(
+        @Path("id") id: String,
+        @Path("announcementId") announcementId: String,
+        @Body body: PostAnnouncementRequest,
+    ): PostAnnouncementResponse
+
+    @DELETE("golf-trips/{id}/announcements/{announcementId}")
+    suspend fun deleteTripAnnouncement(
+        @Path("id") id: String,
+        @Path("announcementId") announcementId: String,
+    ): OkResponse
+
+    @PATCH("golf-trips/{id}/notify-on-yes")
+    suspend fun setTripNotifyOnYes(
+        @Path("id") id: String,
+        @Body body: TripNotifyOnYesRequest,
+    ): GolfTripResponse
+
+    @POST("golf-trips/{id}/invites/toggle-invite-access")
+    suspend fun toggleTripInviteAccess(
+        @Path("id") id: String,
+        @Body body: ToggleInviteAccessRequest,
+    ): GolfTripResponse
+
     @GET("golf-trips/{id}/messages")
     suspend fun fetchTripMessages(@Path("id") id: String): TripMessagesResponse
 
@@ -376,6 +473,9 @@ interface LinksideApi {
     @POST("golf-trips/{id}/photos")
     suspend fun uploadTripPhoto(@Path("id") id: String, @Part photo: MultipartBody.Part): PhotoResponse
 
+    @DELETE("golf-trips/{id}/photos/{photoId}")
+    suspend fun deleteTripPhoto(@Path("id") id: String, @Path("photoId") photoId: String): OkResponse
+
     // Idea threads
     @GET("idea-threads")
     suspend fun fetchIdeaThreads(): IdeaThreadsResponse
@@ -391,6 +491,19 @@ interface LinksideApi {
         @Path("id") id: String,
         @Body body: SendIdeaMessageRequest,
     ): IdeaMessageResponse
+
+    /** Trip tee times only. Any assigned golfer or the trip host can set (or clear) it. */
+    @PATCH("tee-times/{id}/team-name")
+    suspend fun updateTeeTimeTeamName(
+        @Path("id") id: String,
+        @Body body: TeamNameRequest,
+    ): TeeTimeResponse
+
+    @POST("idea-threads/{id}/convert")
+    suspend fun convertIdeaThread(
+        @Path("id") id: String,
+        @Body body: ConvertIdeaThreadRequest,
+    ): ConvertIdeaThreadResponse
 
     @POST("idea-threads/{id}/leave")
     suspend fun leaveIdeaThread(@Path("id") id: String): OkResponse
@@ -413,6 +526,21 @@ interface LinksideApi {
 
     @DELETE("device-token")
     suspend fun unregisterDeviceToken(): OkResponse
+
+    @POST("me/sms-consent")
+    suspend fun grantSmsConsent(): OkResponse
+
+    @DELETE("me/sms-consent")
+    suspend fun revokeSmsConsent(): OkResponse
+
+    @GET("me/notification-prefs")
+    suspend fun fetchNotificationPrefs(): NotificationPrefsResponse
+
+    @PATCH("me/notification-prefs")
+    suspend fun updateNotificationPref(@Body body: NotificationPrefRequest): OkResponse
+
+    @GET("users/avatars")
+    suspend fun fetchAvatars(@Query("ids") ids: String): AvatarsResponse
 
     // Tournaments (Bronze: list, detail, register)
     @GET("tournaments")
@@ -438,19 +566,6 @@ interface LinksideApi {
         @Path("ref") ref: String,
         @Body body: TournamentParticipantStatusRequest,
     ): TournamentParticipantResponse
-
-    // Invite Contest (monthly prize for top referrers by friends who joined)
-    @GET("referrals/summary")
-    suspend fun fetchReferralSummary(): ReferralSummaryResponse
-
-    @GET("referrals/leaderboard")
-    suspend fun fetchContestLeaderboard(@Query("month") month: String? = null): ContestLeaderboardResponse
-
-    @GET("contest/my-claim")
-    suspend fun fetchMyContestClaim(): ContestClaimResponse
-
-    @POST("contest/claim")
-    suspend fun claimContestPrize(@Body body: ContestClaimRequest): ContestClaimSubmitResponse
 }
 
 object ApiClient {

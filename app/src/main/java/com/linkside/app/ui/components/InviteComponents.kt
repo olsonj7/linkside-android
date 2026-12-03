@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -93,6 +94,7 @@ fun InviteDetailRow(
     modifier: Modifier = Modifier,
     avatarUrl: String? = null,
     showStatusPill: Boolean = true,
+    handicap: Double? = null,
 ) {
     val (bg, fg) = inviteStatusColors(status)
     Row(
@@ -115,6 +117,13 @@ fun InviteDetailRow(
                         textColor = LinksideColors.AccentLabel,
                     )
                 }
+            }
+            handicap?.let {
+                Text(
+                    "HCP ${if (it % 1.0 == 0.0) it.toInt().toString() else String.format("%.1f", it)}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = LinksideColors.AccentLabel,
+                )
             }
         }
         if (showStatusPill) {

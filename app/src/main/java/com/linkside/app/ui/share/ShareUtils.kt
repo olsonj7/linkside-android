@@ -15,8 +15,8 @@ import java.io.File
 import java.io.FileOutputStream
 
 object ShareLinks {
-    /** Play Store listing for Android invite / contest shares. */
-    const val INSTALL_URL = "https://play.google.com/store/apps/details?id=com.linkside.app"
+    /** Smart download page (iOS / Android store routing). */
+    const val INSTALL_URL = "https://getlinkside.com/get"
 }
 
 fun generateQrBitmap(content: String, sizePx: Int = 512): Bitmap {
@@ -68,6 +68,16 @@ fun shareToInstagramStory(context: Context, imageUri: Uri): Boolean {
     } else {
         false
     }
+}
+
+fun shareLinksideWithFriend(context: Context) {
+    val text =
+        "I'm using Linkside to line up golf with the crew — fill a foursome in seconds and track every round. Grab it free: ${ShareLinks.INSTALL_URL}"
+    val intent = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_TEXT, text)
+    }
+    context.startActivity(Intent.createChooser(intent, "Share Linkside"))
 }
 
 fun copyTextToClipboard(context: Context, label: String, text: String) {

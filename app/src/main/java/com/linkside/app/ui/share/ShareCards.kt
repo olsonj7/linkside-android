@@ -383,6 +383,6 @@ private fun highlightText(player: ScorecardShareEntry): String? {
 private fun formatShareDate(teeTime: TeeTime, long: Boolean): String {
     val instant = teeTime.parsedInstant() ?: return teeTime.date
     val zoned = instant.atZone(ZoneId.systemDefault())
-    val pattern = if (long) "EEEE, MMM d, yyyy" else "EEEE, MMM d"
+    val pattern = if (long) "EEEE, MMM d, yyyy" else "EEEE, MMM d, yyyy"
     return DateTimeFormatter.ofPattern(pattern, Locale.getDefault()).format(zoned)
 }
