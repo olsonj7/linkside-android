@@ -9,6 +9,13 @@ Parity is vs the **iOS app** only (`Linkside/Linkside/`). Marketing site and web
 - [ ] Play internal: `com.linkside.app`
 - [ ] Google Cloud has Android OAuth client for the package + SHA-1 you’re testing
 - [ ] Home screen icon is the white **LS** mark (not the old green flag)
+- [ ] JVM regression: `./gradlew testDebugUnitTest` (Batches 2–11 behavior tests; device steps below still required)
+
+---
+
+## Automated coverage (JVM)
+
+`./gradlew :app:testDebugUnitTest` on the Batch 11 tip. Covers scoring/stats, catch-up, outings, simulator booking rules, trip filters, tournament join/hosting math, Autopilot JSON, Expo/admin ViewModels, Swing history, and `linkside://` deep links. There is no `androidTest` source set yet — camera, Stripe PaymentSheet, ML Kit pose, signature pad, and FCM still need the device checklists below.
 
 ---
 
