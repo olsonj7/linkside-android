@@ -1,17 +1,14 @@
 package com.linkside.app.ui.components
 
 import com.linkside.app.FeatureFlags
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,15 +22,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.linkside.app.R
 import com.linkside.app.data.model.User
 import java.util.Calendar
 
@@ -43,39 +35,7 @@ fun HomeProfileHeader(
     roundsThisYear: Int,
     modifier: Modifier = Modifier,
 ) {
-    val shape = RoundedCornerShape(24.dp)
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(200.dp)
-            .shadow(
-                elevation = 14.dp,
-                shape = shape,
-                ambientColor = Color(0x4D0A1F16),
-                spotColor = Color(0x4D0A1F16),
-            )
-            .clip(shape),
-    ) {
-        Image(
-            painter = painterResource(R.drawable.home_header_photo),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize(),
-        )
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.linearGradient(
-                        colors = listOf(
-                            Color(0xE00E3526),
-                            Color(0x8C0E3526),
-                            Color(0xBF184D3B),
-                        ),
-                    ),
-                ),
-        )
-
+    HomeHeroPhotoBackdrop(modifier = modifier) {
         Row(
             modifier = Modifier
                 .fillMaxSize()

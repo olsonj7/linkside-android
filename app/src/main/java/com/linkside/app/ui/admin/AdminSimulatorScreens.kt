@@ -139,8 +139,8 @@ private fun AdminBookingRow(booking: SimulatorBooking, onClick: () -> Unit) {
             Text(booking.statusLabel, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = LinksideColors.AccentLabel)
             if (booking.deliverySignedAt != null) {
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Verified, contentDescription = null, tint = LinksideColors.Success, modifier = Modifier.height(14.dp))
-                    Text("Signed", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = LinksideColors.Success)
+                    Icon(Icons.Default.Verified, contentDescription = null, tint = LinksideColors.SuccessLabel, modifier = Modifier.height(14.dp))
+                    Text("Signed", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = LinksideColors.SuccessLabel)
                 }
             }
         }
@@ -272,11 +272,11 @@ private fun DeliveryCard(booking: SimulatorBooking, onHandoff: () -> Unit) {
         val signedAt = booking.deliverySignedAt
         if (signedAt != null) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Verified, contentDescription = null, tint = LinksideColors.Success)
+                Icon(Icons.Default.Verified, contentDescription = null, tint = LinksideColors.SuccessLabel)
                 Text(
                     "Signed by ${booking.deliverySignedName ?: "customer"}",
                     fontWeight = FontWeight.SemiBold,
-                    color = LinksideColors.Success,
+                    color = LinksideColors.SuccessLabel,
                 )
             }
             Text(

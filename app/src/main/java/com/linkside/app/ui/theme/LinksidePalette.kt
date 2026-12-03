@@ -5,7 +5,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
-/** Brand tokens aligned with iOS `Theme.swift` (`#83CA9F` mint, `#F59E0B` gold). */
+/** Brand tokens aligned with iOS `Theme.swift` and Theme* colorsets. */
 data class LinksidePalette(
     val background: Color,
     val card: Color,
@@ -22,47 +22,62 @@ data class LinksidePalette(
     val danger: Color,
     val terracotta: Color,
     val success: Color,
+    val successLabel: Color,
+    val optedInGreen: Color,
+    val maybe: Color,
     val cardBorder: Color,
     val onGold: Color,
     val rainBlue: Color = Color(0xFF60A5FA),
-)
+) {
+    /** Tournament console lime — iOS `Theme.fairwayLime`. */
+    val fairwayLime: Color get() = accent
+
+    /** Tournament trophy gold — iOS `Theme.tournamentGold`. */
+    val tournamentGold: Color get() = gold
+}
 
 val LinksideDark = LinksidePalette(
     background = Color(0xFF0A1F16),
     card = Color(0xFF122A20),
     muted = Color(0xFF1A3A2C),
-    textPrimary = Color(0xFFF5F7F6),
+    textPrimary = Color(0xFFE8F0EC),
     textSecondary = Color(0xFF8A9A92),
     textTertiary = Color(0xFF5C6B64),
     accent = Color(0xFF83CA9F),
     accentLabel = Color(0xFF83CA9F),
     accentChipBackground = Color(0x3883CA9F),
-    goldenBg = Color(0x33F59E0B),
+    goldenBg = Color(0xFF3A2E15),
     goldenText = Color(0xFFE0B050),
     gold = Color(0xFFF59E0B),
     danger = Color(0xFFFF5A5F),
     terracotta = Color(0xFFC07050),
     success = Color(0xFF34D399),
+    successLabel = Color(0xFF34D399),
+    optedInGreen = Color(0xFF4DB880),
+    maybe = Color(0xFFF0C84A),
     cardBorder = Color(0xFF232F29),
     onGold = Color(0xFF0A1F16),
 )
 
 val LinksideLight = LinksidePalette(
-    background = Color(0xFFF7FAF8),
+    background = Color(0xFFF2F5F3),
     card = Color(0xFFFFFFFF),
-    muted = Color(0xFFE8F0EC),
-    textPrimary = Color(0xFF102018),
+    muted = Color(0xFFE0E7E2),
+    textPrimary = Color(0xFF24313A),
     textSecondary = Color(0xFF3A6050),
     textTertiary = Color(0xFF567567),
     accent = Color(0xFF83CA9F),
     accentLabel = Color(0xFF0A7A42),
     accentChipBackground = Color(0x4283CA9F),
-    goldenBg = Color(0x40F59E0B),
+    goldenBg = Color(0xFFF3D4A3),
     goldenText = Color(0xFF8B6F39),
     gold = Color(0xFFF59E0B),
     danger = Color(0xFFFF5A5F),
     terracotta = Color(0xFFC07050),
     success = Color(0xFF34D399),
+    successLabel = Color(0xFF166534),
+    optedInGreen = Color(0xFF0D6644),
+    maybe = Color(0xFFD4A017),
     cardBorder = Color(0xFFD1DDD6),
     onGold = Color(0xFF0A1F16),
 )
