@@ -5,6 +5,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
+/** Brand tokens aligned with iOS `Theme.swift` (`#83CA9F` mint, `#F59E0B` gold). */
 data class LinksidePalette(
     val background: Color,
     val card: Color,
@@ -31,18 +32,18 @@ val LinksideDark = LinksidePalette(
     card = Color(0xFF122A20),
     muted = Color(0xFF1A3A2C),
     textPrimary = Color(0xFFF5F7F6),
-    textSecondary = Color(0xFFA8C5B5),
-    textTertiary = Color(0xFF6B8478),
-    accent = Color(0xFF6EE7A8),
-    accentLabel = Color(0xFF6EE7A8),
-    accentChipBackground = Color(0x336EE7A8),
-    goldenBg = Color(0x33E0B050),
+    textSecondary = Color(0xFF8A9A92),
+    textTertiary = Color(0xFF5C6B64),
+    accent = Color(0xFF83CA9F),
+    accentLabel = Color(0xFF83CA9F),
+    accentChipBackground = Color(0x3883CA9F),
+    goldenBg = Color(0x33F59E0B),
     goldenText = Color(0xFFE0B050),
-    gold = Color(0xFFE0B050),
+    gold = Color(0xFFF59E0B),
     danger = Color(0xFFFF5A5F),
     terracotta = Color(0xFFC07050),
     success = Color(0xFF34D399),
-    cardBorder = Color.Transparent,
+    cardBorder = Color(0xFF232F29),
     onGold = Color(0xFF0A1F16),
 )
 
@@ -53,15 +54,15 @@ val LinksideLight = LinksidePalette(
     textPrimary = Color(0xFF102018),
     textSecondary = Color(0xFF3A6050),
     textTertiary = Color(0xFF567567),
-    accent = Color(0xFF6EE7A8),
-    accentLabel = Color(0xFF1A6B50),
-    accentChipBackground = Color(0x476EE7A8),
-    goldenBg = Color(0x40E0B050),
-    goldenText = Color(0xFF9A6B10),
-    gold = Color(0xFFE0B050),
+    accent = Color(0xFF83CA9F),
+    accentLabel = Color(0xFF0A7A42),
+    accentChipBackground = Color(0x4283CA9F),
+    goldenBg = Color(0x40F59E0B),
+    goldenText = Color(0xFF8B6F39),
+    gold = Color(0xFFF59E0B),
     danger = Color(0xFFFF5A5F),
     terracotta = Color(0xFFC07050),
-    success = Color(0xFF166534),
+    success = Color(0xFF34D399),
     cardBorder = Color(0xFFD1DDD6),
     onGold = Color(0xFF0A1F16),
 )
