@@ -73,4 +73,41 @@ class OutingLogicTest {
         )
         assertFalse(ongoing.hasEnded(todayStart.plusSeconds(3600)))
     }
+
+    @Test
+    fun golfTripMatchesListFilter() {
+        val zone = ZoneId.systemDefault()
+        val today = java.time.LocalDate.of(2026, 7, 4).atStartOfDay(zone).toInstant()
+        val user = User(id = "u1", phone = "+15555550100", firstName = "Pat", lastName = "Golfer")
+        val upcoming = GolfTrip(
+            id = "t1",
+            name = "Pebble",
+            location = "CA",
+            startDate = today.plusSeconds(86400).toEpochMilli().toDouble(),
+            endDate = today.plusSeconds(3 * 86400).toEpochMilli().toDouble(),
+            golfersNeeded = 8,
+            creatorId = "host",
+            invites = listOf(
+                Invite(phone = "+15555550100", name = "Pat", status = "yes", userId = "u1"),
+            ),
+        )
+        val past = upcoming.copy(
+            id = "t2",
+            startDate = today.minusSeconds(5 * 86400).toEpochMilli().toDouble(),
+            endDate = today.minusSeconds(2 * 86400).toEpochMilli().toDouble(),
+        )
+        val declined = upcoming.copy(
+            id = "t3",
+            invites = listOf(
+                Invite(phone = "+15555550100", name = "Pat", status = "no", userId = "u1"),
+            ),
+        )
+        assertTrue(upcoming.matchesListFilter(TripListFilter.Upcoming, user, today))
+        assertFalse(upcoming.matchesListFilter(TripListFilter.Past, user, today))
+        assertFalse(upcoming.matchesListFilter(TripListFilter.Declined, user, today))
+        assertTrue(past.matchesListFilter(TripListFilter.Past, user, today))
+        assertFalse(past.matchesListFilter(TripListFilter.Upcoming, user, today))
+        assertTrue(declined.matchesListFilter(TripListFilter.Declined, user, today))
+        assertFalse(declined.matchesListFilter(TripListFilter.Upcoming, user, today))
+    }
 }

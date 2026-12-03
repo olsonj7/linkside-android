@@ -3,11 +3,17 @@ package com.linkside.app.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.linkside.app.data.model.CreateGolfTripResult
+import com.linkside.app.data.model.Friend
+import com.linkside.app.data.model.GolfCourse
 import com.linkside.app.data.model.GolfTrip
 import com.linkside.app.data.model.InviteStatus
+import com.linkside.app.data.model.ManualInvite
+import com.linkside.app.data.model.PendingTripPayment
 import com.linkside.app.data.model.Photo
 import com.linkside.app.data.model.TeeTime
 import com.linkside.app.data.model.TripChatMessage
+import com.linkside.app.data.model.TripListFilter
 import com.linkside.app.data.model.User
 import com.linkside.app.data.repository.LinksideRepository
 import kotlinx.coroutines.Job
@@ -26,6 +32,14 @@ data class TripUiState(
     val tripPhotos: Map<String, List<Photo>> = emptyMap(),
     val tripMessages: Map<String, List<TripChatMessage>> = emptyMap(),
     val tripAnnouncements: Map<String, List<com.linkside.app.data.model.TripAnnouncement>> = emptyMap(),
+    val placeSearchResults: List<GolfCourse> = emptyList(),
+    val isSearchingPlaces: Boolean = false,
+    val isSavingTrip: Boolean = false,
+    val collectEnabled: Boolean = false,
+    val pendingPayment: PendingTripPayment? = null,
+    val payingKind: String? = null,
+    val isOnboarding: Boolean = false,
+    val paymentError: String? = null,
     val isLoading: Boolean = false,
     val isSendingMessage: Boolean = false,
     val isCreatingPoll: Boolean = false,
@@ -49,11 +63,7 @@ class TripViewModel(
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             try {
                 val all = repository.fetchGolfTrips()
-                val user = currentUser
-                val filtered = all.filter { trip ->
-                    !trip.isDeclinedBy(user) || trip.isActiveDeclined(user)
-                }
-                _uiState.update { it.copy(trips = filtered, isLoading = false) }
+                _uiState.update { it.copy(trips = all, isLoading = false) }
             } catch (e: Exception) {
                 _uiState.update { it.copy(isLoading = false, errorMessage = e.message) }
             }
@@ -399,7 +409,238 @@ class TripViewModel(
         }
     }
 
+    private var placeSearchJob: Job? = null
+
+    fun searchPlaces(query: String) {
+        placeSearchJob?.cancel()
+        if (query.length < 2) {
+            clearPlaceSearch()
+            return
+        }
+        placeSearchJob = viewModelScope.launch {
+            delay(400)
+            _uiState.update { it.copy(isSearchingPlaces = true) }
+            try {
+                val results = repository.searchPlaces(query)
+                _uiState.update { it.copy(placeSearchResults = results, isSearchingPlaces = false) }
+            } catch (_: Exception) {
+                _uiState.update { it.copy(placeSearchResults = emptyList(), isSearchingPlaces = false) }
+            }
+        }
+    }
+
+    fun clearPlaceSearch() {
+        _uiState.update { it.copy(placeSearchResults = emptyList(), isSearchingPlaces = false) }
+    }
+
+    fun createTrip(
+        name: String,
+        location: String,
+        startDate: Instant,
+        endDate: Instant,
+        golfersNeeded: Int,
+        invites: List<Friend>,
+        costPerPerson: Double?,
+        deposit: Double?,
+        notes: String?,
+        resortPlaceId: String?,
+        paymentLink: String?,
+        venmoHandle: String?,
+        onSuccess: (CreateGolfTripResult) -> Unit,
+    ) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSavingTrip = true, errorMessage = null) }
+            try {
+                val result = repository.createGolfTrip(
+                    name = name,
+                    location = location,
+                    startDate = startDate,
+                    endDate = endDate,
+                    golfersNeeded = golfersNeeded,
+                    invites = invites,
+                    costPerPerson = costPerPerson,
+                    deposit = deposit,
+                    notes = notes,
+                    resortPlaceId = resortPlaceId,
+                    paymentLink = paymentLink,
+                    venmoHandle = venmoHandle,
+                )
+                upsertTrip(result.trip)
+                _uiState.update { it.copy(isSavingTrip = false) }
+                onSuccess(result)
+            } catch (e: Exception) {
+                _uiState.update { it.copy(isSavingTrip = false, errorMessage = e.message) }
+            }
+        }
+    }
+
+    fun updateTrip(
+        id: String,
+        name: String,
+        location: String,
+        startDate: Instant,
+        endDate: Instant,
+        golfersNeeded: Int,
+        costPerPerson: Double?,
+        deposit: Double?,
+        notes: String?,
+        resortPlaceId: String?,
+        paymentLink: String?,
+        venmoHandle: String?,
+        onSuccess: () -> Unit,
+    ) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSavingTrip = true, errorMessage = null) }
+            try {
+                val updated = repository.updateGolfTrip(
+                    id = id,
+                    name = name,
+                    location = location,
+                    startDate = startDate,
+                    endDate = endDate,
+                    golfersNeeded = golfersNeeded,
+                    costPerPerson = costPerPerson,
+                    deposit = deposit,
+                    notes = notes,
+                    resortPlaceId = resortPlaceId,
+                    paymentLink = paymentLink,
+                    venmoHandle = venmoHandle,
+                )
+                upsertTrip(updated)
+                _uiState.update { it.copy(isSavingTrip = false) }
+                onSuccess()
+            } catch (e: Exception) {
+                _uiState.update { it.copy(isSavingTrip = false, errorMessage = e.message) }
+            }
+        }
+    }
+
+    fun deleteTrip(id: String, onSuccess: () -> Unit) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSavingTrip = true, errorMessage = null) }
+            try {
+                repository.deleteGolfTrip(id)
+                _uiState.update { state ->
+                    state.copy(
+                        trips = state.trips.filterNot { it.id == id },
+                        isSavingTrip = false,
+                    )
+                }
+                onSuccess()
+            } catch (e: Exception) {
+                _uiState.update { it.copy(isSavingTrip = false, errorMessage = e.message) }
+            }
+        }
+    }
+
+    fun addInvites(tripId: String, invites: List<Friend>, onSuccess: (List<ManualInvite>) -> Unit) {
+        if (invites.isEmpty()) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSavingTrip = true, errorMessage = null) }
+            try {
+                val result = repository.addGolfTripInvites(tripId, invites)
+                upsertTrip(result.trip)
+                _uiState.update { it.copy(isSavingTrip = false) }
+                onSuccess(result.manualInvites)
+            } catch (e: Exception) {
+                _uiState.update { it.copy(isSavingTrip = false, errorMessage = e.message) }
+            }
+        }
+    }
+
+    fun removeInvite(tripId: String, phone: String) {
+        viewModelScope.launch {
+            try {
+                upsertTrip(repository.removeGolfTripInvite(tripId, phone))
+            } catch (e: Exception) {
+                _uiState.update { it.copy(errorMessage = e.message) }
+            }
+        }
+    }
+
+    fun updateInviteStatus(tripId: String, phone: String?, userId: String?, status: String) {
+        viewModelScope.launch {
+            try {
+                upsertTrip(repository.updateGolfTripInviteStatus(tripId, status, phone, userId))
+            } catch (e: Exception) {
+                _uiState.update { it.copy(errorMessage = e.message) }
+            }
+        }
+    }
+
+    fun loadPaymentInfo(tripId: String) {
+        viewModelScope.launch {
+            try {
+                val enabled = repository.tripPaymentsEnabled(tripId)
+                _uiState.update { it.copy(collectEnabled = enabled, paymentError = null) }
+            } catch (_: Exception) {
+                _uiState.update { it.copy(collectEnabled = false) }
+            }
+        }
+    }
+
+    fun startTripPayment(tripId: String, kind: String) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(payingKind = kind, paymentError = null, pendingPayment = null) }
+            try {
+                val intent = repository.createTripPaymentIntent(tripId, kind)
+                _uiState.update {
+                    it.copy(
+                        pendingPayment = PendingTripPayment(
+                            tripId = tripId,
+                            kind = kind,
+                            clientSecret = intent.clientSecret.orEmpty(),
+                            publishableKey = intent.publishableKey.orEmpty(),
+                        ),
+                    )
+                }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(payingKind = null, paymentError = e.message) }
+            }
+        }
+    }
+
+    fun onTripPaymentPresented() {
+        _uiState.update { it.copy(pendingPayment = null) }
+    }
+
+    fun onTripPaymentCompleted(tripId: String) {
+        _uiState.update { it.copy(payingKind = null, pendingPayment = null, paymentError = null) }
+        refreshTrip(tripId)
+        loadPaymentInfo(tripId)
+    }
+
+    fun onTripPaymentCanceled() {
+        _uiState.update { it.copy(payingKind = null, pendingPayment = null) }
+    }
+
+    fun onTripPaymentFailed(message: String) {
+        _uiState.update { it.copy(payingKind = null, pendingPayment = null, paymentError = message) }
+    }
+
+    fun startHostOnboarding(onUrl: (String) -> Unit) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isOnboarding = true, paymentError = null) }
+            try {
+                val url = repository.stripeConnectOnboardUrl()
+                _uiState.update { it.copy(isOnboarding = false) }
+                onUrl(url)
+            } catch (e: Exception) {
+                _uiState.update { it.copy(isOnboarding = false, paymentError = e.message) }
+            }
+        }
+    }
+
     fun trip(id: String): GolfTrip? = _uiState.value.trips.firstOrNull { it.id == id }
+
+    fun tripsForFilter(filter: TripListFilter, user: User?): List<GolfTrip> {
+        val filtered = _uiState.value.trips.filter { it.matchesListFilter(filter, user) }
+        return if (filter == TripListFilter.Upcoming) {
+            filtered.sortedBy { it.parsedStart() ?: Instant.EPOCH }
+        } else {
+            filtered.sortedByDescending { it.parsedStart() ?: Instant.EPOCH }
+        }
+    }
 
     fun upcomingTrips(user: User?): List<GolfTrip> {
         val now = Instant.now()

@@ -96,6 +96,20 @@ data class GolfTrip(
         if (balance <= 0) return null
         return "$${balance.toInt()} balance"
     }
+
+    fun matchesListFilter(filter: TripListFilter, user: User?, now: Instant = Instant.now()): Boolean {
+        return when (filter) {
+            TripListFilter.Upcoming -> !isDeclinedBy(user) && !hasEnded(now)
+            TripListFilter.Past -> !isDeclinedBy(user) && hasEnded(now)
+            TripListFilter.Declined -> isDeclinedBy(user)
+        }
+    }
+}
+
+enum class TripListFilter(val label: String) {
+    Upcoming("Upcoming"),
+    Past("Past"),
+    Declined("Declined"),
 }
 
 object TripDates {
@@ -214,5 +228,94 @@ data class PhotosResponse(
 data class PhotoResponse(
     val ok: Boolean,
     val photo: Photo? = null,
+    val error: String? = null,
+)
+
+data class CreateGolfTripRequest(
+    val name: String,
+    val location: String,
+    val startDate: Long,
+    val endDate: Long,
+    val golfersNeeded: Int,
+    val invites: List<InvitePayload> = emptyList(),
+    val costPerPerson: Double? = null,
+    val deposit: Double? = null,
+    val notes: String? = null,
+    val resortPlaceId: String? = null,
+    val paymentLink: String? = null,
+    val venmoHandle: String? = null,
+)
+
+data class UpdateGolfTripRequest(
+    val name: String,
+    val location: String,
+    val startDate: Long,
+    val endDate: Long,
+    val golfersNeeded: Int,
+    val costPerPerson: Double? = null,
+    val deposit: Double? = null,
+    val notes: String? = null,
+    val resortPlaceId: String? = null,
+    val paymentLink: String? = null,
+    val venmoHandle: String? = null,
+)
+
+data class GolfTripCreateResponse(
+    val ok: Boolean,
+    val trip: GolfTrip? = null,
+    val manualInvites: List<ManualInvite> = emptyList(),
+    val error: String? = null,
+)
+
+data class CreateGolfTripResult(
+    val trip: GolfTrip,
+    val manualInvites: List<ManualInvite> = emptyList(),
+)
+
+data class PendingTripPayment(
+    val tripId: String,
+    val kind: String,
+    val clientSecret: String,
+    val publishableKey: String,
+)
+
+data class TripUpdateStatusRequest(
+    val status: String,
+    val phone: String? = null,
+    val userId: String? = null,
+)
+
+data class PlaceSearchResponse(
+    val ok: Boolean,
+    val places: List<GolfCourse> = emptyList(),
+)
+
+data class TripPaymentInfoResponse(
+    val ok: Boolean,
+    val collectEnabled: Boolean = false,
+    val error: String? = null,
+)
+
+data class TripPaymentIntentRequest(
+    val kind: String,
+)
+
+data class TripPaymentIntentResponse(
+    val ok: Boolean,
+    val clientSecret: String? = null,
+    val publishableKey: String? = null,
+    val processingFeeCents: Int = 0,
+    val error: String? = null,
+)
+
+data class StripeConnectStatusResponse(
+    val ok: Boolean,
+    val connected: Boolean = false,
+    val error: String? = null,
+)
+
+data class StripeConnectOnboardResponse(
+    val ok: Boolean,
+    val url: String? = null,
     val error: String? = null,
 )

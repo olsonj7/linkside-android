@@ -118,9 +118,9 @@ Do **not** build in-app purchases, upgrade sheets or Manage Subscription until t
 | Polls | ✅ | ✅ | | |
 | RSVP notify-on-yes | ✅ | ✅ | | Trip-level toggle, default on |
 | Allow invite / CAN INVITE on trip roster | ✅ | ✅ | | Host taps a golfer |
-| Create / edit / delete trip, manage invitees | ✅ Silver | ❌ | L | `CreateGolfTripView`, `EditGolfTripView`, `ManageTripInviteesView` — Batch 6 |
-| Trip payments (Stripe) | ✅ Silver | ❌ | L | `…/payment-info`, `…/payment-intent` — Batch 6 |
-| Trips tab + list photos | ✅ Silver | ⚠️ | S | Tab lists invited trips; hosting + list photos — Batch 6 |
+| Create / edit / delete trip, manage invitees | ✅ Silver | ✅ | L | `CreateGolfTripView`, `EditGolfTripView`, `ManageTripInviteesView` — Batch 6 |
+| Trip payments (Stripe) | ✅ Silver | ✅ | L | `…/payment-info`, `…/payment-intent`, Stripe Connect onboard — Batch 6 |
+| Trips tab + list photos | ✅ Silver | ✅ | S | Upcoming / Past / Declined + resort photo + create — Batch 6 |
 | Trip deep link `linkside://trip/<id>` | ✅ | ✅ | | |
 
 ## Tournaments
@@ -179,6 +179,6 @@ Do **not** build in-app purchases, upgrade sheets or Manage Subscription until t
 
 See [ROADMAP.md](./ROADMAP.md) for the batched release plan.
 
-**Done:** subscriptions-off flag, Google Sign-In, tournament deep links, server SMS consent + notification prefs, golfer avatars, Batch 1 quick wins, Batch 2 scoring & stats, install URL `https://getlinkside.com/get`, Batch 3 catch-up on shipped screens, Batch 4 tab shell + outings, Batch 5 payments + simulator rentals.
+**Done:** subscriptions-off flag, Google Sign-In, tournament deep links, server SMS consent + notification prefs, golfer avatars, Batch 1 quick wins, Batch 2 scoring & stats, install URL `https://getlinkside.com/get`, Batch 3 catch-up on shipped screens, Batch 4 tab shell + outings, Batch 5 payments + simulator rentals, Batch 6 trip hosting.
 
-**Next:** Batch 6 trip hosting.
+**Next:** Batch 7 tournament join / pay / My Team.

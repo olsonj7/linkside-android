@@ -102,7 +102,6 @@ import com.linkside.app.ui.tournaments.TournamentDetailScreen
 import com.linkside.app.ui.tournaments.TournamentJoinPrefill
 import com.linkside.app.ui.tournaments.TournamentsScreen
 import com.linkside.app.ui.trips.TripChatScreen
-import com.linkside.app.ui.trips.TripDetailScreen
 import com.linkside.app.ui.trips.TripsListScreen
 import com.linkside.app.ui.theme.LinksideColors
 import com.linkside.app.viewmodel.AuthViewModel
@@ -538,7 +537,7 @@ fun MainTabShell(
                                 HomeAction.Tournaments -> selectedTab = MainTab.Tourneys.tag
                                 HomeAction.GolfTrips -> selectedTab = MainTab.Trips.tag
                                 HomeAction.CreateTeeTime -> homeNav.navigate(Routes.CreateTeeTime)
-                                HomeAction.CreateGolfTrip -> homeNav.navigate(Routes.ComingSoonTrip)
+                                HomeAction.CreateGolfTrip -> homeNav.navigate(Routes.CreateGolfTrip)
                                 HomeAction.CreateOuting -> homeNav.navigate(Routes.CreateOuting)
                                 HomeAction.Golfers -> homeNav.navigate(Routes.Golfers)
                                 HomeAction.FriendGroups -> homeNav.navigate(Routes.FriendGroups)
@@ -721,6 +720,50 @@ fun MainTabShell(
                 composable(Routes.ComingSoonTrip) {
                     ComingSoonScreen(ComingSoonKind.CreateTrip, onBack = { homeNav.safePopBack(Routes.HomeMain) })
                 }
+                composable(Routes.CreateGolfTrip) {
+                    WiredCreateGolfTrip(
+                        tripViewModel = tripViewModel,
+                        tripState = tripState,
+                        golfersState = golfersState,
+                        golfersViewModel = golfersViewModel,
+                        onBack = { homeNav.safePopBack(Routes.HomeMain) },
+                        onCreated = { tripId, manuals ->
+                            if (manuals.isNotEmpty()) openManualInviteSms(context, manuals)
+                            homeNav.safePopBack(Routes.HomeMain)
+                            homeNav.navigate(Routes.tripDetail(tripId))
+                        },
+                    )
+                }
+                composable(
+                    route = Routes.EditGolfTrip,
+                    arguments = listOf(navArgument("id") { type = NavType.StringType }),
+                ) { entry ->
+                    val id = entry.arguments?.getString("id").orEmpty().decodeRoute()
+                    WiredEditGolfTrip(
+                        tripId = id,
+                        tripViewModel = tripViewModel,
+                        tripState = tripState,
+                        onBack = { homeNav.safePopBack(Routes.HomeMain) },
+                        onSaved = { homeNav.safePopBack(Routes.HomeMain) },
+                    )
+                }
+                composable(
+                    route = Routes.ManageTripInvitees,
+                    arguments = listOf(navArgument("id") { type = NavType.StringType }),
+                ) { entry ->
+                    val id = entry.arguments?.getString("id").orEmpty().decodeRoute()
+                    WiredManageTripInvitees(
+                        tripId = id,
+                        user = user,
+                        tripViewModel = tripViewModel,
+                        tripState = tripState,
+                        golfersState = golfersState,
+                        golfersViewModel = golfersViewModel,
+                        repository = app.linksideRepository,
+                        onBack = { homeNav.safePopBack(Routes.HomeMain) },
+                        onManualInvites = { openManualInviteSms(context, it) },
+                    )
+                }
                 composable(Routes.ComingSoonSwing) {
                     ComingSoonScreen(ComingSoonKind.SwingCheck, onBack = { homeNav.safePopBack(Routes.HomeMain) })
                 }
@@ -894,52 +937,25 @@ fun MainTabShell(
                     arguments = listOf(navArgument("id") { type = NavType.StringType }),
                 ) { entry ->
                     val id = entry.arguments?.getString("id").orEmpty()
-                    val trip = tripViewModel.trip(id)
-                    LaunchedEffect(id) {
-                        if (trip == null) tripViewModel.refreshTrip(id)
-                        tripViewModel.loadTripDetail(id)
-                    }
-                    val currentTrip = tripViewModel.trip(id)
-                    if (currentTrip != null) {
-                        TripDetailScreen(
-                            trip = currentTrip,
-                            user = user,
-                            inviteeAvatars = rememberAvatars(app.linksideRepository, currentTrip.invites.map { it.userId }),
-                            teeTimes = tripState.tripTeeTimes[id].orEmpty(),
-                            photos = tripState.tripPhotos[id].orEmpty(),
-                            announcements = tripState.tripAnnouncements[id].orEmpty(),
-                            isLoading = tripState.isLoading,
-                            isUploadingPhoto = tripState.isUploadingPhoto,
-                            isPostingAnnouncement = tripState.isPostingAnnouncement,
-                            onBack = { homeNav.safePopBack(Routes.HomeMain) },
-                            onRsvp = { status, note -> tripViewModel.rsvpTrip(id, status, note) },
-                            onToggleDeposit = { invite, paid ->
-                                tripViewModel.setDepositPaid(id, invite.phone, invite.userId, paid)
-                            },
-                            onToggleBalance = { invite, paid ->
-                                tripViewModel.setBalancePaid(id, invite.phone, invite.userId, paid)
-                            },
-                            onNotifyOnYes = { enabled -> tripViewModel.setNotifyOnYes(id, enabled) },
-                            onToggleInviteAccess = { invite ->
-                                invite.userId?.let { tripViewModel.toggleInviteAccess(id, it) }
-                            },
-                            onOpenChat = { homeNav.navigate(Routes.tripChat(id)) },
-                            onTeeTimeClick = { teeTimeId -> homeNav.navigate(Routes.teeTimeDetail(teeTimeId)) },
-                            onUploadPhoto = { bytes, mime -> tripViewModel.uploadPhoto(id, bytes, mime) },
-                            onDeletePhoto = { photo -> tripViewModel.deletePhoto(id, photo.id) },
-                            onPostAnnouncement = { message -> tripViewModel.postAnnouncement(id, message) },
-                            onUpdateAnnouncement = { announcement, message ->
-                                tripViewModel.updateAnnouncement(id, announcement.id, message)
-                            },
-                            onDeleteAnnouncement = { announcement ->
-                                tripViewModel.deleteAnnouncement(id, announcement.id)
-                            },
-                            chatMessages = tripState.tripMessages[id].orEmpty(),
-                            onLoadMessages = { tripViewModel.loadMessages(id) },
-                        )
-                    } else {
-                        LoadingWithBack(onBack = { homeNav.safePopBack(Routes.HomeMain) })
-                    }
+                    WiredTripDetail(
+                        tripId = id,
+                        user = user,
+                        tripViewModel = tripViewModel,
+                        tripState = tripState,
+                        golfersState = golfersState,
+                        golfersViewModel = golfersViewModel,
+                        repository = app.linksideRepository,
+                        onBack = { homeNav.safePopBack(Routes.HomeMain) },
+                        onOpenChat = { homeNav.navigate(Routes.tripChat(id)) },
+                        onTeeTimeClick = { teeTimeId -> homeNav.navigate(Routes.teeTimeDetail(teeTimeId)) },
+                        onEdit = { homeNav.navigate(Routes.editGolfTrip(it)) },
+                        onManageInvitees = { homeNav.navigate(Routes.manageTripInvitees(it)) },
+                        onDeleted = { homeNav.safePopBack(Routes.HomeMain) },
+                        onManualInvites = { openManualInviteSms(context, it) },
+                        onOpenUrl = { url ->
+                            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+                        },
+                    )
                 }
                 composable(
                     route = Routes.TripChat,
@@ -1430,13 +1446,117 @@ fun MainTabShell(
                 composable(Routes.TripsMain) {
                     BackHandler(enabled = selectedTab == MainTab.Trips.tag) { }
                     TripsListScreen(
-                        trips = tripViewModel.upcomingTrips(user).filter { !it.hasEnded() },
+                        trips = tripState.trips,
+                        user = user,
                         isLoading = tripState.isLoading,
                         onRefresh = { tripViewModel.loadTrips() },
-                        onTripClick = { id ->
-                            selectedTab = MainTab.Home.tag
-                            homeNav.navigate(Routes.tripDetail(id)) { launchSingleTop = true }
+                        onTripClick = { id -> tripsNav.navigate(Routes.tripDetail(id)) },
+                        onCreateTrip = { tripsNav.navigate(Routes.CreateGolfTrip) },
+                    )
+                }
+                composable(Routes.CreateGolfTrip) {
+                    WiredCreateGolfTrip(
+                        tripViewModel = tripViewModel,
+                        tripState = tripState,
+                        golfersState = golfersState,
+                        golfersViewModel = golfersViewModel,
+                        onBack = { tripsNav.safePopBack(Routes.TripsMain) },
+                        onCreated = { tripId, manuals ->
+                            if (manuals.isNotEmpty()) openManualInviteSms(context, manuals)
+                            tripsNav.safePopBack(Routes.TripsMain)
+                            tripsNav.navigate(Routes.tripDetail(tripId))
                         },
+                    )
+                }
+                composable(
+                    route = Routes.TripDetail,
+                    arguments = listOf(navArgument("id") { type = NavType.StringType }),
+                ) { entry ->
+                    val id = entry.arguments?.getString("id").orEmpty().decodeRoute()
+                    WiredTripDetail(
+                        tripId = id,
+                        user = user,
+                        tripViewModel = tripViewModel,
+                        tripState = tripState,
+                        golfersState = golfersState,
+                        golfersViewModel = golfersViewModel,
+                        repository = app.linksideRepository,
+                        onBack = { tripsNav.safePopBack(Routes.TripsMain) },
+                        onOpenChat = { tripsNav.navigate(Routes.tripChat(id)) },
+                        onTeeTimeClick = { teeTimeId ->
+                            selectedTab = MainTab.Home.tag
+                            homeNav.navigate(Routes.teeTimeDetail(teeTimeId)) { launchSingleTop = true }
+                        },
+                        onEdit = { tripsNav.navigate(Routes.editGolfTrip(it)) },
+                        onManageInvitees = { tripsNav.navigate(Routes.manageTripInvitees(it)) },
+                        onDeleted = { tripsNav.safePopBack(Routes.TripsMain) },
+                        onManualInvites = { openManualInviteSms(context, it) },
+                        onOpenUrl = { url ->
+                            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+                        },
+                    )
+                }
+                composable(
+                    route = Routes.TripChat,
+                    arguments = listOf(navArgument("id") { type = NavType.StringType }),
+                ) { entry ->
+                    val id = entry.arguments?.getString("id").orEmpty().decodeRoute()
+                    val currentTrip = tripViewModel.trip(id)
+                    if (currentTrip != null) {
+                        TripChatScreen(
+                            tripName = currentTrip.name,
+                            tripId = id,
+                            user = user,
+                            messages = tripState.tripMessages[id].orEmpty(),
+                            isSending = tripState.isSendingMessage,
+                            isCreatingPoll = tripState.isCreatingPoll,
+                            tripCreatorId = currentTrip.creatorId,
+                            mentionCandidates = mentionCandidatesFrom(currentTrip.invites, user.id),
+                            onBack = { tripsNav.safePopBack(Routes.TripsMain) },
+                            onLoad = { tripViewModel.loadMessages(id) },
+                            onStartPolling = { tripViewModel.startChatPolling(id) },
+                            onStopPolling = { tripViewModel.stopChatPolling() },
+                            onSend = { text, mentions -> tripViewModel.sendMessage(id, text, mentions) },
+                            onToggleReaction = { messageId, emoji ->
+                                tripViewModel.toggleReaction(id, messageId, emoji)
+                            },
+                            onCreatePoll = { q, opts, multi -> tripViewModel.createPoll(id, q, opts, multi) },
+                            onVotePoll = { pollId, ids -> tripViewModel.votePoll(id, pollId, ids) },
+                            onClosePoll = { pollId -> tripViewModel.closePoll(id, pollId) },
+                            onDeletePoll = { pollId -> tripViewModel.deletePoll(id, pollId) },
+                        )
+                    } else {
+                        LoadingWithBack(onBack = { tripsNav.safePopBack(Routes.TripsMain) })
+                    }
+                }
+                composable(
+                    route = Routes.EditGolfTrip,
+                    arguments = listOf(navArgument("id") { type = NavType.StringType }),
+                ) { entry ->
+                    val id = entry.arguments?.getString("id").orEmpty().decodeRoute()
+                    WiredEditGolfTrip(
+                        tripId = id,
+                        tripViewModel = tripViewModel,
+                        tripState = tripState,
+                        onBack = { tripsNav.safePopBack(Routes.TripsMain) },
+                        onSaved = { tripsNav.safePopBack(Routes.TripsMain) },
+                    )
+                }
+                composable(
+                    route = Routes.ManageTripInvitees,
+                    arguments = listOf(navArgument("id") { type = NavType.StringType }),
+                ) { entry ->
+                    val id = entry.arguments?.getString("id").orEmpty().decodeRoute()
+                    WiredManageTripInvitees(
+                        tripId = id,
+                        user = user,
+                        tripViewModel = tripViewModel,
+                        tripState = tripState,
+                        golfersState = golfersState,
+                        golfersViewModel = golfersViewModel,
+                        repository = app.linksideRepository,
+                        onBack = { tripsNav.safePopBack(Routes.TripsMain) },
+                        onManualInvites = { openManualInviteSms(context, it) },
                     )
                 }
             }
@@ -1630,52 +1750,25 @@ fun MainTabShell(
                     arguments = listOf(navArgument("id") { type = NavType.StringType }),
                 ) { entry ->
                     val id = entry.arguments?.getString("id").orEmpty().decodeRoute()
-                    val trip = tripViewModel.trip(id)
-                    LaunchedEffect(id) {
-                        if (trip == null) tripViewModel.refreshTrip(id)
-                        tripViewModel.loadTripDetail(id)
-                    }
-                    val currentTrip = tripViewModel.trip(id)
-                    if (currentTrip != null) {
-                        TripDetailScreen(
-                            trip = currentTrip,
-                            user = user,
-                            inviteeAvatars = rememberAvatars(app.linksideRepository, currentTrip.invites.map { it.userId }),
-                            teeTimes = tripState.tripTeeTimes[id].orEmpty(),
-                            photos = tripState.tripPhotos[id].orEmpty(),
-                            announcements = tripState.tripAnnouncements[id].orEmpty(),
-                            isLoading = tripState.isLoading,
-                            isUploadingPhoto = tripState.isUploadingPhoto,
-                            isPostingAnnouncement = tripState.isPostingAnnouncement,
-                            onBack = { profileNav.safePopBack("profile_main") },
-                            onRsvp = { status, note -> tripViewModel.rsvpTrip(id, status, note) },
-                            onToggleDeposit = { invite, paid ->
-                                tripViewModel.setDepositPaid(id, invite.phone, invite.userId, paid)
-                            },
-                            onToggleBalance = { invite, paid ->
-                                tripViewModel.setBalancePaid(id, invite.phone, invite.userId, paid)
-                            },
-                            onNotifyOnYes = { enabled -> tripViewModel.setNotifyOnYes(id, enabled) },
-                            onToggleInviteAccess = { invite ->
-                                invite.userId?.let { tripViewModel.toggleInviteAccess(id, it) }
-                            },
-                            onOpenChat = { profileNav.navigate(Routes.tripChat(id)) },
-                            onTeeTimeClick = { teeTimeId -> profileNav.navigate(Routes.teeTimeDetail(teeTimeId)) },
-                            onUploadPhoto = { bytes, mime -> tripViewModel.uploadPhoto(id, bytes, mime) },
-                            onDeletePhoto = { photo -> tripViewModel.deletePhoto(id, photo.id) },
-                            onPostAnnouncement = { message -> tripViewModel.postAnnouncement(id, message) },
-                            onUpdateAnnouncement = { announcement, message ->
-                                tripViewModel.updateAnnouncement(id, announcement.id, message)
-                            },
-                            onDeleteAnnouncement = { announcement ->
-                                tripViewModel.deleteAnnouncement(id, announcement.id)
-                            },
-                            chatMessages = tripState.tripMessages[id].orEmpty(),
-                            onLoadMessages = { tripViewModel.loadMessages(id) },
-                        )
-                    } else {
-                        LoadingWithBack(onBack = { profileNav.safePopBack("profile_main") })
-                    }
+                    WiredTripDetail(
+                        tripId = id,
+                        user = user,
+                        tripViewModel = tripViewModel,
+                        tripState = tripState,
+                        golfersState = golfersState,
+                        golfersViewModel = golfersViewModel,
+                        repository = app.linksideRepository,
+                        onBack = { profileNav.safePopBack("profile_main") },
+                        onOpenChat = { profileNav.navigate(Routes.tripChat(id)) },
+                        onTeeTimeClick = { teeTimeId -> profileNav.navigate(Routes.teeTimeDetail(teeTimeId)) },
+                        onEdit = { profileNav.navigate(Routes.editGolfTrip(it)) },
+                        onManageInvitees = { profileNav.navigate(Routes.manageTripInvitees(it)) },
+                        onDeleted = { profileNav.safePopBack("profile_main") },
+                        onManualInvites = { openManualInviteSms(context, it) },
+                        onOpenUrl = { url ->
+                            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+                        },
+                    )
                 }
                 composable(
                     route = Routes.TripChat,
@@ -1713,6 +1806,36 @@ fun MainTabShell(
                     } else {
                         LoadingWithBack(onBack = { profileNav.safePopBack("profile_main") })
                     }
+                }
+                composable(
+                    route = Routes.EditGolfTrip,
+                    arguments = listOf(navArgument("id") { type = NavType.StringType }),
+                ) { entry ->
+                    val id = entry.arguments?.getString("id").orEmpty().decodeRoute()
+                    WiredEditGolfTrip(
+                        tripId = id,
+                        tripViewModel = tripViewModel,
+                        tripState = tripState,
+                        onBack = { profileNav.safePopBack("profile_main") },
+                        onSaved = { profileNav.safePopBack("profile_main") },
+                    )
+                }
+                composable(
+                    route = Routes.ManageTripInvitees,
+                    arguments = listOf(navArgument("id") { type = NavType.StringType }),
+                ) { entry ->
+                    val id = entry.arguments?.getString("id").orEmpty().decodeRoute()
+                    WiredManageTripInvitees(
+                        tripId = id,
+                        user = user,
+                        tripViewModel = tripViewModel,
+                        tripState = tripState,
+                        golfersState = golfersState,
+                        golfersViewModel = golfersViewModel,
+                        repository = app.linksideRepository,
+                        onBack = { profileNav.safePopBack("profile_main") },
+                        onManualInvites = { openManualInviteSms(context, it) },
+                    )
                 }
                 composable(
                     route = Routes.TeeTimeDetail,

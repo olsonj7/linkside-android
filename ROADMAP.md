@@ -23,7 +23,7 @@ When we turn paid tiers on later, existing users can be grandfathered (keep thei
 | **Silver:** AI-written invite texts (tee times and trips) | ✅ Automatic (backend) |
 | **Silver:** Add to Calendar / directions | ✅ Done (gated; unlocked while flag is off) |
 | **Silver:** Hole-by-hole score entry, AI scorecard scan, AI round recap | ✅ Done (gated; unlocked while flag is off) |
-| **Silver:** Create and manage golf trips | Batch 6 |
+| **Silver:** Create and manage golf trips | ✅ Done |
 | **Silver:** AI Swing Check | Batch 11 |
 | **Gold:** Tournament creation and management | Batches 8–9 |
 | **Gold:** Leagues | Not built on iOS yet |
@@ -79,7 +79,7 @@ iOS kept shipping on tee times, trips, home, and threads after Android Batch 1�
 | Outings: create, Home section, detail, RSVP, assign, edit, cancel, push route | `CreateTeeTimeView(isOuting:)`, `OutingDetailView`, `EditOutingView`, `/outings/*` | L |
 | Past outings in Profile Previous Rounds | `AccountView` `pastOutings` | S |
 
-Simulators tab is a placeholder until Batch 5. Trips tab lists invited trips (hosting is Batch 6). Tourneys tab uses the existing player list. Glow Golf stays hidden. Create Golf Trip and AI Swing Check cards go to coming-soon screens.
+Simulators tab is a placeholder until Batch 5. Trips tab lists invited trips (hosting is Batch 6). Tourneys tab uses the existing player list. Glow Golf stays hidden. AI Swing Check card goes to a coming-soon screen.
 
 ### Batch 5 — Payments foundation + Simulator rentals — ✅ done
 | Item | iOS reference | Size |
@@ -93,7 +93,7 @@ Simulators tab is a placeholder until Batch 5. Trips tab lists invited trips (ho
 
 Stripe publishable key comes from the payment-sheet API at runtime (not bundled). Admin simulator stays Batch 11.
 
-### Batch 6 — Trip hosting
+### Batch 6 — Trip hosting — ✅ done
 | Item | iOS reference | Size |
 |------|---------------|------|
 | Trips list tab (hosted + invited, upcoming/recent, resort/course photo) | `GolfTripsListView` | S |

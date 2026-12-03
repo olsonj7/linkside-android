@@ -60,6 +60,16 @@ import com.linkside.app.data.model.OutingResponse
 import com.linkside.app.data.model.OutingRsvpRequest
 import com.linkside.app.data.model.OutingsListResponse
 import com.linkside.app.data.model.CreateOutingRequest
+import com.linkside.app.data.model.CreateGolfTripRequest
+import com.linkside.app.data.model.GolfTripCreateResponse
+import com.linkside.app.data.model.PlaceSearchResponse
+import com.linkside.app.data.model.StripeConnectOnboardResponse
+import com.linkside.app.data.model.StripeConnectStatusResponse
+import com.linkside.app.data.model.TripPaymentInfoResponse
+import com.linkside.app.data.model.TripPaymentIntentRequest
+import com.linkside.app.data.model.TripPaymentIntentResponse
+import com.linkside.app.data.model.TripUpdateStatusRequest
+import com.linkside.app.data.model.UpdateGolfTripRequest
 import com.linkside.app.data.model.UpdateOutingRequest
 import com.linkside.app.data.model.PhotoResponse
 import com.linkside.app.data.model.PhotosResponse
@@ -393,12 +403,57 @@ interface LinksideApi {
     @POST("weather/fun-summary")
     suspend fun weatherFunSummary(@Body body: WeatherFunSummaryRequest): WeatherFunSummaryResponse
 
-    // Golf trips (invitee flows — no create/update/delete)
+    @GET("places/search")
+    suspend fun searchPlaces(@Query("q") query: String): PlaceSearchResponse
+
+    // Golf trips
     @GET("golf-trips")
     suspend fun fetchGolfTrips(): GolfTripsListResponse
 
     @GET("golf-trips/{id}")
     suspend fun fetchGolfTrip(@Path("id") id: String): GolfTripResponse
+
+    @POST("golf-trips")
+    suspend fun createGolfTrip(@Body body: CreateGolfTripRequest): GolfTripCreateResponse
+
+    @PUT("golf-trips/{id}")
+    suspend fun updateGolfTrip(@Path("id") id: String, @Body body: UpdateGolfTripRequest): GolfTripResponse
+
+    @DELETE("golf-trips/{id}")
+    suspend fun deleteGolfTrip(@Path("id") id: String): OkResponse
+
+    @POST("golf-trips/{id}/invites")
+    suspend fun addGolfTripInvites(
+        @Path("id") id: String,
+        @Body body: AddInvitesRequest,
+    ): GolfTripCreateResponse
+
+    @DELETE("golf-trips/{tripId}/invites/{phone}")
+    suspend fun removeGolfTripInvite(
+        @Path("tripId") tripId: String,
+        @Path(value = "phone", encoded = true) phone: String,
+    ): GolfTripResponse
+
+    @POST("golf-trips/{id}/update-status")
+    suspend fun updateGolfTripInviteStatus(
+        @Path("id") id: String,
+        @Body body: TripUpdateStatusRequest,
+    ): GolfTripResponse
+
+    @GET("golf-trips/{id}/payment-info")
+    suspend fun tripPaymentInfo(@Path("id") id: String): TripPaymentInfoResponse
+
+    @POST("golf-trips/{id}/payment-intent")
+    suspend fun createTripPaymentIntent(
+        @Path("id") id: String,
+        @Body body: TripPaymentIntentRequest,
+    ): TripPaymentIntentResponse
+
+    @GET("stripe/connect/status")
+    suspend fun stripeConnectStatus(): StripeConnectStatusResponse
+
+    @POST("stripe/connect/onboard")
+    suspend fun stripeConnectOnboard(@Body body: Map<String, String>): StripeConnectOnboardResponse
 
     @POST("golf-trips/{id}/rsvp")
     suspend fun rsvpGolfTrip(@Path("id") id: String, @Body body: TripRsvpRequest): GolfTripResponse

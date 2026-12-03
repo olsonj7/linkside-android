@@ -10,6 +10,12 @@ import com.linkside.app.data.model.ContactStatusRequest
 import com.linkside.app.data.model.CreateFriendGroupRequest
 import com.linkside.app.data.model.CreateOutingRequest
 import com.linkside.app.data.model.CreateOutingResult
+import com.linkside.app.data.model.CreateGolfTripRequest
+import com.linkside.app.data.model.CreateGolfTripResult
+import com.linkside.app.data.model.TripPaymentIntentRequest
+import com.linkside.app.data.model.TripPaymentIntentResponse
+import com.linkside.app.data.model.TripUpdateStatusRequest
+import com.linkside.app.data.model.UpdateGolfTripRequest
 import com.linkside.app.data.model.Outing
 import com.linkside.app.data.model.OutingAssignRequest
 import com.linkside.app.data.model.OutingRemoveInviteRequest
@@ -440,6 +446,179 @@ class LinksideRepository(
             throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to fetch trip")
         }
         return response.trip
+    }
+
+    suspend fun searchPlaces(query: String): List<GolfCourse> {
+        val response = runApi { api.searchPlaces(query) }
+        if (!response.ok) return emptyList()
+        return response.places
+    }
+
+    suspend fun createGolfTrip(
+        name: String,
+        location: String,
+        startDate: Instant,
+        endDate: Instant,
+        golfersNeeded: Int,
+        invites: List<Friend>,
+        costPerPerson: Double? = null,
+        deposit: Double? = null,
+        notes: String? = null,
+        resortPlaceId: String? = null,
+        paymentLink: String? = null,
+        venmoHandle: String? = null,
+    ): CreateGolfTripResult {
+        val response = runApi {
+            api.createGolfTrip(
+                CreateGolfTripRequest(
+                    name = name,
+                    location = location,
+                    startDate = startDate.toEpochMilli(),
+                    endDate = endDate.toEpochMilli(),
+                    golfersNeeded = golfersNeeded,
+                    invites = invites.map {
+                        InvitePayload(
+                            phone = PhoneUtils.normalizePhone(it.phone),
+                            name = it.fullName,
+                        )
+                    },
+                    costPerPerson = costPerPerson,
+                    deposit = deposit,
+                    notes = notes,
+                    resortPlaceId = resortPlaceId,
+                    paymentLink = paymentLink,
+                    venmoHandle = venmoHandle,
+                ),
+            )
+        }
+        if (!response.ok || response.trip == null) {
+            throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to create trip")
+        }
+        return CreateGolfTripResult(trip = response.trip, manualInvites = response.manualInvites)
+    }
+
+    suspend fun updateGolfTrip(
+        id: String,
+        name: String,
+        location: String,
+        startDate: Instant,
+        endDate: Instant,
+        golfersNeeded: Int,
+        costPerPerson: Double? = null,
+        deposit: Double? = null,
+        notes: String? = null,
+        resortPlaceId: String? = null,
+        paymentLink: String? = null,
+        venmoHandle: String? = null,
+    ): GolfTrip {
+        val response = runApi {
+            api.updateGolfTrip(
+                id,
+                UpdateGolfTripRequest(
+                    name = name,
+                    location = location,
+                    startDate = startDate.toEpochMilli(),
+                    endDate = endDate.toEpochMilli(),
+                    golfersNeeded = golfersNeeded,
+                    costPerPerson = costPerPerson,
+                    deposit = deposit,
+                    notes = notes,
+                    resortPlaceId = resortPlaceId,
+                    paymentLink = paymentLink,
+                    venmoHandle = venmoHandle,
+                ),
+            )
+        }
+        if (!response.ok || response.trip == null) {
+            throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to save changes")
+        }
+        return response.trip
+    }
+
+    suspend fun deleteGolfTrip(id: String) {
+        val response = runApi { api.deleteGolfTrip(id) }
+        if (!response.ok) {
+            throw com.linkside.app.data.api.ApiException(response.message ?: "Failed to cancel trip")
+        }
+    }
+
+    suspend fun addGolfTripInvites(tripId: String, invites: List<Friend>): CreateGolfTripResult {
+        val response = runApi {
+            api.addGolfTripInvites(
+                tripId,
+                AddInvitesRequest(
+                    invites = invites.map {
+                        InvitePayload(
+                            phone = PhoneUtils.normalizePhone(it.phone),
+                            name = it.fullName,
+                        )
+                    },
+                ),
+            )
+        }
+        if (!response.ok || response.trip == null) {
+            throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to add golfers")
+        }
+        return CreateGolfTripResult(trip = response.trip, manualInvites = response.manualInvites)
+    }
+
+    suspend fun removeGolfTripInvite(tripId: String, phone: String): GolfTrip {
+        val encoded = android.net.Uri.encode(PhoneUtils.normalizePhone(phone))
+        val response = runApi { api.removeGolfTripInvite(tripId, encoded) }
+        if (!response.ok || response.trip == null) {
+            throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to remove golfer")
+        }
+        return response.trip
+    }
+
+    suspend fun updateGolfTripInviteStatus(
+        tripId: String,
+        status: String,
+        phone: String?,
+        userId: String?,
+    ): GolfTrip {
+        val response = runApi {
+            api.updateGolfTripInviteStatus(
+                tripId,
+                TripUpdateStatusRequest(
+                    status = status,
+                    phone = phone?.let(PhoneUtils::normalizePhone),
+                    userId = userId,
+                ),
+            )
+        }
+        if (!response.ok || response.trip == null) {
+            throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to update golfer status")
+        }
+        return response.trip
+    }
+
+    suspend fun tripPaymentsEnabled(tripId: String): Boolean {
+        val response = runApi { api.tripPaymentInfo(tripId) }
+        if (!response.ok) return false
+        return response.collectEnabled
+    }
+
+    suspend fun createTripPaymentIntent(tripId: String, kind: String): TripPaymentIntentResponse {
+        val response = runApi { api.createTripPaymentIntent(tripId, TripPaymentIntentRequest(kind)) }
+        if (!response.ok || response.clientSecret.isNullOrBlank() || response.publishableKey.isNullOrBlank()) {
+            throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to start payment")
+        }
+        return response
+    }
+
+    suspend fun stripeConnectStatus(): Boolean {
+        val response = runApi { api.stripeConnectStatus() }
+        return response.ok && response.connected
+    }
+
+    suspend fun stripeConnectOnboardUrl(): String {
+        val response = runApi { api.stripeConnectOnboard(emptyMap()) }
+        val url = response.url
+        if (!response.ok || url.isNullOrBlank()) {
+            throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to start Stripe onboarding")
+        }
+        return url
     }
 
     suspend fun rsvpGolfTrip(tripId: String, status: String, note: String? = null): GolfTrip {

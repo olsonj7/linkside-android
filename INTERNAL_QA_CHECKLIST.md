@@ -147,11 +147,22 @@ Parity is vs the **iOS app** only (`Linkside/Linkside/`). Marketing site and web
 - [ ] **Balance:** booking detail “Pay now, or we'll charge your card 24–48 hours before your event.” opens hosted Checkout
 - [ ] **Dev without Stripe:** booking may auto-bypass deposit and still confirm
 
+## Batch 6 — trip hosting
+- Implemented on `cursor/android-batch-6-trip-hosting` (stacks on Batch 5 → 4 → 3). Mark pass/fail on device:
+- [ ] **Trips tab:** Upcoming / Past / Declined filters; hosted and invited trips; resort photo on cards
+- [ ] **Create trip:** plus / Home Organize → Golf Trip; location search; dates; optional cost/deposit/Venmo; invites; SMS draft for off-app golfers
+- [ ] **Silver gate:** plus still shows the Plus upsell if subscriptions are on and the user is Bronze
+- [ ] **Edit / delete:** host pencil on trip detail; Cancel Trip confirms and notifies
+- [ ] **Manage golfers:** host Edit on GOLFERS → add / remove / In-Out-Maybe / send SMS; invite-access still on the roster
+- [ ] **Delegate invite:** golfer with invite access sees Invite and can add people
+- [ ] **Stripe:** host “Set up payments” opens Connect onboard; confirmed invitee Pay deposit then balance via PaymentSheet (delayed methods allowed)
+- [ ] **Venmo:** invitee Pay Host via Venmo when a handle is set
+- [ ] **Trip tee times:** assign only from trip roster; team name; host can delete their uploaded photos
+
 ## Known gaps (don’t file as new bugs)
 - Glow Golf waitlist — removed from Android for now (still coming soon on iOS)
 - Invite Contest / Invite & Earn — not on Android (contest still on iOS; Invite & Earn deleted on iOS)
 - Simulator admin / staff hub — Batch 11
-- Trip hosting — Batch 6
 - Tournament join pay / hosting — Batches 7–9
 - Invite Autopilot / Expo — Batch 10
 - AI Swing Check / staff admin — Batch 11
