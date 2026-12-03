@@ -42,6 +42,7 @@ data class TeeTimeUiState(
     val isSavingScorecard: Boolean = false,
     val isScanningScorecard: Boolean = false,
     val isGeneratingRecap: Boolean = false,
+    val isDisablingAutopilot: Boolean = false,
     val golfStats: com.linkside.app.data.model.GolfStats? = null,
     val isLoadingStats: Boolean = false,
     val scanDrafts: List<com.linkside.app.data.model.ScorecardPlayerDraft> = emptyList(),
@@ -89,6 +90,9 @@ class TeeTimeViewModel(
         holesCount: Int = 18,
         roundName: String? = null,
         sendInvites: Boolean = true,
+        autopilotEnabled: Boolean = false,
+        autopilotIntervalHours: Int? = null,
+        autopilotGroupIds: List<String> = emptyList(),
         onSuccess: (TeeTime, List<com.linkside.app.data.model.ManualInvite>) -> Unit,
     ) {
         viewModelScope.launch {
@@ -107,6 +111,9 @@ class TeeTimeViewModel(
                     holesCount,
                     roundName,
                     sendInvites,
+                    autopilotEnabled,
+                    autopilotIntervalHours,
+                    autopilotGroupIds,
                 )
                 val created = result.teeTime!!
                 _uiState.update { it.copy(teeTimes = listOf(created) + it.teeTimes, isLoading = false) }
@@ -209,6 +216,23 @@ class TeeTimeViewModel(
                 onSuccess()
             } catch (e: Exception) {
                 _uiState.update { it.copy(isLoading = false, errorMessage = e.message) }
+            }
+        }
+    }
+
+    fun disableAutopilot(id: String) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isDisablingAutopilot = true, errorMessage = null) }
+            try {
+                val updated = repository.disableAutopilot(id)
+                _uiState.update { state ->
+                    state.copy(
+                        teeTimes = state.teeTimes.map { if (it.id == id) updated else it },
+                        isDisablingAutopilot = false,
+                    )
+                }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(isDisablingAutopilot = false, errorMessage = e.message) }
             }
         }
     }

@@ -12,15 +12,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AttachMoney
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Groups
@@ -29,6 +32,9 @@ import androidx.compose.material.icons.filled.ListAlt
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -58,15 +64,23 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.linkside.app.data.model.AUTOPILOT_INTERVAL_DAYS
 import com.linkside.app.data.model.FavoriteCourse
 import com.linkside.app.data.model.Friend
 import com.linkside.app.data.model.FriendGroup
 import com.linkside.app.data.model.GolfCourse
 import com.linkside.app.data.model.PlayFormat
 import com.linkside.app.data.model.TeeTimeWindow
+import com.linkside.app.data.model.User
+import com.linkside.app.data.model.autopilotIntervalHours
+import com.linkside.app.data.model.autopilotIntervalLabel
+import com.linkside.app.data.model.canArmAutopilot
 import com.linkside.app.ui.components.LinksideTopAppBar
 import com.linkside.app.ui.components.PrimaryButton
 import com.linkside.app.ui.components.SecondaryButton
+import com.linkside.app.ui.components.Tier
+import com.linkside.app.ui.components.TierUpsellSheet
+import com.linkside.app.ui.components.hasTier
 import com.linkside.app.ui.theme.LinksideColors
 import java.time.Instant
 import java.time.LocalDate
@@ -103,8 +117,12 @@ fun CreateTeeTimeScreen(
         holesCount: Int,
         roundName: String?,
         sendInvites: Boolean,
+        autopilotEnabled: Boolean,
+        autopilotIntervalHours: Int?,
+        autopilotGroupIds: List<String>,
     ) -> Unit,
     modifier: Modifier = Modifier,
+    user: User? = null,
     favoriteCourses: List<FavoriteCourse> = emptyList(),
     contactStatuses: Map<String, com.linkside.app.data.model.ContactStatus> = emptyMap(),
     isOuting: Boolean = false,
@@ -137,6 +155,10 @@ fun CreateTeeTimeScreen(
     var showTimePicker by remember { mutableStateOf(false) }
     var showPastDateAlert by remember { mutableStateOf(false) }
     var pendingSendInvites by remember { mutableStateOf<Boolean?>(null) }
+    var autopilotEnabled by remember { mutableStateOf(false) }
+    var autopilotIntervalDays by remember { mutableStateOf(1.0) }
+    var showAutopilotUpsell by remember { mutableStateOf(false) }
+    var showIntervalPicker by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         onClearCourseSearch()
@@ -172,7 +194,14 @@ fun CreateTeeTimeScreen(
         combined.filter { it.phone in selectedPhones }
     }
 
-    val canSend = selectedCourse != null && (isOuting || selectedPhones.isNotEmpty()) && !isLoading
+    val isSilver = user.hasTier(Tier.Silver)
+    val autopilotActive = !isOuting && canArmAutopilot(
+        sendInvites = true,
+        autopilotEnabled = autopilotEnabled,
+        isSilver = isSilver,
+        groupCount = friendGroups.size,
+    )
+    val canSend = selectedCourse != null && (isOuting || selectedPhones.isNotEmpty() || autopilotActive) && !isLoading
     val canSaveWithoutInviting = selectedCourse != null && !isLoading
 
     fun syncOutingTimes(count: Int) {
@@ -221,6 +250,12 @@ fun CreateTeeTimeScreen(
             )
             return
         }
+        val armAutopilot = canArmAutopilot(
+            sendInvites = sendInvites,
+            autopilotEnabled = autopilotEnabled,
+            isSilver = isSilver,
+            groupCount = friendGroups.size,
+        )
         onCreate(
             course.name,
             course.placeId,
@@ -234,6 +269,9 @@ fun CreateTeeTimeScreen(
             holesCount,
             roundName.trim().takeIf { it.isNotEmpty() },
             sendInvites,
+            armAutopilot,
+            if (armAutopilot) autopilotIntervalHours(autopilotIntervalDays) else null,
+            if (armAutopilot) friendGroups.map { it.id } else emptyList(),
         )
     }
 
@@ -339,6 +377,43 @@ fun CreateTeeTimeScreen(
                 }
             },
             text = { TimePicker(state = timePickerState) },
+        )
+    }
+
+    if (showAutopilotUpsell) {
+        TierUpsellSheet(Tier.Silver) { showAutopilotUpsell = false }
+    }
+
+    if (showIntervalPicker) {
+        AlertDialog(
+            onDismissRequest = { showIntervalPicker = false },
+            title = { Text("Wait between groups") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    AUTOPILOT_INTERVAL_DAYS.forEach { days ->
+                        val selected = days == autopilotIntervalDays
+                        Text(
+                            text = autopilotIntervalLabel(days),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(if (selected) LinksideColors.Accent.copy(alpha = 0.18f) else LinksideColors.Card)
+                                .clickable {
+                                    autopilotIntervalDays = days
+                                    showIntervalPicker = false
+                                }
+                                .padding(horizontal = 12.dp, vertical = 12.dp),
+                            color = if (selected) LinksideColors.AccentLabel else LinksideColors.TextPrimary,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showIntervalPicker = false }) {
+                    Text("Done", color = LinksideColors.AccentLabel)
+                }
+            },
         )
     }
 
@@ -855,6 +930,128 @@ fun CreateTeeTimeScreen(
                         modifier = Modifier.padding(top = 6.dp),
                         maxLines = 2,
                     )
+                }
+            }
+
+            if (!isOuting) item {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(LinksideColors.Card)
+                        .border(1.dp, LinksideColors.Muted, RoundedCornerShape(16.dp))
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            Icons.Default.AutoAwesome,
+                            contentDescription = null,
+                            tint = LinksideColors.AccentLabel,
+                        )
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(horizontal = 8.dp),
+                        ) {
+                            Text(
+                                "Invite Autopilot",
+                                fontWeight = FontWeight.SemiBold,
+                                color = LinksideColors.TextPrimary,
+                            )
+                            Text(
+                                "Auto-invite your friend groups, favorites first.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = LinksideColors.TextSecondary,
+                            )
+                        }
+                        Switch(
+                            checked = autopilotEnabled,
+                            onCheckedChange = { enabled ->
+                                if (enabled && !isSilver) {
+                                    showAutopilotUpsell = true
+                                } else {
+                                    autopilotEnabled = enabled
+                                }
+                            },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = LinksideColors.OnGold,
+                                checkedTrackColor = LinksideColors.Accent,
+                            ),
+                        )
+                    }
+                    if (autopilotEnabled && isSilver) {
+                        if (friendGroups.isEmpty()) {
+                            Text(
+                                "Create at least one friend group to use Autopilot. Manage groups under Golfers → Friend Groups.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = LinksideColors.Danger,
+                            )
+                        } else {
+                            HorizontalDivider(color = LinksideColors.Muted)
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { showIntervalPicker = true },
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text("Wait between groups", color = LinksideColors.TextPrimary)
+                                    Text(
+                                        "How long to wait before inviting the next group if spots remain open",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = LinksideColors.TextSecondary,
+                                    )
+                                }
+                                Text(
+                                    autopilotIntervalLabel(autopilotIntervalDays),
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = LinksideColors.AccentLabel,
+                                )
+                            }
+                            Text(
+                                "Invite order",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = LinksideColors.TextSecondary,
+                            )
+                            friendGroups.forEachIndexed { index, group ->
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(22.dp)
+                                            .clip(CircleShape)
+                                            .background(LinksideColors.AccentLabel),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Text(
+                                            "${index + 1}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            color = LinksideColors.OnGold,
+                                        )
+                                    }
+                                    Text(
+                                        group.name,
+                                        modifier = Modifier.weight(1f),
+                                        color = LinksideColors.TextPrimary,
+                                    )
+                                    Text(
+                                        "${group.members.size}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = LinksideColors.TextSecondary,
+                                    )
+                                }
+                            }
+                            Text(
+                                "Your top group is invited now. If the tee time isn't full after ${autopilotIntervalLabel(autopilotIntervalDays)}, the next group is invited, and so on. Reorder groups under Golfers → Friend Groups.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = LinksideColors.TextSecondary,
+                            )
+                        }
+                    }
                 }
             }
 

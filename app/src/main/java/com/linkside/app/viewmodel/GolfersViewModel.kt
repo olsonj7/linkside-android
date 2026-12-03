@@ -7,6 +7,7 @@ import com.linkside.app.data.model.ContactStatus
 import com.linkside.app.data.model.Friend
 import com.linkside.app.data.model.FriendGroup
 import com.linkside.app.data.model.User
+import com.linkside.app.data.model.moveOrderedIds
 import com.linkside.app.data.repository.LinksideRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -174,6 +175,36 @@ class GolfersViewModel(
                 _uiState.update { it.copy(isSavingGroup = false, errorMessage = e.message) }
             }
         }
+    }
+
+    fun reorderGroups(orderedIds: List<String>) {
+        val unique = orderedIds.filter { it.isNotBlank() }.distinct()
+        if (unique.isEmpty()) return
+        val previous = _uiState.value.groups
+        val byId = previous.associateBy { it.id }
+        val reordered = unique.mapNotNull { byId[it] } + previous.filter { it.id !in unique.toSet() }
+        _uiState.update { it.copy(groups = reordered, errorMessage = null) }
+        viewModelScope.launch {
+            try {
+                val groups = repository.reorderFriendGroups(unique)
+                if (groups.isNotEmpty()) {
+                    _uiState.update { it.copy(groups = groups) }
+                }
+            } catch (e: Exception) {
+                try {
+                    val groups = repository.fetchFriendGroups()
+                    _uiState.update { it.copy(groups = groups, errorMessage = e.message) }
+                } catch (_: Exception) {
+                    _uiState.update { it.copy(groups = previous, errorMessage = e.message) }
+                }
+            }
+        }
+    }
+
+    fun moveGroup(fromIndex: Int, toIndex: Int) {
+        val ids = moveOrderedIds(_uiState.value.groups.map { it.id }, fromIndex, toIndex)
+        if (ids == _uiState.value.groups.map { it.id }) return
+        reorderGroups(ids)
     }
 
     fun deleteGroup(group: FriendGroup) {

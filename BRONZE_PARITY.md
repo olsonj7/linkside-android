@@ -35,8 +35,8 @@ Do **not** build in-app purchases, upgrade sheets or Manage Subscription until t
 | Home action cards (Book / Plan / Organize / Crew / Track) | ✅ | ✅ | M | Glow Golf hidden; Create Trip / Swing Check coming-soon |
 | Notifications inbox | ✅ | ✅ | | |
 | Notifications-denied Home banner | ✅ | ✅ | | `PushOffBanner` |
-| Deep links (`linkside://tournament`, `trip`, `expo`) | ✅ | ⚠️ | | `tournament/<id>?group=`, `trip/<id>`, `outing/<id>` done; `expo` is Batch 10 |
-| Expo prize card | ✅ | ❌ | M | `ExpoCardView` — Batch 10 |
+| Deep links (`linkside://tournament`, `trip`, `expo`) | ✅ | ✅ | | `tournament/<id>?group=`, `trip/<id>`, `outing/<id>`, `expo?event=` |
+| Expo prize card | ✅ | ✅ | M | `ExpoCardScreen` + `linkside://expo?event=` |
 | Share Linkside with a friend | ✅ | ✅ | | Profile share of `getlinkside.com/get` |
 
 ## Auth & account
@@ -74,7 +74,7 @@ Do **not** build in-app purchases, upgrade sheets or Manage Subscription until t
 | AI scorecard scan | ✅ Silver | ✅ | | Photo picker → `…/scorecards/scan` + batch save |
 | Generate AI round recap | ✅ Silver | ✅ | | `POST /tee-times/{id}/recap` |
 | Add to Calendar / directions | ✅ Silver | ✅ | | Silver-gated; unlocked while subscriptions flag is off |
-| Invite Autopilot | ✅ Silver | ❌ | L | Create flow + `disable-autopilot`; needs group reorder — Batch 10 |
+| Invite Autopilot | ✅ Silver | ✅ | L | Create nested `autopilot` + detail disable; Silver-gated |
 | Team name / handicaps on tee time | ✅ | ✅ | | `GET …/handicaps` on invite rows |
 | Course specs review | ✅ | ✅ | | Specs lookup, tee picker, scan-for-pars on Enter Scores |
 | Local 24h / 1h tee-time reminders | ✅ | ✅ | | WorkManager; cancelled on sign-out |
@@ -87,7 +87,7 @@ Do **not** build in-app purchases, upgrade sheets or Manage Subscription until t
 |---------|-----|---------|------|-------|
 | Saved golfers, manual add, contacts import, status badges, SMS opt-in | ✅ | ✅ | | |
 | Friend groups CRUD | ✅ | ✅ | | 3-group limit lifted by the flag |
-| Reorder groups (Autopilot priority) | ✅ Silver | ❌ | S–M | `PUT /friend-groups/reorder` — Batch 10 |
+| Reorder groups (Autopilot priority) | ✅ Silver | ✅ | S–M | Edit + up/down; `PUT /friend-groups/reorder` |
 | Golfer avatars | ✅ | ✅ | | Tee-time and trip invitees via `/users/avatars` |
 
 ## Idea threads
@@ -179,6 +179,6 @@ Do **not** build in-app purchases, upgrade sheets or Manage Subscription until t
 
 See [ROADMAP.md](./ROADMAP.md) for the batched release plan.
 
-**Done:** subscriptions-off flag, Google Sign-In, tournament deep links, server SMS consent + notification prefs, golfer avatars, Batch 1 quick wins, Batch 2 scoring & stats, install URL `https://getlinkside.com/get`, Batch 3 catch-up on shipped screens, Batch 4 tab shell + outings, Batch 5 payments + simulator rentals, Batch 6 trip hosting, Batch 7 tournament player flows, Batch 8 tournament hosting I, Batch 9 tournament hosting II.
+**Done:** subscriptions-off flag, Google Sign-In, tournament deep links, server SMS consent + notification prefs, golfer avatars, Batch 1 quick wins, Batch 2 scoring & stats, install URL `https://getlinkside.com/get`, Batch 3 catch-up on shipped screens, Batch 4 tab shell + outings, Batch 5 payments + simulator rentals, Batch 6 trip hosting, Batch 7 tournament player flows, Batch 8 tournament hosting I, Batch 9 tournament hosting II, Batch 10 Invite Autopilot + Expo.
 
-**Next:** Batch 10 host power tools (Invite Autopilot + Expo).
+**Next:** Batch 11 AI Swing Check, admin, extras.

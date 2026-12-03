@@ -11,11 +11,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -54,8 +58,11 @@ fun FriendGroupsScreen(
     onEditGroup: (FriendGroup) -> Unit,
     onDeleteGroup: (FriendGroup) -> Unit,
     modifier: Modifier = Modifier,
+    canReorder: Boolean = false,
+    onMoveGroup: (fromIndex: Int, toIndex: Int) -> Unit = { _, _ -> },
 ) {
     var pendingDelete by remember { mutableStateOf<FriendGroup?>(null) }
+    var isReordering by remember { mutableStateOf(false) }
 
     pendingDelete?.let { group ->
         AlertDialog(
@@ -89,10 +96,21 @@ fun FriendGroupsScreen(
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },
+                actions = {
+                    if (canReorder && groups.size > 1) {
+                        TextButton(onClick = { isReordering = !isReordering }) {
+                            Text(
+                                if (isReordering) "Done" else "Edit",
+                                color = LinksideColors.AccentLabel,
+                            )
+                        }
+                    }
+                },
                 colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
                     containerColor = LinksideColors.Primary,
                     titleContentColor = LinksideColors.TextPrimary,
                     navigationIconContentColor = LinksideColors.TextPrimary,
+                    actionIconContentColor = LinksideColors.TextPrimary,
                 ),
             )
         },
@@ -138,11 +156,30 @@ fun FriendGroupsScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 item { Spacer(modifier = Modifier.height(8.dp)) }
-                items(groups, key = { it.id }) { group ->
+                if (canReorder && groups.size > 1) {
+                    item {
+                        Row(
+                            modifier = Modifier.padding(bottom = 4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Icon(
+                                Icons.Default.AutoAwesome,
+                                contentDescription = null,
+                                tint = LinksideColors.AccentLabel,
+                            )
+                            Text(
+                                "Invite Autopilot invites your top group first, then works down the list. Use Edit and the arrows to put your favorite golfers on top.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = LinksideColors.TextSecondary,
+                            )
+                        }
+                    }
+                }
+                itemsIndexed(groups, key = { _, group -> group.id }) { index, group ->
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { onEditGroup(group) },
+                            .clickable(enabled = !isReordering) { onEditGroup(group) },
                         shape = RoundedCornerShape(14.dp),
                         colors = CardDefaults.cardColors(containerColor = LinksideColors.Card),
                     ) {
@@ -159,6 +196,28 @@ fun FriendGroupsScreen(
                                     "${group.members.size} member${if (group.members.size == 1) "" else "s"}",
                                     color = LinksideColors.TextSecondary,
                                 )
+                            }
+                            if (isReordering) {
+                                IconButton(
+                                    onClick = { onMoveGroup(index, index - 1) },
+                                    enabled = index > 0,
+                                ) {
+                                    Icon(
+                                        Icons.Default.KeyboardArrowUp,
+                                        contentDescription = "Move up",
+                                        tint = if (index > 0) LinksideColors.AccentLabel else LinksideColors.Muted,
+                                    )
+                                }
+                                IconButton(
+                                    onClick = { onMoveGroup(index, index + 1) },
+                                    enabled = index < groups.lastIndex,
+                                ) {
+                                    Icon(
+                                        Icons.Default.KeyboardArrowDown,
+                                        contentDescription = "Move down",
+                                        tint = if (index < groups.lastIndex) LinksideColors.AccentLabel else LinksideColors.Muted,
+                                    )
+                                }
                             }
                             IconButton(onClick = { pendingDelete = group }) {
                                 Icon(Icons.Default.Delete, contentDescription = "Delete", tint = LinksideColors.Danger)
