@@ -1,0 +1,79 @@
+package com.linkside.app.data.model
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class TournamentLogicTest {
+    @Test
+    fun processingFeeIsThreePercentPlusThirtyCents() {
+        assertEquals(0, processingFeeCents(0))
+        assertEquals(60, processingFeeCents(1000)) // 30 + 30
+        assertEquals(180, processingFeeCents(5000)) // 150 + 30
+    }
+
+    @Test
+    fun productPriceFallsBackFromDollarsToCents() {
+        val fromDollars = TournamentProduct(id = "a", name = "Entry", price = 75.0)
+        assertEquals(7500, fromDollars.resolvedPriceCents)
+        assertEquals("$75.00", fromDollars.priceDisplay)
+        val fromCents = TournamentProduct(id = "b", name = "Entry", priceCents = 1250)
+        assertEquals(1250, fromCents.resolvedPriceCents)
+        assertTrue(TournamentProduct(id = "c", name = "Free", priceCents = 0).isFree)
+        assertTrue(TournamentProduct(id = "d", name = "Team", teamSize = 4).isTeamProduct)
+        assertTrue(TournamentProduct(id = "e", name = "Addon", isAddon = true).resolvedIsAddon)
+        assertTrue(TournamentProduct(id = "f", name = "Addon", isAddonSnake = true).resolvedIsAddon)
+    }
+
+    @Test
+    fun filledSpotsReserveTeamProductSize() {
+        val products = listOf(
+            TournamentProduct(id = "team4", name = "Team of 4", teamSize = 4),
+            TournamentProduct(id = "solo", name = "Solo"),
+        )
+        val participants = listOf(
+            TournamentParticipant(id = "1", name = "Captain", status = "registered", teamId = "t1", productId = "team4"),
+            TournamentParticipant(id = "2", name = "Mate", status = "registered", teamId = "t1", productId = "team4"),
+            TournamentParticipant(id = "3", name = "Solo", status = "registered", productId = "solo"),
+            TournamentParticipant(id = "4", name = "Wait", status = "waitlist", productId = "solo"),
+        )
+        assertEquals(5, filledTournamentSpots(participants, products))
+    }
+
+    @Test
+    fun paymentIntentIdStripsSecretSuffix() {
+        assertEquals("pi_abc", paymentIntentIdFromClientSecret("pi_abc_secret_xyz"))
+        assertEquals("pi_only", paymentIntentIdFromClientSecret("pi_only"))
+    }
+
+    @Test
+    fun chooserResolvesExistingNewAndCollision() {
+        assertEquals("Toyota", resolvedChooserName("Toyota", "", allowNew = true))
+        assertNull(resolvedChooserName("", "", allowNew = true))
+        assertEquals("Bogey Bros", resolvedChooserName(NEW_CHOOSER, " Bogey Bros ", allowNew = true))
+        assertNull(resolvedChooserName(NEW_CHOOSER, "Bogey Bros", allowNew = false))
+        assertTrue(chooserNameCollides(NEW_CHOOSER, "Toyota", setOf("toyota")))
+        assertFalse(chooserNameCollides("Toyota", "", setOf("toyota")))
+    }
+
+    @Test
+    fun joinUrlIncludesGroupQuery() {
+        val url = tournamentJoinUrl("https://api.example.com/", "tid", "Bogey Bros")
+        assertTrue(url.startsWith("https://api.example.com/join/tournament/tid?group="))
+        assertTrue(url.contains("Bogey"))
+        assertEquals(
+            "https://api.example.com/join/tournament/tid",
+            tournamentJoinUrl("https://api.example.com", "tid", null),
+        )
+    }
+
+    @Test
+    fun invitedTeammateIsInvitedWithTeamId() {
+        val invited = TournamentParticipant(id = "1", name = "Pat", status = "invited", teamId = "team")
+        val soloInvite = TournamentParticipant(id = "2", name = "Sam", status = "invited")
+        assertTrue(invited.status == "invited" && !invited.teamId.isNullOrBlank())
+        assertFalse(soloInvite.status == "invited" && !soloInvite.teamId.isNullOrBlank())
+    }
+}

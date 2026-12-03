@@ -3,6 +3,7 @@ package com.linkside.app.ui.tournaments
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -11,21 +12,22 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -39,8 +41,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.linkside.app.data.api.PhoneUtils
+import com.linkside.app.data.model.Friend
 import com.linkside.app.data.model.Tournament
+import com.linkside.app.data.model.TournamentAnnouncement
 import com.linkside.app.data.model.TournamentParticipant
+import com.linkside.app.data.model.TournamentPrizeHole
+import com.linkside.app.data.model.TournamentProduct
+import com.linkside.app.data.model.TournamentSponsor
+import com.linkside.app.data.model.filledTournamentSpots
 import com.linkside.app.ui.components.LinksideTopAppBar
 import com.linkside.app.ui.components.PrimaryButton
 import com.linkside.app.ui.theme.LinksideColors
@@ -127,40 +136,37 @@ fun TournamentsScreen(
 fun TournamentDetailScreen(
     tournament: Tournament,
     participants: List<TournamentParticipant>,
+    products: List<TournamentProduct> = emptyList(),
+    sponsors: List<TournamentSponsor> = emptyList(),
+    prizeHoles: List<TournamentPrizeHole> = emptyList(),
+    announcements: List<TournamentAnnouncement> = emptyList(),
     currentUserId: String,
     user: com.linkside.app.data.model.User,
+    savedGolfers: List<Friend> = emptyList(),
     isLoading: Boolean,
-    isRegistering: Boolean,
     isWithdrawing: Boolean,
     onBack: () -> Unit,
-    onRegister: (teamName: String?, groupName: String?) -> Unit,
+    onJoin: () -> Unit,
+    onMyTeam: () -> Unit,
     onWithdraw: () -> Unit,
-    prefillGroupName: String? = null,
     modifier: Modifier = Modifier,
 ) {
-    // The detail endpoint doesn't include myParticipantStatus, so derive my
-    // registration state from the participant list (fall back to the list value).
     val me = participants.firstOrNull { it.userId == currentUserId }
     val myStatus = me?.status ?: tournament.myParticipantStatus
     val isRegistered = myStatus in setOf("registered", "checked_in", "waitlist")
     val isWithdrawn = myStatus == "withdrawn"
     val canRegister = tournament.isOpen && !isRegistered
-
-    // Existing teams (with room) other players have already formed.
-    val existingTeams = participants
-        .filter { it.status == "registered" || it.status == "checked_in" }
-        .filter { !it.teamName.isNullOrBlank() }
-        .groupBy { it.teamName!!.trim() }
-        .filter { it.value.size < TOURNAMENT_PLAYERS_PER_TEAM }
-        .keys
-        .sorted()
-
-    var showTeamPicker by remember { mutableStateOf(false) }
-    var showWithdrawConfirm by remember { mutableStateOf(false) }
-
-    val startRegister: () -> Unit = {
-        if (existingTeams.isNotEmpty()) showTeamPicker = true else onRegister(null, prefillGroupName)
+    val filled = filledTournamentSpots(participants, products)
+    val golferPhones = remember(savedGolfers) {
+        savedGolfers.map { PhoneUtils.normalizePhone(it.phone) }.filter { it.isNotBlank() }.toSet()
     }
+    val knownGolfers = participants.filter { p ->
+        (p.status == "registered" || p.status == "checked_in") &&
+            p.userId != currentUserId &&
+            !p.phone.isNullOrBlank() &&
+            PhoneUtils.normalizePhone(p.phone) in golferPhones
+    }
+    var showWithdrawConfirm by remember { mutableStateOf(false) }
 
     Scaffold(
         modifier = modifier,
@@ -176,21 +182,21 @@ fun TournamentDetailScreen(
             contentPadding = PaddingValues(vertical = 16.dp),
         ) {
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(LinksideColors.Card)
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
                     Text(tournament.courseName, color = LinksideColors.TextSecondary)
                     Text(tournament.formattedDate(), fontWeight = FontWeight.SemiBold, color = LinksideColors.TextPrimary)
                     tournament.formatLabel?.let { format ->
-                        Text(
-                            text = "Format: $format",
-                            color = LinksideColors.TextSecondary,
-                        )
+                        Text(text = "Format: $format", color = LinksideColors.TextSecondary)
                     }
                     tournament.handicapLabel?.let { handicap ->
-                        Text(
-                            text = handicap,
-                            color = LinksideColors.TextSecondary,
-                            style = MaterialTheme.typography.bodySmall,
-                        )
+                        Text(text = handicap, color = LinksideColors.TextSecondary, style = MaterialTheme.typography.bodySmall)
                     }
                     tournament.entryFee?.let {
                         Text("Entry $${it.toInt()}", color = LinksideColors.AccentLabel)
@@ -199,6 +205,28 @@ fun TournamentDetailScreen(
                         Text(it, color = LinksideColors.TextSecondary, style = MaterialTheme.typography.bodySmall)
                     }
                 }
+            }
+            item { TournamentWeatherCard(tournament = tournament, isSilver = user.isSilver) }
+            item {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(LinksideColors.Card)
+                        .padding(16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Default.Groups, contentDescription = null, tint = LinksideColors.AccentLabel)
+                    val maxStr = tournament.maxPlayers?.let { " / $it" }.orEmpty()
+                    Text("$filled$maxStr registered", color = LinksideColors.TextSecondary)
+                }
+            }
+            if (sponsors.isNotEmpty()) {
+                item { TournamentSponsorStrip(sponsors) }
+            }
+            if (prizeHoles.isNotEmpty()) {
+                item { TournamentPrizeHolesCard(prizeHoles) }
             }
             if (isRegistered) {
                 item {
@@ -211,20 +239,40 @@ fun TournamentDetailScreen(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(
-                            Icons.Default.CheckCircle,
-                            contentDescription = null,
-                            tint = LinksideColors.AccentLabel,
-                        )
-                        Text(
-                            text = registeredLabel(myStatus),
-                            fontWeight = FontWeight.SemiBold,
-                            color = LinksideColors.AccentLabel,
-                        )
+                        Icon(Icons.Default.CheckCircle, contentDescription = null, tint = LinksideColors.AccentLabel)
+                        Text(registeredLabel(myStatus), fontWeight = FontWeight.SemiBold, color = LinksideColors.AccentLabel)
                     }
                 }
                 if (me != null && me.hasAssignment) {
                     item { AssignmentCard(me) }
+                }
+                if (knownGolfers.isNotEmpty()) {
+                    item { KnownGolfersCard(knownGolfers) }
+                }
+                if (me?.teamId != null) {
+                    item {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(LinksideColors.Card)
+                                .clickable { onMyTeam() }
+                                .padding(16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(Icons.Default.Groups, contentDescription = null, tint = LinksideColors.AccentLabel)
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("My Team", fontWeight = FontWeight.SemiBold, color = LinksideColors.TextPrimary)
+                                Text(
+                                    me.teamName?.takeIf { it.isNotBlank() } ?: "View members & add teammates",
+                                    color = LinksideColors.TextSecondary,
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                            }
+                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = LinksideColors.TextSecondary)
+                        }
+                    }
                 }
                 if (tournament.isOpen) {
                     item {
@@ -232,9 +280,7 @@ fun TournamentDetailScreen(
                             onClick = { showWithdrawConfirm = true },
                             enabled = !isLoading && !isWithdrawing,
                             modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.outlinedButtonColors(
-                                contentColor = LinksideColors.Danger,
-                            ),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = LinksideColors.Danger),
                         ) {
                             Text(if (isWithdrawing) "Withdrawing…" else "Withdraw")
                         }
@@ -243,15 +289,12 @@ fun TournamentDetailScreen(
             } else if (isWithdrawn) {
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(
-                            "You’ve withdrawn from this tournament.",
-                            color = LinksideColors.TextSecondary,
-                        )
+                        Text("You’ve withdrawn from this tournament.", color = LinksideColors.TextSecondary)
                         if (tournament.isOpen) {
                             PrimaryButton(
-                                title = if (isRegistering) "Registering…" else "Register again",
-                                onClick = startRegister,
-                                enabled = !isLoading && !isRegistering,
+                                title = "Register again",
+                                onClick = onJoin,
+                                enabled = !isLoading,
                                 modifier = Modifier.fillMaxWidth(),
                             )
                         }
@@ -260,12 +303,15 @@ fun TournamentDetailScreen(
             } else if (canRegister) {
                 item {
                     PrimaryButton(
-                        title = if (isRegistering) "Registering…" else "Register",
-                        onClick = startRegister,
-                        enabled = !isLoading && !isRegistering,
+                        title = "Register",
+                        onClick = onJoin,
+                        enabled = !isLoading,
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
+            }
+            if (announcements.isNotEmpty()) {
+                item { TournamentAnnouncementsCard(announcements) }
             }
             val start = tournament.parsedInstant()
             if (start != null && start.isAfter(java.time.Instant.now())) {
@@ -283,17 +329,6 @@ fun TournamentDetailScreen(
         }
     }
 
-    if (showTeamPicker) {
-        TeamPickerDialog(
-            teams = existingTeams,
-            onDismiss = { showTeamPicker = false },
-            onConfirm = { teamName ->
-                showTeamPicker = false
-                onRegister(teamName, prefillGroupName)
-            },
-        )
-    }
-
     if (showWithdrawConfirm) {
         AlertDialog(
             onDismissRequest = { showWithdrawConfirm = false },
@@ -308,12 +343,7 @@ fun TournamentDetailScreen(
                 )
             },
             confirmButton = {
-                TextButton(
-                    onClick = {
-                        showWithdrawConfirm = false
-                        onWithdraw()
-                    },
-                ) {
+                TextButton(onClick = { showWithdrawConfirm = false; onWithdraw() }) {
                     Text("Withdraw", color = LinksideColors.Danger)
                 }
             },
@@ -321,6 +351,52 @@ fun TournamentDetailScreen(
                 TextButton(onClick = { showWithdrawConfirm = false }) { Text("Cancel") }
             },
         )
+    }
+}
+
+@Composable
+private fun KnownGolfersCard(golfers: List<TournamentParticipant>) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(LinksideColors.Card)
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(
+            "YOUR GOLFERS PLAYING",
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = LinksideColors.TextSecondary,
+        )
+        golfers.forEach { player ->
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(LinksideColors.Accent.copy(alpha = 0.15f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        player.name.take(1).uppercase(),
+                        fontWeight = FontWeight.Bold,
+                        color = LinksideColors.AccentLabel,
+                    )
+                }
+                Text(player.name, modifier = Modifier.weight(1f), color = LinksideColors.TextPrimary)
+                Text(
+                    if (player.status == "checked_in") "Checked In" else "Registered",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = LinksideColors.AccentLabel,
+                )
+            }
+        }
     }
 }
 
@@ -368,66 +444,7 @@ private fun AssignmentPill(label: String, value: String) {
     }
 }
 
-@Composable
-private fun TeamPickerDialog(
-    teams: List<String>,
-    onDismiss: () -> Unit,
-    onConfirm: (teamName: String?) -> Unit,
-) {
-    // null selection = register as an individual.
-    var selected by remember { mutableStateOf<String?>(null) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Join a team?") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    "Pick a team to join, or register on your own.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = LinksideColors.TextSecondary,
-                    modifier = Modifier.padding(bottom = 6.dp),
-                )
-                TeamOptionRow(
-                    label = "Register as an individual",
-                    selected = selected == null,
-                    onClick = { selected = null },
-                )
-                teams.forEach { team ->
-                    TeamOptionRow(
-                        label = team,
-                        selected = selected == team,
-                        onClick = { selected = team },
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { onConfirm(selected) }) { Text("Register") }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
-        },
-    )
-}
-
-@Composable
-private fun TeamOptionRow(label: String, selected: Boolean, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .selectable(selected = selected, onClick = onClick)
-            .padding(vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        RadioButton(selected = selected, onClick = onClick)
-        Text(label, color = LinksideColors.TextPrimary)
-    }
-}
-
-private const val TOURNAMENT_PLAYERS_PER_TEAM = 4
-
-/** Consumed by tournament detail when a `?group=` deep link opened the screen. */
+/** Consumed by tournament join when a `?group=` deep link opened the tournament. */
 object TournamentJoinPrefill {
     var groupName: String? = null
 }

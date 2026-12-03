@@ -95,6 +95,7 @@ data class TournamentParticipant(
     val cartNumber: Int? = null,
     val startingHole: Int? = null,
     val paymentStatus: String? = null,
+    val productId: String? = null,
 ) {
     val hasAssignment: Boolean
         get() = !teamName.isNullOrBlank() ||
@@ -110,9 +111,21 @@ data class TournamentProduct(
     val name: String,
     val description: String? = null,
     val price: Double? = null,
-    @Json(name = "is_addon") val isAddon: Boolean? = null,
-    @Json(name = "team_size") val teamSize: Int? = null,
-)
+    val priceCents: Int? = null,
+    @Json(name = "is_addon") val isAddonSnake: Boolean? = null,
+    val isAddon: Boolean? = null,
+    @Json(name = "team_size") val teamSizeSnake: Int? = null,
+    val teamSize: Int? = null,
+) {
+    val resolvedIsAddon: Boolean get() = isAddon == true || isAddonSnake == true
+    val resolvedTeamSize: Int? get() = teamSize ?: teamSizeSnake
+    val resolvedPriceCents: Int
+        get() = priceCents ?: ((price ?: 0.0) * 100).toInt()
+    val isFree: Boolean get() = resolvedPriceCents <= 0
+    val isTeamProduct: Boolean get() = resolvedTeamSize != null
+    val priceDisplay: String
+        get() = if (isFree) "Free" else String.format("$%.2f", resolvedPriceCents / 100.0)
+}
 
 data class TournamentsListResponse(
     val ok: Boolean,
@@ -133,9 +146,15 @@ data class TournamentProductsResponse(
     val error: String? = null,
 )
 
+data class TeamInvitePayload(
+    val name: String,
+    val phone: String? = null,
+    val userId: String? = null,
+)
+
 data class TournamentRegisterRequest(
     val productIds: List<String> = emptyList(),
-    val teammates: List<Map<String, String>> = emptyList(),
+    val teammates: List<TeamInvitePayload> = emptyList(),
     val groupName: String? = null,
     val teamName: String? = null,
     val paymentIntentId: String? = null,
@@ -159,3 +178,165 @@ data class TournamentParticipantResponse(
     val participant: TournamentParticipant? = null,
     val error: String? = null,
 )
+
+object TournamentGrouping {
+    const val PLAYERS_PER_TEAM = 4
+    const val PLAYERS_PER_GROUP = 8
+}
+
+data class TournamentSponsor(
+    val id: String,
+    val tournamentId: String? = null,
+    val companyName: String,
+    val logoUrl: String? = null,
+    val amountSponsored: Double? = null,
+)
+
+data class TournamentSponsorsResponse(
+    val ok: Boolean,
+    val sponsors: List<TournamentSponsor> = emptyList(),
+)
+
+data class TournamentPrizeHole(
+    val id: String,
+    val tournamentId: String? = null,
+    val holeNumber: Int,
+    val prizeType: String,
+    val prizeDescription: String? = null,
+    val prizeLink: String? = null,
+    val winnerName: String? = null,
+)
+
+data class TournamentPrizeHolesResponse(
+    val ok: Boolean,
+    val prizeHoles: List<TournamentPrizeHole> = emptyList(),
+)
+
+data class TournamentAnnouncement(
+    val id: String,
+    val tournamentId: String? = null,
+    val message: String,
+    val createdAt: Double? = null,
+) {
+    fun formattedDate(): String {
+        val millis = createdAt?.toLong() ?: return ""
+        val instant = Instant.ofEpochMilli(millis)
+        return DateTimeFormatter.ofPattern("MMM d, yyyy • h:mm a", Locale.getDefault())
+            .format(instant.atZone(ZoneId.systemDefault()))
+    }
+}
+
+data class TournamentAnnouncementsResponse(
+    val ok: Boolean,
+    val announcements: List<TournamentAnnouncement> = emptyList(),
+)
+
+data class TournamentGroupsResponse(
+    val ok: Boolean,
+    val participants: List<TournamentParticipant> = emptyList(),
+)
+
+data class TournamentPaymentIntentRequest(
+    val productIds: List<String>,
+)
+
+data class TournamentPaymentIntentResponse(
+    val ok: Boolean,
+    val clientSecret: String? = null,
+    val publishableKey: String? = null,
+    val teamId: String? = null,
+    val processingFeeCents: Int = 0,
+    val error: String? = null,
+)
+
+data class PendingTournamentPayment(
+    val tournamentId: String,
+    val clientSecret: String,
+    val publishableKey: String,
+    val productIds: List<String>,
+    val groupName: String?,
+    val teamName: String?,
+    val teammates: List<TeamInvitePayload>,
+)
+
+data class MyTeamResponse(
+    val ok: Boolean,
+    val teamId: String? = null,
+    val members: List<TournamentParticipant> = emptyList(),
+)
+
+data class TeamInviteRequest(
+    val teamId: String,
+    val teammates: List<TeamInvitePayload>,
+)
+
+data class TeamInviteResponse(
+    val ok: Boolean,
+    val invited: List<TournamentParticipant> = emptyList(),
+    val error: String? = null,
+)
+
+data class UpdateTeamNameRequest(
+    val teamName: String,
+)
+
+const val NEW_CHOOSER = "__new__"
+
+fun processingFeeCents(priceCents: Int): Int {
+    if (priceCents <= 0) return 0
+    return kotlin.math.ceil(priceCents * 0.03 + 30).toInt()
+}
+
+fun paymentIntentIdFromClientSecret(secret: String): String =
+    secret.substringBefore("_secret_")
+
+fun resolvedChooserName(selected: String, custom: String, allowNew: Boolean): String? {
+    if (selected == NEW_CHOOSER) {
+        if (!allowNew) return null
+        return custom.trim().takeIf { it.isNotEmpty() }
+    }
+    return selected.takeIf { it.isNotEmpty() }
+}
+
+fun chooserNameCollides(selected: String, custom: String, allNames: Set<String>): Boolean {
+    if (selected != NEW_CHOOSER) return false
+    val trimmed = custom.trim()
+    if (trimmed.isEmpty()) return false
+    return allNames.contains(trimmed.lowercase())
+}
+
+fun tournamentJoinUrl(apiBase: String, tournamentId: String, groupName: String?): String {
+    val base = apiBase.trimEnd('/') + "/join/tournament/$tournamentId"
+    val group = groupName?.trim()?.takeIf { it.isNotEmpty() } ?: return base
+    return "$base?group=${java.net.URLEncoder.encode(group, Charsets.UTF_8.name())}"
+}
+
+fun teamInviteSmsBody(
+    captainName: String,
+    tournamentName: String,
+    dateLabel: String,
+    courseName: String,
+    joinUrl: String,
+): String =
+    "🏆 $captainName has invited you to join their team at $tournamentName on $dateLabel at $courseName.\n\nRegister here: $joinUrl"
+
+fun filledTournamentSpots(
+    participants: List<TournamentParticipant>,
+    products: List<TournamentProduct>,
+): Int {
+    val teamSizeByProduct = products.mapNotNull { p ->
+        p.resolvedTeamSize?.let { p.id to it }
+    }.toMap()
+    var solo = 0
+    val teamReserve = mutableMapOf<String, Int>()
+    participants.filter { it.status == "registered" || it.status == "checked_in" }.forEach { p ->
+        val teamId = p.teamId
+        if (!teamId.isNullOrBlank()) {
+            val size = p.productId?.let { teamSizeByProduct[it] } ?: 1
+            teamReserve[teamId] = maxOf(teamReserve[teamId] ?: 1, size)
+        } else {
+            solo += 1
+        }
+    }
+    return solo + teamReserve.values.sum()
+}
