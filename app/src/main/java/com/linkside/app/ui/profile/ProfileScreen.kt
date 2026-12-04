@@ -42,8 +42,8 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Message
 import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.Policy
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.SportsGolf
@@ -85,13 +85,30 @@ import com.linkside.app.ui.theme.LinksideColors
 import com.linkside.app.util.ImageCompression
 import java.time.Instant
 
-/** Server notification categories (apply to push + SMS); keys match `/me/notification-prefs`. */
-private val NotificationCategories: List<Triple<String, String, ImageVector>> = listOf(
-    Triple("invites", "Invites", Icons.Default.Email),
-    Triple("rsvps", "RSVPs & registrations", Icons.Default.CheckCircle),
-    Triple("messages", "Messages & photos", Icons.Default.Forum),
-    Triple("reminders", "Reminders", Icons.Default.Alarm),
+/**
+ * Server notification categories (apply to push + SMS); keys match `/me/notification-prefs`.
+ * Icon tints mirror iOS `AccountView.notificationColors`: mint, gold, terracotta, rainBlue.
+ */
+private data class NotificationCategory(
+    val key: String,
+    val label: String,
+    val icon: ImageVector,
 )
+
+private val NotificationCategories: List<NotificationCategory> = listOf(
+    NotificationCategory("invites", "Invites", Icons.Default.Email),
+    NotificationCategory("rsvps", "RSVPs & registrations", Icons.Default.CheckCircle),
+    NotificationCategory("messages", "Messages & photos", Icons.Default.Forum),
+    NotificationCategory("reminders", "Reminders", Icons.Default.Alarm),
+)
+
+@Composable
+private fun notificationIconTint(index: Int): Color = when (index % 4) {
+    0 -> LinksideColors.AccentLabel
+    1 -> LinksideColors.Gold
+    2 -> LinksideColors.Terracotta
+    else -> LinksideColors.RainBlue
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -255,6 +272,7 @@ fun ProfileScreen(
                             icon = Icons.Default.LocationOn,
                             label = "Home",
                             value = homeAddress,
+                            iconTint = LinksideColors.RainBlue,
                         )
                     } else {
                         ProfilePlaceholderRow(
@@ -268,6 +286,7 @@ fun ProfileScreen(
                             icon = Icons.Default.GolfCourse,
                             label = "Handicap",
                             value = handicapLabel(hcp),
+                            iconTint = LinksideColors.Terracotta,
                         )
                     }
                 }
@@ -428,6 +447,7 @@ fun ProfileScreen(
                         subtitle = "Primary sign-in method",
                         icon = primaryAuthIcon(primary),
                         showCheck = true,
+                        iconTint = primaryAuthIconTint(primary),
                     )
                     if (primary != PrimaryAuthMethod.EMAIL) {
                         if (!user.email.isNullOrBlank()) {
@@ -436,6 +456,7 @@ fun ProfileScreen(
                                 subtitle = user.email,
                                 icon = Icons.Default.Email,
                                 showCheck = false,
+                                iconTint = LinksideColors.Gold,
                             )
                         } else {
                             ProfilePlaceholderRow(
@@ -452,6 +473,7 @@ fun ProfileScreen(
                                 subtitle = null,
                                 icon = Icons.Default.Email,
                                 showCheck = false,
+                                iconTint = LinksideColors.RainBlue,
                             )
                         } else {
                             ProfilePlaceholderRow(
@@ -467,6 +489,7 @@ fun ProfileScreen(
                             subtitle = "Phone linked",
                             icon = Icons.Default.Phone,
                             showCheck = false,
+                            iconTint = LinksideColors.AccentLabel,
                         )
                     }
                 }
@@ -482,6 +505,7 @@ fun ProfileScreen(
                         label = "Default Group Size",
                         icon = Icons.Default.Group,
                         value = defaultGroupSize,
+                        iconTint = LinksideColors.RainBlue,
                         onDecrement = {
                             if (defaultGroupSize > 2) {
                                 defaultGroupSize -= 1
@@ -498,6 +522,7 @@ fun ProfileScreen(
                     SettingsToggleRow(
                         label = "Dark Mode",
                         icon = Icons.Default.DarkMode,
+                        iconTint = LinksideColors.Gold,
                         checked = darkModeEnabled,
                         onCheckedChange = {
                             darkModeEnabled = it
@@ -508,6 +533,7 @@ fun ProfileScreen(
                     SettingsToggleRow(
                         label = "SMS Updates",
                         icon = Icons.Default.Message,
+                        iconTint = LinksideColors.Terracotta,
                         checked = smsEnabled,
                         onCheckedChange = {
                             smsEnabled = it
@@ -518,6 +544,7 @@ fun ProfileScreen(
                     SettingsToggleRow(
                         label = "Push Notifications",
                         icon = Icons.Default.Notifications,
+                        iconTint = LinksideColors.AccentLabel,
                         checked = pushEnabled,
                         onCheckedChange = {
                             pushEnabled = it
@@ -530,36 +557,35 @@ fun ProfileScreen(
                         color = LinksideColors.TextSecondary,
                         modifier = Modifier.padding(start = 2.dp, top = 4.dp),
                     )
-                    NotificationCategories.forEach { (key, label, icon) ->
+                    NotificationCategories.forEachIndexed { index, category ->
                         SettingsToggleRow(
-                            label = label,
-                            icon = icon,
-                            checked = notificationPrefs[key] ?: true,
-                            onCheckedChange = { onNotificationPrefChange(key, it) },
+                            label = category.label,
+                            icon = category.icon,
+                            iconTint = notificationIconTint(index),
+                            checked = notificationPrefs[category.key] ?: true,
+                            onCheckedChange = { onNotificationPrefChange(category.key, it) },
                         )
                     }
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clipProfileCard()
-                            .clickable {
-                                context.startActivity(
-                                    Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:support@getlinkside.com")),
-                                )
-                            }
-                            .padding(horizontal = 14.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(Icons.Default.HelpOutline, contentDescription = null, tint = LinksideColors.TextPrimary, modifier = Modifier.size(18.dp))
-                        Text(
-                            text = "Help & Support",
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(start = 10.dp),
-                            color = LinksideColors.TextPrimary,
-                        )
-                        Icon(Icons.Default.OpenInNew, contentDescription = null, tint = LinksideColors.TextTertiary, modifier = Modifier.size(16.dp))
-                    }
+                    SettingsLinkRow(
+                        label = "Help & Support",
+                        icon = Icons.Default.HelpOutline,
+                        iconTint = LinksideColors.RainBlue,
+                        onClick = {
+                            context.startActivity(
+                                Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:support@getlinkside.com")),
+                            )
+                        },
+                    )
+                    SettingsLinkRow(
+                        label = "Privacy Policy",
+                        icon = Icons.Default.Policy,
+                        iconTint = LinksideColors.AccentLabel,
+                        onClick = {
+                            context.startActivity(
+                                Intent(Intent.ACTION_VIEW, Uri.parse("https://getlinkside.com/privacy-policy")),
+                            )
+                        },
+                    )
                 }
             }
 
@@ -904,4 +930,12 @@ private fun primaryAuthIcon(method: PrimaryAuthMethod) = when (method) {
     PrimaryAuthMethod.GOOGLE -> Icons.Default.Email
     PrimaryAuthMethod.EMAIL -> Icons.Default.Email
     PrimaryAuthMethod.PHONE -> Icons.Default.Phone
+}
+
+@Composable
+private fun primaryAuthIconTint(method: PrimaryAuthMethod): Color = when (method) {
+    PrimaryAuthMethod.APPLE -> LinksideColors.TextPrimary
+    PrimaryAuthMethod.GOOGLE -> LinksideColors.RainBlue
+    PrimaryAuthMethod.EMAIL -> LinksideColors.Gold
+    PrimaryAuthMethod.PHONE -> LinksideColors.AccentLabel
 }

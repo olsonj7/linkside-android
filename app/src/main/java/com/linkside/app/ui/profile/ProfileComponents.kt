@@ -16,6 +16,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
@@ -28,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -41,6 +43,7 @@ fun ProfileInfoRow(
     label: String,
     value: String,
     modifier: Modifier = Modifier,
+    iconTint: Color = LinksideColors.AccentLabel,
 ) {
     Row(
         modifier = modifier
@@ -51,7 +54,7 @@ fun ProfileInfoRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, contentDescription = null, tint = LinksideColors.AccentLabel, modifier = Modifier.size(20.dp))
+        Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(20.dp))
         Text(label, color = LinksideColors.TextSecondary, style = MaterialTheme.typography.bodyMedium)
         Text(
             text = value,
@@ -93,6 +96,7 @@ fun SignInMethodCard(
     icon: ImageVector,
     showCheck: Boolean,
     modifier: Modifier = Modifier,
+    iconTint: Color = LinksideColors.AccentLabel,
 ) {
     Row(
         modifier = modifier
@@ -103,7 +107,7 @@ fun SignInMethodCard(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, contentDescription = null, tint = LinksideColors.AccentLabel, modifier = Modifier.size(22.dp))
+        Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(22.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(title, fontWeight = FontWeight.SemiBold, color = LinksideColors.TextPrimary)
             subtitle?.let {
@@ -172,6 +176,7 @@ fun SettingsStepperRow(
     onDecrement: () -> Unit,
     onIncrement: () -> Unit,
     modifier: Modifier = Modifier,
+    iconTint: Color = LinksideColors.RainBlue,
 ) {
     Row(
         modifier = modifier
@@ -181,7 +186,7 @@ fun SettingsStepperRow(
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, contentDescription = null, tint = LinksideColors.TextPrimary, modifier = Modifier.size(18.dp))
+        Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(18.dp))
         Text(
             text = label,
             modifier = Modifier
@@ -214,6 +219,7 @@ fun SettingsToggleRow(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    iconTint: Color = LinksideColors.AccentLabel,
 ) {
     Row(
         modifier = modifier
@@ -223,7 +229,7 @@ fun SettingsToggleRow(
             .padding(horizontal = 14.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, contentDescription = null, tint = LinksideColors.TextPrimary, modifier = Modifier.size(18.dp))
+        Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(18.dp))
         Text(
             text = label,
             modifier = Modifier
@@ -236,11 +242,48 @@ fun SettingsToggleRow(
             checked = checked,
             onCheckedChange = onCheckedChange,
             colors = SwitchDefaults.colors(
-                checkedThumbColor = LinksideColors.TextPrimary,
+                checkedThumbColor = Color.White,
                 checkedTrackColor = LinksideColors.Accent,
+                checkedBorderColor = LinksideColors.Accent,
                 uncheckedThumbColor = LinksideColors.TextSecondary,
                 uncheckedTrackColor = LinksideColors.Muted,
+                uncheckedBorderColor = LinksideColors.CardBorder,
             ),
+        )
+    }
+}
+
+@Composable
+fun SettingsLinkRow(
+    label: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    iconTint: Color = LinksideColors.AccentLabel,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(LinksideColors.Card)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(18.dp))
+        Text(
+            text = label,
+            modifier = Modifier
+                .weight(1f)
+                .padding(start = 10.dp),
+            color = LinksideColors.TextPrimary,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        Icon(
+            Icons.Default.OpenInNew,
+            contentDescription = null,
+            tint = LinksideColors.TextTertiary,
+            modifier = Modifier.size(16.dp),
         )
     }
 }
