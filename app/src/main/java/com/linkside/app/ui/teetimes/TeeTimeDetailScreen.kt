@@ -739,14 +739,12 @@ private fun ManageResponseRow(
                 val selected = invite.inviteStatus == status
                 val bg = when {
                     !selected -> LinksideColors.Card
-                    status == InviteStatus.YES -> LinksideColors.Success
+                    status == InviteStatus.YES -> LinksideColors.OptedInGreen
                     status == InviteStatus.NO -> LinksideColors.Danger
-                    else -> LinksideColors.GoldenBg
+                    else -> LinksideColors.Maybe
                 }
-                val fg = if (selected && status != InviteStatus.MAYBE) {
+                val fg = if (selected) {
                     androidx.compose.ui.graphics.Color.White
-                } else if (selected) {
-                    LinksideColors.GoldenText
                 } else {
                     LinksideColors.TextPrimary
                 }
@@ -979,7 +977,7 @@ private fun RoundScoresCard(
 
 @Composable
 private fun rankBackground(index: Int): Color = when (index) {
-    0 -> Color(0xFFD4A017).copy(alpha = 0.25f)
+    0 -> LinksideColors.Gold.copy(alpha = 0.2f)
     1 -> Color.Gray.copy(alpha = 0.18f)
     2 -> LinksideColors.Terracotta.copy(alpha = 0.18f)
     else -> LinksideColors.Muted.copy(alpha = 0.4f)

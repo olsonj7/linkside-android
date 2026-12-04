@@ -724,7 +724,7 @@ private fun PreviousTeeTimeRow(
     onClick: () -> Unit,
 ) {
     val badgeLabel = if (score != null) "Score $score" else "View Round"
-    val badgeColor = if (score != null) LinksideColors.Success else LinksideColors.AccentLabel
+    val badgeColor = if (score != null) LinksideColors.SuccessLabel else LinksideColors.AccentLabel
 
     Row(
         modifier = Modifier

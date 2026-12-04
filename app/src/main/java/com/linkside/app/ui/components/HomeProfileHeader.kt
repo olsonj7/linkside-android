@@ -3,16 +3,14 @@ package com.linkside.app.ui.components
 import com.linkside.app.FeatureFlags
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.EmojiEvents
@@ -24,13 +22,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.linkside.app.data.model.User
-import com.linkside.app.ui.theme.LinksideColors
 import java.util.Calendar
 
 @Composable
@@ -39,32 +35,10 @@ fun HomeProfileHeader(
     roundsThisYear: Int,
     modifier: Modifier = Modifier,
 ) {
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
-            .background(
-                Brush.linearGradient(
-                    colors = listOf(Color(0xFF0E3526), Color(0xFF184D3B)),
-                ),
-            ),
-    ) {
-        Box(
-            modifier = Modifier
-                .size(160.dp)
-                .offset(x = 200.dp, y = (-50).dp)
-                .background(Color.White.copy(alpha = 0.06f), CircleShape),
-        )
-        Box(
-            modifier = Modifier
-                .size(100.dp)
-                .offset(x = 250.dp, y = 60.dp)
-                .background(Color.White.copy(alpha = 0.04f), CircleShape),
-        )
-
+    HomeHeroPhotoBackdrop(modifier = modifier) {
         Row(
             modifier = Modifier
-                .fillMaxWidth()
+                .fillMaxSize()
                 .padding(20.dp),
             verticalAlignment = Alignment.Top,
         ) {

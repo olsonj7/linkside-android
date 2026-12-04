@@ -163,13 +163,13 @@ fun SimulatorBookingDetailScreen(
                             )
                         } else if (b.balancePaid) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.CheckCircle, contentDescription = null, tint = LinksideColors.Success)
+                                Icon(Icons.Default.CheckCircle, contentDescription = null, tint = LinksideColors.SuccessLabel)
                                 Spacer(Modifier.padding(4.dp))
                                 Text(
                                     "Balance paid in full — you're all set.",
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = LinksideColors.Success,
+                                    color = LinksideColors.SuccessLabel,
                                 )
                             }
                         }

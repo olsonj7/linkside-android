@@ -40,17 +40,21 @@ fun RsvpButtonRow(
             InviteStatus.NO to "Out",
         ).forEach { (status, label) ->
             val isSelected = selected == status
+            val bg = when {
+                !isSelected -> LinksideColors.Card
+                status == InviteStatus.YES -> LinksideColors.OptedInGreen
+                status == InviteStatus.NO -> LinksideColors.Danger
+                else -> LinksideColors.Maybe
+            }
             Text(
                 text = label,
                 modifier = Modifier
                     .weight(1f)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(
-                        if (isSelected) LinksideColors.AccentChipBackground else LinksideColors.Muted,
-                    )
+                    .background(bg)
                     .clickable(enabled = enabled) { onSelect(status) }
                     .padding(vertical = 12.dp),
-                color = if (isSelected) LinksideColors.AccentLabel else LinksideColors.TextSecondary,
+                color = if (isSelected) androidx.compose.ui.graphics.Color.White else LinksideColors.TextPrimary,
                 fontWeight = FontWeight.SemiBold,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )

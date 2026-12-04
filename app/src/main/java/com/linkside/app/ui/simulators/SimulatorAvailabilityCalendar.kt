@@ -149,7 +149,7 @@ fun SimulatorAvailabilityCalendar(
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             LegendDot(LinksideColors.Success, "Open")
-            LegendDot(Color(0xFFE0B050), "Partial")
+            LegendDot(LinksideColors.Gold, "Partial")
             LegendDot(LinksideColors.Danger, "Booked")
         }
     }
@@ -166,7 +166,7 @@ private fun LegendDot(color: Color, label: String) {
 @Composable
 private fun dotColor(status: String): Color = when (status) {
     "available" -> LinksideColors.Success
-    "partial" -> Color(0xFFE0B050)
+    "partial" -> LinksideColors.Gold
     "booked" -> LinksideColors.Danger
     else -> Color.Transparent
 }

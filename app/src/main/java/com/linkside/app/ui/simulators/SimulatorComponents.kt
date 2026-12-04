@@ -156,7 +156,7 @@ fun SimulatorChip(
     modifier: Modifier = Modifier,
 ) {
     val bg = if (selected) LinksideColors.Accent else LinksideColors.Muted
-    val fg = if (selected) Color(0xFF04120B) else LinksideColors.TextPrimary
+    val fg = if (selected) LinksideColors.OnGold else LinksideColors.TextPrimary
     Text(
         text = label,
         modifier = modifier

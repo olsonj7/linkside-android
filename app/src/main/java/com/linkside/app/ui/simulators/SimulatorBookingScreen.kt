@@ -47,7 +47,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -482,7 +481,7 @@ private fun WeatherRow(state: SimulatorBookingUiState, onToggleAddon: (String) -
                         Text(
                             "Heaters added to keep everyone warm",
                             style = MaterialTheme.typography.labelMedium,
-                            color = LinksideColors.Success,
+                            color = LinksideColors.SuccessLabel,
                         )
                     } else {
                         Text(
@@ -707,7 +706,7 @@ private fun AddonRow(
                             .padding(horizontal = 12.dp, vertical = 6.dp),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
-                        color = if (isOn) Color(0xFF04120B) else LinksideColors.AccentLabel,
+                        color = if (isOn) LinksideColors.OnGold else LinksideColors.AccentLabel,
                     )
                 }
             }
@@ -802,7 +801,7 @@ private fun DiscountSection(
             Text(
                 it,
                 style = MaterialTheme.typography.labelMedium,
-                color = if (state.appliedDiscountCode != null) LinksideColors.Success else LinksideColors.Danger,
+                color = if (state.appliedDiscountCode != null) LinksideColors.SuccessLabel else LinksideColors.Danger,
             )
         }
     }
