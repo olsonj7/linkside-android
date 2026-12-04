@@ -53,11 +53,11 @@ import kotlin.math.absoluteValue
 
 private val CardGreenTop = Color(0xFF0F2D1E)
 private val CardGreenBottom = Color(0xFF1C4D33)
-private val CardRowBg = Color(0xFF122A20)
+private val CardRowBg = Color(0xFF121815)
 private val CardFooterBg = Color(0xFF0D2419)
-private val CardDivider = Color(0xFF1A3A2C)
+private val CardDivider = Color(0xFF0E1512)
 private val CardStroke = Color(0xFF2A5440)
-private val DarkInk = Color(0xFF0A1F16)
+private val DarkInk = Color(0xFF0B0F0D)
 
 @Composable
 fun rememberShareCardCapture(): ShareCardCapture {

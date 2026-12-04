@@ -39,8 +39,8 @@ fun HomeHeroPhotoBackdrop(
             .shadow(
                 elevation = 14.dp,
                 shape = shape,
-                ambientColor = Color(0x4D0A1F16),
-                spotColor = Color(0x4D0A1F16),
+                ambientColor = Color(0x4D0B0F0D),
+                spotColor = Color(0x4D0B0F0D),
             )
             .clip(shape),
     ) {
