@@ -77,6 +77,8 @@ class TournamentViewModel(
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             try {
+                // Await children first, then publish one synchronous StateFlow update.
+                // Suspending inside update{} can lose CAS retries / drop participants.
                 coroutineScope {
                     val detail = async { repository.fetchTournament(id) }
                     val products = async { runCatching { repository.fetchTournamentProducts(id) }.getOrDefault(emptyList()) }
@@ -86,16 +88,22 @@ class TournamentViewModel(
                     val myParticipant = async { repository.fetchMyParticipant(id) }
                     val groups = async { repository.fetchTournamentGroups(id) }
                     val (tournament, participants) = detail.await()
+                    val loadedProducts = products.await()
+                    val loadedSponsors = sponsors.await()
+                    val loadedPrizeHoles = prizeHoles.await()
+                    val loadedAnnouncements = announcements.await()
+                    val loadedMyParticipant = myParticipant.await()
+                    val loadedGroups = groups.await()
                     _uiState.update {
                         it.copy(
                             selected = tournament,
                             participants = participants,
-                            products = products.await(),
-                            sponsors = sponsors.await(),
-                            prizeHoles = prizeHoles.await(),
-                            announcements = announcements.await(),
-                            myParticipant = myParticipant.await(),
-                            groupParticipants = groups.await().ifEmpty { participants },
+                            products = loadedProducts,
+                            sponsors = loadedSponsors,
+                            prizeHoles = loadedPrizeHoles,
+                            announcements = loadedAnnouncements,
+                            myParticipant = loadedMyParticipant,
+                            groupParticipants = loadedGroups.ifEmpty { participants },
                             isLoading = false,
                         )
                     }

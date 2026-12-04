@@ -1361,7 +1361,6 @@ fun MainTabShell(
                     fallbackRoute = Routes.HomeMain,
                     user = user,
                     tournamentViewModel = tournamentViewModel,
-                    tournamentState = tournamentState,
                     golfersState = golfersState,
                     context = context,
                 )
@@ -1636,7 +1635,6 @@ fun MainTabShell(
                     fallbackRoute = Routes.Tournaments,
                     user = user,
                     tournamentViewModel = tournamentViewModel,
-                    tournamentState = tournamentState,
                     golfersState = golfersState,
                     context = context,
                 )
@@ -1776,7 +1774,6 @@ fun MainTabShell(
                     fallbackRoute = "profile_main",
                     user = user,
                     tournamentViewModel = tournamentViewModel,
-                    tournamentState = tournamentState,
                     golfersState = golfersState,
                     context = context,
                 )

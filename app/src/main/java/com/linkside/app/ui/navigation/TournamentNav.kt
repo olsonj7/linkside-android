@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -36,7 +37,6 @@ import com.linkside.app.ui.tournaments.TournamentPrizeHolesScreen
 import com.linkside.app.ui.tournaments.TournamentSetupWizardScreen
 import com.linkside.app.ui.tournaments.TournamentSponsorsScreen
 import com.linkside.app.viewmodel.GolfersUiState
-import com.linkside.app.viewmodel.TournamentUiState
 import com.linkside.app.viewmodel.TournamentViewModel
 
 fun NavGraphBuilder.tournamentPlayerRoutes(
@@ -44,7 +44,6 @@ fun NavGraphBuilder.tournamentPlayerRoutes(
     fallbackRoute: String,
     user: User,
     tournamentViewModel: TournamentViewModel,
-    tournamentState: TournamentUiState,
     golfersState: GolfersUiState,
     context: Context,
 ) {
@@ -52,6 +51,8 @@ fun NavGraphBuilder.tournamentPlayerRoutes(
         route = Routes.TournamentDetail,
         arguments = listOf(navArgument("id") { type = NavType.StringType }),
     ) { entry ->
+        // Collect inside the destination so NavHost recomposes when participants load.
+        val tournamentState by tournamentViewModel.uiState.collectAsStateWithLifecycle()
         val id = entry.arguments?.getString("id").orEmpty().decodeRoute()
         LaunchedEffect(id) { tournamentViewModel.loadTournament(id) }
         val tournament = tournamentState.selected?.takeIf { it.id == id }
@@ -127,6 +128,7 @@ fun NavGraphBuilder.tournamentPlayerRoutes(
         route = Routes.TournamentJoin,
         arguments = listOf(navArgument("id") { type = NavType.StringType }),
     ) { entry ->
+        val tournamentState by tournamentViewModel.uiState.collectAsStateWithLifecycle()
         val id = entry.arguments?.getString("id").orEmpty().decodeRoute()
         LaunchedEffect(id) { tournamentViewModel.loadTournament(id) }
         val tournament = tournamentState.selected?.takeIf { it.id == id }
@@ -217,6 +219,7 @@ fun NavGraphBuilder.tournamentPlayerRoutes(
         route = Routes.TournamentMyTeam,
         arguments = listOf(navArgument("id") { type = NavType.StringType }),
     ) { entry ->
+        val tournamentState by tournamentViewModel.uiState.collectAsStateWithLifecycle()
         val id = entry.arguments?.getString("id").orEmpty().decodeRoute()
         LaunchedEffect(id) { tournamentViewModel.loadTournament(id) }
         val tournament = tournamentState.selected?.takeIf { it.id == id }
@@ -252,6 +255,7 @@ fun NavGraphBuilder.tournamentPlayerRoutes(
         )
     }
     composable(Routes.CreateTournamentWizard) {
+        val tournamentState by tournamentViewModel.uiState.collectAsStateWithLifecycle()
         TournamentSetupWizardScreen(
             courseResults = tournamentState.courseSearchResults,
             isSearchingCourse = tournamentState.isSearchingCourses,
@@ -271,6 +275,7 @@ fun NavGraphBuilder.tournamentPlayerRoutes(
         )
     }
     composable(Routes.CreateTournamentManual) {
+        val tournamentState by tournamentViewModel.uiState.collectAsStateWithLifecycle()
         CreateTournamentScreen(
             courseResults = tournamentState.courseSearchResults,
             isSearchingCourse = tournamentState.isSearchingCourses,
@@ -293,6 +298,7 @@ fun NavGraphBuilder.tournamentPlayerRoutes(
         route = Routes.EditTournament,
         arguments = listOf(navArgument("id") { type = NavType.StringType }),
     ) { entry ->
+        val tournamentState by tournamentViewModel.uiState.collectAsStateWithLifecycle()
         val id = entry.arguments?.getString("id").orEmpty().decodeRoute()
         val tournament = tournamentState.selected?.takeIf { it.id == id }
             ?: tournamentState.tournaments.firstOrNull { it.id == id }
@@ -320,6 +326,7 @@ fun NavGraphBuilder.tournamentPlayerRoutes(
         route = Routes.ManageTournamentProducts,
         arguments = listOf(navArgument("id") { type = NavType.StringType }),
     ) { entry ->
+        val tournamentState by tournamentViewModel.uiState.collectAsStateWithLifecycle()
         val id = entry.arguments?.getString("id").orEmpty().decodeRoute()
         LaunchedEffect(id) { tournamentViewModel.loadTournament(id) }
         ManageProductsScreen(
@@ -337,6 +344,7 @@ fun NavGraphBuilder.tournamentPlayerRoutes(
         route = Routes.ManageTournamentParticipants,
         arguments = listOf(navArgument("id") { type = NavType.StringType }),
     ) { entry ->
+        val tournamentState by tournamentViewModel.uiState.collectAsStateWithLifecycle()
         val id = entry.arguments?.getString("id").orEmpty().decodeRoute()
         LaunchedEffect(id) { tournamentViewModel.loadTournament(id) }
         val tournament = tournamentState.selected?.takeIf { it.id == id }
@@ -369,6 +377,7 @@ fun NavGraphBuilder.tournamentPlayerRoutes(
         route = Routes.TournamentPlayerTracking,
         arguments = listOf(navArgument("id") { type = NavType.StringType }),
     ) { entry ->
+        val tournamentState by tournamentViewModel.uiState.collectAsStateWithLifecycle()
         val id = entry.arguments?.getString("id").orEmpty().decodeRoute()
         LaunchedEffect(id) { tournamentViewModel.loadTournament(id) }
         val tournament = tournamentState.selected?.takeIf { it.id == id }
@@ -392,6 +401,7 @@ fun NavGraphBuilder.tournamentPlayerRoutes(
         route = Routes.TournamentCheckIn,
         arguments = listOf(navArgument("id") { type = NavType.StringType }),
     ) { entry ->
+        val tournamentState by tournamentViewModel.uiState.collectAsStateWithLifecycle()
         val id = entry.arguments?.getString("id").orEmpty().decodeRoute()
         LaunchedEffect(id) { tournamentViewModel.loadTournament(id) }
         val tournament = tournamentState.selected?.takeIf { it.id == id }
@@ -412,6 +422,7 @@ fun NavGraphBuilder.tournamentPlayerRoutes(
         route = Routes.ManageTournamentSponsors,
         arguments = listOf(navArgument("id") { type = NavType.StringType }),
     ) { entry ->
+        val tournamentState by tournamentViewModel.uiState.collectAsStateWithLifecycle()
         val id = entry.arguments?.getString("id").orEmpty().decodeRoute()
         LaunchedEffect(id) { tournamentViewModel.loadTournament(id) }
         val tournament = tournamentState.selected?.takeIf { it.id == id }
@@ -437,6 +448,7 @@ fun NavGraphBuilder.tournamentPlayerRoutes(
         route = Routes.ManageTournamentPrizeHoles,
         arguments = listOf(navArgument("id") { type = NavType.StringType }),
     ) { entry ->
+        val tournamentState by tournamentViewModel.uiState.collectAsStateWithLifecycle()
         val id = entry.arguments?.getString("id").orEmpty().decodeRoute()
         LaunchedEffect(id) { tournamentViewModel.loadTournament(id) }
         val tournament = tournamentState.selected?.takeIf { it.id == id }
@@ -460,6 +472,7 @@ fun NavGraphBuilder.tournamentPlayerRoutes(
         route = Routes.TournamentGroups,
         arguments = listOf(navArgument("id") { type = NavType.StringType }),
     ) { entry ->
+        val tournamentState by tournamentViewModel.uiState.collectAsStateWithLifecycle()
         val id = entry.arguments?.getString("id").orEmpty().decodeRoute()
         LaunchedEffect(id) { tournamentViewModel.loadTournament(id) }
         val tournament = tournamentState.selected?.takeIf { it.id == id }
@@ -482,6 +495,7 @@ fun NavGraphBuilder.tournamentPlayerRoutes(
         route = Routes.TournamentCartSigns,
         arguments = listOf(navArgument("id") { type = NavType.StringType }),
     ) { entry ->
+        val tournamentState by tournamentViewModel.uiState.collectAsStateWithLifecycle()
         val id = entry.arguments?.getString("id").orEmpty().decodeRoute()
         val tournament = tournamentState.selected?.takeIf { it.id == id }
             ?: tournamentState.tournaments.firstOrNull { it.id == id }
