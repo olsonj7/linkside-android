@@ -37,9 +37,10 @@ data class LinksidePalette(
 }
 
 val LinksideDark = LinksidePalette(
-    background = Color(0xFF0A1F16),
-    card = Color(0xFF122A20),
-    muted = Color(0xFF1A3A2C),
+    // iOS ThemeBackground / ThemeCard / ThemeMuted dark appearances (develop tip)
+    background = Color(0xFF0B0F0D),
+    card = Color(0xFF121815),
+    muted = Color(0xFF0E1512),
     textPrimary = Color(0xFFE8F0EC),
     textSecondary = Color(0xFF8A9A92),
     textTertiary = Color(0xFF5C6B64),

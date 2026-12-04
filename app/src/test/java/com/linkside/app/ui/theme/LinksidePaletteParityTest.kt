@@ -7,9 +7,9 @@ import org.junit.Test
 class LinksidePaletteParityTest {
     @Test
     fun darkTokensMatchIosTheme() {
-        assertEquals(0xFF0A1F16.toInt(), LinksideDark.background.toArgb())
-        assertEquals(0xFF122A20.toInt(), LinksideDark.card.toArgb())
-        assertEquals(0xFF1A3A2C.toInt(), LinksideDark.muted.toArgb())
+        assertEquals(0xFF0B0F0D.toInt(), LinksideDark.background.toArgb())
+        assertEquals(0xFF121815.toInt(), LinksideDark.card.toArgb())
+        assertEquals(0xFF0E1512.toInt(), LinksideDark.muted.toArgb())
         assertEquals(0xFFE8F0EC.toInt(), LinksideDark.textPrimary.toArgb())
         assertEquals(0xFF8A9A92.toInt(), LinksideDark.textSecondary.toArgb())
         assertEquals(0xFF5C6B64.toInt(), LinksideDark.textTertiary.toArgb())
