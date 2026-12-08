@@ -34,6 +34,7 @@ import com.linkside.app.ui.tournaments.TournamentJoinScreen
 import com.linkside.app.ui.tournaments.TournamentMyTeamScreen
 import com.linkside.app.ui.tournaments.TournamentPlayerTrackingScreen
 import com.linkside.app.ui.tournaments.TournamentPrizeHolesScreen
+import com.linkside.app.ui.tournaments.TournamentScoreEntryScreen
 import com.linkside.app.ui.tournaments.TournamentSetupWizardScreen
 import com.linkside.app.ui.tournaments.TournamentSponsorsScreen
 import com.linkside.app.viewmodel.GolfersUiState
@@ -83,6 +84,7 @@ fun NavGraphBuilder.tournamentPlayerRoutes(
                 onManageProducts = { nav.navigate(Routes.manageTournamentProducts(id)) { launchSingleTop = true } },
                 onManageParticipants = { nav.navigate(Routes.manageTournamentParticipants(id)) { launchSingleTop = true } },
                 onPlayerTracking = { nav.navigate(Routes.tournamentPlayerTracking(id)) { launchSingleTop = true } },
+                onEnterScores = { nav.navigate(Routes.tournamentEnterScores(id)) { launchSingleTop = true } },
                 onCheckIn = { nav.navigate(Routes.tournamentCheckIn(id)) { launchSingleTop = true } },
                 onManageSponsors = { nav.navigate(Routes.manageTournamentSponsors(id)) { launchSingleTop = true } },
                 onManagePrizeHoles = { nav.navigate(Routes.manageTournamentPrizeHoles(id)) { launchSingleTop = true } },
@@ -413,6 +415,33 @@ fun NavGraphBuilder.tournamentPlayerRoutes(
                 errorMessage = tournamentState.errorMessage,
                 onBack = { nav.popBackStack() },
                 onCheckIn = { tournamentViewModel.checkInParticipant(id, it.id) },
+            )
+        } else {
+            LoadingWithBack(onBack = { nav.popBackStack() })
+        }
+    }
+    composable(
+        route = Routes.TournamentEnterScores,
+        arguments = listOf(navArgument("id") { type = NavType.StringType }),
+    ) { entry ->
+        val tournamentState by tournamentViewModel.uiState.collectAsStateWithLifecycle()
+        val id = entry.arguments?.getString("id").orEmpty().decodeRoute()
+        LaunchedEffect(id) { tournamentViewModel.loadTournament(id) }
+        val tournament = tournamentState.selected?.takeIf { it.id == id }
+            ?: tournamentState.tournaments.firstOrNull { it.id == id }
+        if (tournament != null) {
+            TournamentScoreEntryScreen(
+                tournament = tournament,
+                participants = tournamentState.participants,
+                scorecards = tournamentState.scorecards,
+                isLoading = tournamentState.isLoadingScores,
+                isSaving = tournamentState.isSaving,
+                errorMessage = tournamentState.errorMessage,
+                onBack = { nav.popBackStack() },
+                onRefresh = { tournamentViewModel.loadScorecards(id) },
+                onSave = { participantId, holes, onDone ->
+                    tournamentViewModel.saveScorecard(id, participantId, holes, onDone)
+                },
             )
         } else {
             LoadingWithBack(onBack = { nav.popBackStack() })

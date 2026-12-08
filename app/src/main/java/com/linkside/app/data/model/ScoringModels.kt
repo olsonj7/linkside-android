@@ -159,3 +159,47 @@ data class HandicapsResponse(
     val handicaps: Map<String, Double> = emptyMap(),
     val error: String? = null,
 )
+
+/** Host-entered tournament scorecard (GET/PUT /tournaments/:id/scorecards). API uses camelCase. */
+data class TournamentScorecard(
+    val participantId: String? = null,
+    val teamId: String? = null,
+    val holes: List<ScorecardHole> = emptyList(),
+    val front9: Int? = null,
+    val back9: Int? = null,
+    val total: Int = 0,
+)
+
+data class TournamentScorecardsResponse(
+    val ok: Boolean = true,
+    val scorecards: List<TournamentScorecard> = emptyList(),
+    val error: String? = null,
+)
+
+data class TournamentScorecardResponse(
+    val ok: Boolean = true,
+    val scorecard: TournamentScorecard? = null,
+    val error: String? = null,
+)
+
+data class SaveTournamentScorecardRequest(
+    val holes: List<ScorecardHole>,
+)
+
+data class TournamentLeaderboardEntry(
+    val participantId: Long? = null,
+    val name: String = "",
+    val groupName: String? = null,
+    val teamId: String? = null,
+    val teamName: String? = null,
+    val score: Int? = null,
+    val holesPlayed: Int = 0,
+    val holes: List<ScorecardHole> = emptyList(),
+)
+
+data class TournamentLeaderboardResponse(
+    val ok: Boolean = true,
+    val tournament: Tournament? = null,
+    val entries: List<TournamentLeaderboardEntry> = emptyList(),
+    val error: String? = null,
+)

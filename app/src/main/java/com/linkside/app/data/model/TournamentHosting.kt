@@ -24,6 +24,61 @@ data class TeamBoard(
 fun registeredTournamentPlayers(participants: List<TournamentParticipant>): List<TournamentParticipant> =
     participants.filter { it.status == "registered" || it.status == "checked_in" }
 
+/** One Enter Scores row — scramble collapses to one row per team (iOS TournamentScoreEntryView). */
+data class TournamentScoreEntryRow(
+    val participant: TournamentParticipant,
+    val label: String,
+)
+
+fun tournamentScoreEntryRows(
+    format: String?,
+    participants: List<TournamentParticipant>,
+): List<TournamentScoreEntryRow> {
+    val sorted = registeredTournamentPlayers(participants)
+        .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.id })
+    if (format != "scramble") {
+        return sorted.map { TournamentScoreEntryRow(it, it.name) }
+    }
+    val seen = mutableSetOf<String>()
+    return sorted.mapNotNull { participant ->
+        val teamId = participant.teamId
+        if (teamId.isNullOrBlank()) {
+            TournamentScoreEntryRow(participant, participant.name)
+        } else if (seen.add(teamId)) {
+            TournamentScoreEntryRow(participant, participant.teamName?.takeIf { it.isNotBlank() } ?: "Unnamed team")
+        } else {
+            null
+        }
+    }
+}
+
+fun findTournamentScorecard(
+    format: String?,
+    participant: TournamentParticipant,
+    cards: List<TournamentScorecard>,
+): TournamentScorecard? {
+    val teamId = participant.teamId
+    if (format == "scramble" && !teamId.isNullOrBlank()) {
+        return cards.firstOrNull { it.teamId == teamId }
+    }
+    return cards.firstOrNull { it.participantId == participant.id }
+}
+
+fun upsertTournamentScorecard(
+    cards: List<TournamentScorecard>,
+    saved: TournamentScorecard,
+): List<TournamentScorecard> {
+    val without = cards.filterNot { existing ->
+        val teamId = saved.teamId
+        if (!teamId.isNullOrBlank()) {
+            existing.teamId == teamId
+        } else {
+            existing.participantId != null && existing.participantId == saved.participantId
+        }
+    }
+    return without + saved
+}
+
 fun effectiveAssignment(
     participant: TournamentParticipant,
     pending: Map<String, GroupPending>,

@@ -14,13 +14,16 @@ import com.linkside.app.data.model.Tournament
 import com.linkside.app.data.model.TournamentAnnouncement
 import com.linkside.app.data.model.TournamentInvitePayload
 import com.linkside.app.data.model.TournamentParticipant
+import com.linkside.app.data.model.ScorecardHole
 import com.linkside.app.data.model.TournamentPrizeHole
 import com.linkside.app.data.model.TournamentProduct
+import com.linkside.app.data.model.TournamentScorecard
 import com.linkside.app.data.model.TournamentSponsor
 import com.linkside.app.data.model.UpdateTournamentRequest
 import com.linkside.app.data.model.UpsertTournamentPrizeHoleRequest
 import com.linkside.app.data.model.UpsertTournamentSponsorRequest
 import com.linkside.app.data.model.paymentIntentIdFromClientSecret
+import com.linkside.app.data.model.upsertTournamentScorecard
 import com.linkside.app.data.repository.LinksideRepository
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -39,10 +42,12 @@ data class TournamentUiState(
     val sponsors: List<TournamentSponsor> = emptyList(),
     val prizeHoles: List<TournamentPrizeHole> = emptyList(),
     val announcements: List<TournamentAnnouncement> = emptyList(),
+    val scorecards: List<TournamentScorecard> = emptyList(),
     val myParticipant: TournamentParticipant? = null,
     val myTeam: MyTeamResponse? = null,
     val pendingPayment: PendingTournamentPayment? = null,
     val isLoading: Boolean = false,
+    val isLoadingScores: Boolean = false,
     val isRegistering: Boolean = false,
     val isWithdrawing: Boolean = false,
     val isInvitingTeam: Boolean = false,
@@ -495,6 +500,41 @@ class TournamentViewModel(
                 }
             } catch (e: Exception) {
                 _uiState.update { it.copy(errorMessage = e.message) }
+            }
+        }
+    }
+
+    fun loadScorecards(id: String) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoadingScores = true, errorMessage = null) }
+            try {
+                val cards = repository.fetchTournamentScorecards(id)
+                _uiState.update { it.copy(scorecards = cards, isLoadingScores = false) }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(isLoadingScores = false, errorMessage = e.message) }
+            }
+        }
+    }
+
+    fun saveScorecard(
+        id: String,
+        participantId: String,
+        holes: List<ScorecardHole>,
+        onSuccess: () -> Unit = {},
+    ) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSaving = true, errorMessage = null) }
+            try {
+                val saved = repository.saveTournamentScorecard(id, participantId, holes)
+                _uiState.update { state ->
+                    state.copy(
+                        isSaving = false,
+                        scorecards = upsertTournamentScorecard(state.scorecards, saved),
+                    )
+                }
+                onSuccess()
+            } catch (e: Exception) {
+                _uiState.update { it.copy(isSaving = false, errorMessage = e.message) }
             }
         }
     }

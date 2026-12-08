@@ -158,6 +158,7 @@ import com.linkside.app.data.model.GolfStats
 import com.linkside.app.data.model.HandicapsResponse
 import com.linkside.app.data.model.ManualScorecardRequest
 import com.linkside.app.data.model.RecapResponse
+import com.linkside.app.data.model.SaveTournamentScorecardRequest
 import com.linkside.app.data.model.ScorecardBatchRequest
 import com.linkside.app.data.model.ScorecardBatchResponse
 import com.linkside.app.data.model.ScorecardResponse
@@ -165,6 +166,9 @@ import com.linkside.app.data.model.ScorecardScanRequest
 import com.linkside.app.data.model.ScorecardScanResponse
 import com.linkside.app.data.model.ScorecardSpecsResponse
 import com.linkside.app.data.model.SelectCourseSpecsRequest
+import com.linkside.app.data.model.TournamentLeaderboardResponse
+import com.linkside.app.data.model.TournamentScorecardResponse
+import com.linkside.app.data.model.TournamentScorecardsResponse
 import com.linkside.app.data.model.WeatherFunSummaryResponse
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
@@ -793,6 +797,19 @@ interface LinksideApi {
         @Path("id") id: String,
         @Path("participantId") participantId: String,
     ): TournamentParticipantResponse
+
+    @GET("tournaments/{id}/scorecards")
+    suspend fun fetchTournamentScorecards(@Path("id") id: String): TournamentScorecardsResponse
+
+    @PUT("tournaments/{id}/scorecards/{participantId}")
+    suspend fun saveTournamentScorecard(
+        @Path("id") id: String,
+        @Path("participantId") participantId: String,
+        @Body body: SaveTournamentScorecardRequest,
+    ): TournamentScorecardResponse
+
+    @GET("tournaments/{id}/leaderboard")
+    suspend fun fetchTournamentLeaderboard(@Path("id") id: String): TournamentLeaderboardResponse
 
     @POST("tournaments/{id}/announcements")
     suspend fun postTournamentAnnouncement(

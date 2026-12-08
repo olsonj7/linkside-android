@@ -95,9 +95,12 @@ import com.linkside.app.data.model.CourseSpecsCheck
 import com.linkside.app.data.model.GolfStats
 import com.linkside.app.data.model.ManualScorecardRequest
 import com.linkside.app.data.model.ScorecardBatchRequest
+import com.linkside.app.data.model.SaveTournamentScorecardRequest
 import com.linkside.app.data.model.ScorecardHole
 import com.linkside.app.data.model.ScorecardPlayerDraft
 import com.linkside.app.data.model.ScorecardScanRequest
+import com.linkside.app.data.model.TournamentLeaderboardEntry
+import com.linkside.app.data.model.TournamentScorecard
 import com.linkside.app.data.model.ScorecardSpecs
 import com.linkside.app.data.model.SelectCourseSpecsRequest
 import com.linkside.app.data.model.toPayload
@@ -1497,6 +1500,36 @@ class LinksideRepository(
             throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to check in")
         }
         return response.participant
+    }
+
+    suspend fun fetchTournamentScorecards(id: String): List<TournamentScorecard> {
+        val response = runApi { api.fetchTournamentScorecards(id) }
+        if (!response.ok) {
+            throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to load tournament scores")
+        }
+        return response.scorecards
+    }
+
+    suspend fun saveTournamentScorecard(
+        id: String,
+        participantId: String,
+        holes: List<ScorecardHole>,
+    ): TournamentScorecard {
+        val response = runApi {
+            api.saveTournamentScorecard(id, participantId, SaveTournamentScorecardRequest(holes))
+        }
+        if (!response.ok || response.scorecard == null) {
+            throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to save tournament scores")
+        }
+        return response.scorecard
+    }
+
+    suspend fun fetchTournamentLeaderboard(id: String): Pair<Tournament?, List<TournamentLeaderboardEntry>> {
+        val response = runApi { api.fetchTournamentLeaderboard(id) }
+        if (!response.ok) {
+            throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to load leaderboard")
+        }
+        return response.tournament to response.entries
     }
 
     suspend fun postTournamentAnnouncement(id: String, message: String): TournamentAnnouncement {

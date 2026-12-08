@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ConfirmationNumber
 import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.CardGiftcard
 import androidx.compose.material.icons.filled.Groups
@@ -51,6 +52,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.linkside.app.data.api.PhoneUtils
 import com.linkside.app.data.model.Friend
+import com.linkside.app.data.model.SELECTABLE_TOURNAMENT_FORMATS
 import com.linkside.app.data.model.Tournament
 import com.linkside.app.data.model.TournamentAnnouncement
 import com.linkside.app.data.model.TournamentParticipant
@@ -198,6 +200,7 @@ fun TournamentDetailScreen(
     onManageProducts: (() -> Unit)? = null,
     onManageParticipants: (() -> Unit)? = null,
     onPlayerTracking: (() -> Unit)? = null,
+    onEnterScores: (() -> Unit)? = null,
     onCheckIn: (() -> Unit)? = null,
     onManageSponsors: (() -> Unit)? = null,
     onManagePrizeHoles: (() -> Unit)? = null,
@@ -310,6 +313,16 @@ fun TournamentDetailScreen(
                             title = "Player Tracking",
                             subtitle = "Filter by payment, teams & open slots",
                             onClick = onPlayerTracking,
+                        )
+                    }
+                }
+                if (onEnterScores != null && tournament.format in SELECTABLE_TOURNAMENT_FORMATS) {
+                    item {
+                        HostNavRow(
+                            icon = Icons.Default.EditNote,
+                            title = "Enter Scores",
+                            subtitle = "Record hole-by-hole scores",
+                            onClick = onEnterScores,
                         )
                     }
                 }
