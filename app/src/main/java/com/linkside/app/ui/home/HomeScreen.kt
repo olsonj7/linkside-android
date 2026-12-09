@@ -175,6 +175,17 @@ fun HomeScreen(
                     }
                 }
 
+                // Current round first (iOS parity): rounds started < 5h ago, above Next Up.
+                if (currentRounds.isNotEmpty()) {
+                    item {
+                        currentRoundSection(
+                            rounds = currentRounds,
+                            scorecardsByTeeTime = scorecardsByTeeTime,
+                            onTeeTimeClick = onTeeTimeClick,
+                        )
+                    }
+                }
+
                 nextUpTeeTime?.let { nextUp ->
                     item {
                         NextUpCard(teeTime = nextUp, onClick = { onTeeTimeClick(nextUp.id) })
@@ -196,16 +207,6 @@ fun HomeScreen(
                             tournaments = openTournaments.take(3),
                             onSeeAll = onTournaments,
                             onTournamentClick = onTournamentClick,
-                        )
-                    }
-                }
-
-                if (currentRounds.isNotEmpty()) {
-                    item {
-                        currentRoundSection(
-                            rounds = currentRounds,
-                            scorecardsByTeeTime = scorecardsByTeeTime,
-                            onTeeTimeClick = onTeeTimeClick,
                         )
                     }
                 }

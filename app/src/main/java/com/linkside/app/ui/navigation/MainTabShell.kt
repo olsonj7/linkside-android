@@ -109,6 +109,9 @@ import com.linkside.app.ui.teetimes.RoundSummaryScreen
 import com.linkside.app.ui.teetimes.ScorecardViewerScreen
 import com.linkside.app.ui.teetimes.TeeTimeChatScreen
 import com.linkside.app.ui.teetimes.TeeTimeDetailScreen
+import com.linkside.app.ui.teetimes.WolfGameScreen
+import com.linkside.app.viewmodel.WolfGameViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.linkside.app.ui.tournaments.TournamentJoinPrefill
 import com.linkside.app.ui.tournaments.TournamentsScreen
 import com.linkside.app.ui.trips.TripChatScreen
@@ -897,6 +900,7 @@ fun MainTabShell(
                             },
                             onViewScorecards = { homeNav.navigate(Routes.scorecards(id)) },
                             onEnterScores = { homeNav.navigate(Routes.enterScores(id)) },
+                            onWolf = { homeNav.navigate(Routes.wolfGame(id)) },
                             handicaps = teeTimeState.teeTimeHandicaps[id].orEmpty(),
                             onShareRound = { homeNav.navigate(Routes.roundSummary(id)) },
                             onCancelTeeTime = {
@@ -1298,6 +1302,25 @@ fun MainTabShell(
                     } else {
                         LoadingWithBack(onBack = { homeNav.safePopBack(Routes.HomeMain) })
                     }
+                }
+                composable(
+                    route = Routes.WolfGame,
+                    arguments = listOf(navArgument("id") { type = NavType.StringType }),
+                ) { entry ->
+                    val id = entry.arguments?.getString("id").orEmpty().decodeRoute()
+                    val teeTime = teeTimeState.teeTimes.firstOrNull { it.id == id }
+                    LaunchedEffect(id) {
+                        if (teeTime == null) teeTimeViewModel.refreshTeeTime(id)
+                    }
+                    val wolfVm: WolfGameViewModel = viewModel(
+                        key = "wolf-$id",
+                        factory = WolfGameViewModel.Factory(app.linksideRepository, id),
+                    )
+                    WolfGameScreen(
+                        viewModel = wolfVm,
+                        holesCount = teeTime?.holesCount ?: 18,
+                        onBack = { homeNav.popBackStack() },
+                    )
                 }
                 composable(
                     route = Routes.RoundSummary,
@@ -1922,6 +1945,7 @@ fun MainTabShell(
                             },
                             onViewScorecards = { profileNav.navigate(Routes.scorecards(id)) },
                             onEnterScores = { profileNav.navigate(Routes.enterScores(id)) },
+                            onWolf = { profileNav.navigate(Routes.wolfGame(id)) },
                             handicaps = teeTimeState.teeTimeHandicaps[id].orEmpty(),
                             onShareRound = { profileNav.navigate(Routes.roundSummary(id)) },
                             onBumpInvite = { invite ->
@@ -2017,6 +2041,25 @@ fun MainTabShell(
                     } else {
                         LoadingWithBack(onBack = { profileNav.safePopBack("profile_main") })
                     }
+                }
+                composable(
+                    route = Routes.WolfGame,
+                    arguments = listOf(navArgument("id") { type = NavType.StringType }),
+                ) { entry ->
+                    val id = entry.arguments?.getString("id").orEmpty().decodeRoute()
+                    val teeTime = teeTimeState.teeTimes.firstOrNull { it.id == id }
+                    LaunchedEffect(id) {
+                        if (teeTime == null) teeTimeViewModel.refreshTeeTime(id)
+                    }
+                    val wolfVm: WolfGameViewModel = viewModel(
+                        key = "wolf-profile-$id",
+                        factory = WolfGameViewModel.Factory(app.linksideRepository, id),
+                    )
+                    WolfGameScreen(
+                        viewModel = wolfVm,
+                        holesCount = teeTime?.holesCount ?: 18,
+                        onBack = { profileNav.popBackStack() },
+                    )
                 }
                 composable(
                     route = Routes.RoundSummary,

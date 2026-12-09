@@ -95,9 +95,13 @@ import com.linkside.app.data.model.CourseSpecsCheck
 import com.linkside.app.data.model.GolfStats
 import com.linkside.app.data.model.ManualScorecardRequest
 import com.linkside.app.data.model.ScorecardBatchRequest
+import com.linkside.app.data.model.CreateWolfGameRequest
+import com.linkside.app.data.model.LinkWolfPlayerRequest
+import com.linkside.app.data.model.SaveWolfHoleRequest
 import com.linkside.app.data.model.ScorecardHole
 import com.linkside.app.data.model.ScorecardPlayerDraft
 import com.linkside.app.data.model.ScorecardScanRequest
+import com.linkside.app.data.model.WolfGameResponse
 import com.linkside.app.data.model.ScorecardSpecs
 import com.linkside.app.data.model.SelectCourseSpecsRequest
 import com.linkside.app.data.model.toPayload
@@ -1076,6 +1080,63 @@ class LinksideRepository(
         val response = runApi { api.fetchTeeTimeHandicaps(teeTimeId) }
         if (!response.ok) return emptyMap()
         return response.handicaps
+    }
+
+    suspend fun fetchWolfGame(teeTimeId: String): WolfGameResponse {
+        val response = runApi { api.fetchWolfGame(teeTimeId) }
+        if (!response.ok && response.error != null) {
+            throw com.linkside.app.data.api.ApiException(response.error)
+        }
+        return response
+    }
+
+    suspend fun createWolfGame(
+        teeTimeId: String,
+        playerIds: List<String>,
+        holeCount: Int,
+        startHole: Int = 1,
+    ): WolfGameResponse {
+        val body = CreateWolfGameRequest(
+            playerIds = playerIds,
+            holeCount = holeCount,
+            startHole = startHole.takeIf { it != 1 },
+        )
+        val response = runApi { api.createWolfGame(teeTimeId, body) }
+        if (!response.ok || response.game == null) {
+            throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to start Wolf")
+        }
+        return response
+    }
+
+    suspend fun saveWolfHole(
+        teeTimeId: String,
+        number: Int,
+        revision: Int,
+        mode: String?,
+        partnerId: String?,
+    ): WolfGameResponse {
+        val response = runApi {
+            api.saveWolfHole(teeTimeId, number, SaveWolfHoleRequest(revision, mode, partnerId))
+        }
+        if (!response.ok || response.game == null) {
+            throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to save Wolf choice")
+        }
+        return response
+    }
+
+    suspend fun linkWolfPlayer(
+        teeTimeId: String,
+        playerId: String,
+        revision: Int,
+        scorecardName: String?,
+    ): WolfGameResponse {
+        val response = runApi {
+            api.linkWolfPlayer(teeTimeId, playerId, LinkWolfPlayerRequest(revision, scorecardName))
+        }
+        if (!response.ok || response.game == null) {
+            throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to link scorecard")
+        }
+        return response
     }
 
     suspend fun fetchTeeTimeScorecards(teeTimeId: String): List<TeeTimeScorecard> {
