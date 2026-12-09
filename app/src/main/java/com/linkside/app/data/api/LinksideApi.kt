@@ -165,6 +165,10 @@ import com.linkside.app.data.model.ScorecardScanRequest
 import com.linkside.app.data.model.ScorecardScanResponse
 import com.linkside.app.data.model.ScorecardSpecsResponse
 import com.linkside.app.data.model.SelectCourseSpecsRequest
+import com.linkside.app.data.model.CreateWolfGameRequest
+import com.linkside.app.data.model.LinkWolfPlayerRequest
+import com.linkside.app.data.model.SaveWolfHoleRequest
+import com.linkside.app.data.model.WolfGameResponse
 import com.linkside.app.data.model.WeatherFunSummaryResponse
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
@@ -375,6 +379,29 @@ interface LinksideApi {
 
     @GET("tee-times/{id}/scorecards")
     suspend fun fetchTeeTimeScorecards(@Path("id") id: String): TeeTimeScorecardsResponse
+
+    @GET("tee-times/{id}/wolf")
+    suspend fun fetchWolfGame(@Path("id") id: String): WolfGameResponse
+
+    @POST("tee-times/{id}/wolf")
+    suspend fun createWolfGame(
+        @Path("id") id: String,
+        @Body body: CreateWolfGameRequest,
+    ): WolfGameResponse
+
+    @PUT("tee-times/{id}/wolf/holes/{number}")
+    suspend fun saveWolfHole(
+        @Path("id") id: String,
+        @Path("number") number: Int,
+        @Body body: SaveWolfHoleRequest,
+    ): WolfGameResponse
+
+    @PUT("tee-times/{id}/wolf/players/{playerId}")
+    suspend fun linkWolfPlayer(
+        @Path("id") id: String,
+        @Path("playerId") playerId: String,
+        @Body body: LinkWolfPlayerRequest,
+    ): WolfGameResponse
 
     @POST("tee-times/{id}/scorecards/manual")
     suspend fun addManualScorecard(
