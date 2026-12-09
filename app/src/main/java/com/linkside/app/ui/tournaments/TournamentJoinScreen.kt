@@ -33,6 +33,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -62,6 +63,7 @@ import com.linkside.app.data.model.chooserNameCollides
 import com.linkside.app.data.model.filledTournamentSpots
 import com.linkside.app.data.model.processingFeeCents
 import com.linkside.app.data.model.resolvedChooserName
+import com.linkside.app.data.model.skinsMoney
 import com.linkside.app.ui.components.LinksideTopAppBar
 import com.linkside.app.ui.components.PrimaryButton
 import com.linkside.app.ui.payments.rememberStripePaymentPresenter
@@ -91,12 +93,14 @@ fun TournamentJoinScreen(
         teammates: List<TeamInvitePayload>,
         groupName: String?,
         teamName: String?,
+        joinSkins: Boolean,
     ) -> Unit,
     onStartPayment: (
         productIds: List<String>,
         teammates: List<TeamInvitePayload>,
         groupName: String?,
         teamName: String?,
+        joinSkins: Boolean,
     ) -> Unit,
     onPaymentCompleted: () -> Unit,
     onPaymentCanceled: () -> Unit,
@@ -124,6 +128,7 @@ fun TournamentJoinScreen(
     var showWithdrawConfirm by remember { mutableStateOf(false) }
     var editingTeamName by remember { mutableStateOf(false) }
     var teamNameDraft by remember { mutableStateOf("") }
+    var joinSkins by remember { mutableStateOf(false) }
 
     LaunchedEffect(prefillGroupName, myParticipant?.groupName) {
         if (selectedGroupName.isEmpty() && customGroupName.isEmpty()) {
@@ -184,14 +189,20 @@ fun TournamentJoinScreen(
     val waitlisted = myParticipant?.status == "waitlist"
 
     fun submitFree() {
-        onRegister(allSelectedProductIds, pendingTeammates, groupName, teamName)
+        onRegister(allSelectedProductIds, pendingTeammates, groupName, teamName, joinSkins && tournament.hasSkins)
     }
 
     fun submitPaidOrFree() {
         if (tournament.paymentMode == "external" || allFree || allSelectedProductIds.isEmpty()) {
             submitFree()
         } else {
-            onStartPayment(allSelectedProductIds, pendingTeammates, groupName, teamName)
+            onStartPayment(
+                allSelectedProductIds,
+                pendingTeammates,
+                groupName,
+                teamName,
+                joinSkins && tournament.hasSkins,
+            )
         }
     }
 
@@ -336,12 +347,22 @@ fun TournamentJoinScreen(
                     )
                 }
             }
+            if (canEditJoin && tournament.hasSkins) {
+                item {
+                    SkinsOptInToggle(
+                        tournament = tournament,
+                        joinSkins = joinSkins,
+                        onJoinSkinsChange = { joinSkins = it },
+                    )
+                }
+            }
 
             item {
                 when {
                     joined && !waitlisted -> RegisteredConfirmation(
                         tournament = tournament,
                         participant = myParticipant,
+                        joinedSkins = joinSkins && tournament.hasSkins,
                         pendingTeammatesEmpty = pendingTeammates.isEmpty(),
                         editingTeamName = editingTeamName,
                         teamNameDraft = teamNameDraft,
@@ -359,7 +380,9 @@ fun TournamentJoinScreen(
                     )
                     isInvitedTeammate && tournament.isOpen -> InvitedTeammateConfirm(
                         isRegistering = isRegistering,
-                        onConfirm = { onRegister(emptyList(), emptyList(), groupName, teamName) },
+                        onConfirm = {
+                            onRegister(emptyList(), emptyList(), groupName, teamName, joinSkins && tournament.hasSkins)
+                        },
                     )
                     isAlreadyParticipating || myParticipant?.status == "withdrawn" -> ExistingParticipantBanner(
                         participant = myParticipant!!,
@@ -831,9 +854,54 @@ private fun ExistingParticipantBanner(
 }
 
 @Composable
+private fun SkinsOptInToggle(
+    tournament: Tournament,
+    joinSkins: Boolean,
+    onJoinSkinsChange: (Boolean) -> Unit,
+) {
+    val buyIn = tournament.skinsBuyInCents ?: 0
+    val unit = if (tournament.format == "scramble") " per team" else ""
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clipCard()
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                if (buyIn > 0) {
+                    "Join the skins game (${skinsMoney(buyIn)}$unit)"
+                } else {
+                    "Join the skins game"
+                },
+                fontWeight = FontWeight.SemiBold,
+                color = LinksideColors.TextPrimary,
+                modifier = Modifier.weight(1f),
+            )
+            Switch(checked = joinSkins, onCheckedChange = onJoinSkinsChange)
+        }
+        Text(
+            if (buyIn > 0) {
+                "Each hole is worth a skin; ties carry over. The buy-in is paid separately to the organizer (Venmo, cash or card in the app)."
+            } else {
+                "Each hole is worth a skin; ties carry over. Free to join."
+            },
+            color = LinksideColors.TextSecondary,
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
+}
+
+@Composable
 private fun RegisteredConfirmation(
     tournament: Tournament,
     participant: TournamentParticipant?,
+    joinedSkins: Boolean,
     pendingTeammatesEmpty: Boolean,
     editingTeamName: Boolean,
     teamNameDraft: String,
@@ -858,6 +926,13 @@ private fun RegisteredConfirmation(
             color = LinksideColors.TextSecondary,
             style = MaterialTheme.typography.bodyMedium,
         )
+        if (joinedSkins && (tournament.skinsBuyInCents ?: 0) > 0) {
+            Text(
+                "You're signed up for the skins game. Pay the buy-in from Skins on the tournament page; you play once it's paid.",
+                color = LinksideColors.TextSecondary,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
         if (!participant?.teamId.isNullOrBlank() && !participant?.teamName.isNullOrBlank()) {
             Column(
                 modifier = Modifier

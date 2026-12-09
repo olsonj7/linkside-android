@@ -137,6 +137,13 @@ import com.linkside.app.data.model.TournamentRegisterRequest
 import com.linkside.app.data.model.TournamentRegisterResponse
 import com.linkside.app.data.model.TournamentSponsorsResponse
 import com.linkside.app.data.model.TournamentsListResponse
+import com.linkside.app.data.model.ConfirmSkinsPaymentRequest
+import com.linkside.app.data.model.JoinSkinsRequest
+import com.linkside.app.data.model.MarkSkinsPaidRequest
+import com.linkside.app.data.model.SkinsGame
+import com.linkside.app.data.model.SkinsJoinResponse
+import com.linkside.app.data.model.SkinsPaymentIntentResponse
+import com.linkside.app.data.model.SkinsRemoveResponse
 import com.linkside.app.data.model.MyTeamResponse
 import com.linkside.app.data.model.TeamInviteRequest
 import com.linkside.app.data.model.TeamInviteResponse
@@ -793,6 +800,42 @@ interface LinksideApi {
         @Path("id") id: String,
         @Path("participantId") participantId: String,
     ): TournamentParticipantResponse
+
+    @GET("tournaments/{id}/skins")
+    suspend fun fetchSkinsGame(@Path("id") id: String): SkinsGame
+
+    @POST("tournaments/{id}/skins/entries")
+    suspend fun joinSkinsGame(
+        @Path("id") id: String,
+        @Body body: JoinSkinsRequest = JoinSkinsRequest(),
+    ): SkinsJoinResponse
+
+    @PATCH("tournaments/{id}/skins/entries/{entryId}")
+    suspend fun markSkinsEntryPaid(
+        @Path("id") id: String,
+        @Path("entryId") entryId: String,
+        @Body body: MarkSkinsPaidRequest,
+    ): OkResponse
+
+    @DELETE("tournaments/{id}/skins/entries/{entryId}")
+    suspend fun removeSkinsEntry(
+        @Path("id") id: String,
+        @Path("entryId") entryId: String,
+    ): SkinsRemoveResponse
+
+    @POST("tournaments/{id}/skins/entries/{entryId}/payment-intent")
+    suspend fun createSkinsPaymentIntent(
+        @Path("id") id: String,
+        @Path("entryId") entryId: String,
+        @Body body: Map<String, String> = emptyMap(),
+    ): SkinsPaymentIntentResponse
+
+    @POST("tournaments/{id}/skins/entries/{entryId}/confirm-payment")
+    suspend fun confirmSkinsPayment(
+        @Path("id") id: String,
+        @Path("entryId") entryId: String,
+        @Body body: ConfirmSkinsPaymentRequest,
+    ): OkResponse
 
     @POST("tournaments/{id}/announcements")
     suspend fun postTournamentAnnouncement(
