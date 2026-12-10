@@ -26,12 +26,20 @@ data class Tournament(
     val createdAt: Long? = null,
     val filledSpots: Int? = null,
     val myParticipantStatus: String? = null,
+    val skinsEnabled: Boolean? = null,
+    val skinsHoles: Int? = null,
+    val skinsBuyInCents: Int? = null,
+    val skinsVenmoHandle: String? = null,
 ) {
     fun isCreator(userId: String): Boolean = creatorId == userId
     val isOpen: Boolean get() = status == "open"
     val isRegistered: Boolean
         get() = myParticipantStatus in setOf("registered", "checked_in", "waitlist")
     val isWithdrawn: Boolean get() = myParticipantStatus == "withdrawn"
+
+    /** Standalone Skins format, or side game on Stroke Play / Scramble. */
+    val hasSkins: Boolean
+        get() = format == "skins" || (format in SKINS_SIDE_GAME_FORMATS && skinsEnabled == true)
 
     /** Human-readable registration status, matching iOS ParticipantStatus.displayName. */
     val myParticipantStatusLabel: String?
@@ -166,6 +174,7 @@ data class TournamentRegisterRequest(
     val groupName: String? = null,
     val teamName: String? = null,
     val paymentIntentId: String? = null,
+    val joinSkins: Boolean? = null,
 )
 
 data class TournamentRegisterResponse(
@@ -173,6 +182,7 @@ data class TournamentRegisterResponse(
     val participant: TournamentParticipant? = null,
     val teamId: String? = null,
     val waitlisted: Boolean = false,
+    val skinsMessage: String? = null,
     val error: String? = null,
 )
 
@@ -205,14 +215,17 @@ object TournamentGrouping {
     }
 }
 
-val SELECTABLE_TOURNAMENT_FORMATS = listOf("stroke_play", "scramble", "best_ball")
+val SELECTABLE_TOURNAMENT_FORMATS = listOf("stroke_play", "scramble", "best_ball", "skins")
+
+/** Formats that can run Skins as a side game (Scramble scores per team card). */
+val SKINS_SIDE_GAME_FORMATS = listOf("stroke_play", "scramble")
 
 fun tournamentFormatLabel(format: String): String = when (format) {
     "stroke_play" -> "Stroke Play"
     "scramble" -> "Scramble"
     "best_ball" -> "Best Ball"
     "match_play" -> "Match Play (Coming Soon)"
-    "skins" -> "Skins (Coming Soon)"
+    "skins" -> "Skins"
     else -> format.replace('_', ' ').replaceFirstChar { it.uppercase() }
 }
 
@@ -240,6 +253,10 @@ data class CreateTournamentRequest(
     val status: String = "draft",
     val startTime: String? = null,
     val paymentMode: String? = null,
+    val skinsEnabled: Boolean? = null,
+    val skinsHoles: Int? = null,
+    val skinsBuyInCents: Int? = null,
+    val skinsVenmoHandle: String? = null,
 )
 
 data class UpdateTournamentRequest(
@@ -257,6 +274,10 @@ data class UpdateTournamentRequest(
     val status: String? = null,
     val startTime: String? = null,
     val paymentMode: String? = null,
+    val skinsEnabled: Boolean? = null,
+    val skinsHoles: Int? = null,
+    val skinsBuyInCents: Int? = null,
+    val skinsVenmoHandle: String? = null,
 )
 
 data class TournamentMutationResponse(
@@ -394,6 +415,7 @@ data class PendingTournamentPayment(
     val groupName: String?,
     val teamName: String?,
     val teammates: List<TeamInvitePayload>,
+    val joinSkins: Boolean = false,
 )
 
 data class MyTeamResponse(

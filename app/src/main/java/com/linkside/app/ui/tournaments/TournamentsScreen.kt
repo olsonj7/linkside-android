@@ -51,6 +51,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.linkside.app.data.api.PhoneUtils
 import com.linkside.app.data.model.Friend
+import com.linkside.app.data.model.SKINS_SIDE_GAME_FORMATS
 import com.linkside.app.data.model.Tournament
 import com.linkside.app.data.model.TournamentAnnouncement
 import com.linkside.app.data.model.TournamentParticipant
@@ -203,6 +204,7 @@ fun TournamentDetailScreen(
     onManagePrizeHoles: (() -> Unit)? = null,
     onManageGroups: (() -> Unit)? = null,
     onCartSigns: (() -> Unit)? = null,
+    onSkins: (() -> Unit)? = null,
     onPostAnnouncement: (() -> Unit)? = null,
     onConnectStripe: (() -> Unit)? = null,
     onCancelTournament: (() -> Unit)? = null,
@@ -280,6 +282,21 @@ fun TournamentDetailScreen(
                 }
             }
             item { TournamentWeatherCard(tournament = tournament, isSilver = user.isSilver) }
+            if (onSkins != null && (tournament.hasSkins || (isCreator && tournament.format in SKINS_SIDE_GAME_FORMATS))) {
+                item {
+                    HostNavRow(
+                        icon = Icons.Default.EmojiEvents,
+                        title = "Skins",
+                        subtitle = when {
+                            tournament.hasSkins && (tournament.skinsBuyInCents ?: 0) > 0 ->
+                                "Buy-in $${"%.2f".format((tournament.skinsBuyInCents ?: 0) / 100.0)}"
+                            tournament.hasSkins -> "Gross skins · join & results"
+                            else -> "Optional side game for this event"
+                        },
+                        onClick = onSkins,
+                    )
+                }
+            }
             if (isCreator) {
                 if (onManageProducts != null) {
                     item {

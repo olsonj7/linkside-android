@@ -79,10 +79,25 @@ class TournamentLogicTest {
     }
 
     @Test
-    fun selectableFormatsHideMatchPlayAndSkins() {
+    fun selectableFormatsIncludeSkinsHideMatchPlay() {
         assertFalse(SELECTABLE_TOURNAMENT_FORMATS.contains("match_play"))
-        assertFalse(SELECTABLE_TOURNAMENT_FORMATS.contains("skins"))
-        assertEquals("Stroke Play", tournamentFormatLabel("stroke_play"))
+        assertTrue(SELECTABLE_TOURNAMENT_FORMATS.contains("skins"))
+        assertEquals("Skins", tournamentFormatLabel("skins"))
+        assertEquals(listOf("stroke_play", "scramble"), SKINS_SIDE_GAME_FORMATS)
+    }
+
+    @Test
+    fun hasSkinsForStandaloneAndSideGame() {
+        val standalone = Tournament(id = "1", name = "S", courseName = "C", format = "skins")
+        assertTrue(standalone.hasSkins)
+        val sideOn = Tournament(id = "2", name = "S", courseName = "C", format = "stroke_play", skinsEnabled = true)
+        assertTrue(sideOn.hasSkins)
+        val scrambleOn = Tournament(id = "3", name = "S", courseName = "C", format = "scramble", skinsEnabled = true)
+        assertTrue(scrambleOn.hasSkins)
+        val sideOff = Tournament(id = "4", name = "S", courseName = "C", format = "stroke_play", skinsEnabled = false)
+        assertFalse(sideOff.hasSkins)
+        val bestBall = Tournament(id = "5", name = "S", courseName = "C", format = "best_ball", skinsEnabled = true)
+        assertFalse(bestBall.hasSkins)
     }
 
     @Test

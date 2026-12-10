@@ -35,6 +35,7 @@ import com.linkside.app.ui.tournaments.TournamentMyTeamScreen
 import com.linkside.app.ui.tournaments.TournamentPlayerTrackingScreen
 import com.linkside.app.ui.tournaments.TournamentPrizeHolesScreen
 import com.linkside.app.ui.tournaments.TournamentSetupWizardScreen
+import com.linkside.app.ui.tournaments.TournamentSkinsScreen
 import com.linkside.app.ui.tournaments.TournamentSponsorsScreen
 import com.linkside.app.viewmodel.GolfersUiState
 import com.linkside.app.viewmodel.TournamentViewModel
@@ -88,6 +89,7 @@ fun NavGraphBuilder.tournamentPlayerRoutes(
                 onManagePrizeHoles = { nav.navigate(Routes.manageTournamentPrizeHoles(id)) { launchSingleTop = true } },
                 onManageGroups = { nav.navigate(Routes.tournamentGroups(id)) { launchSingleTop = true } },
                 onCartSigns = { nav.navigate(Routes.tournamentCartSigns(id)) { launchSingleTop = true } },
+                onSkins = { nav.navigate(Routes.tournamentSkins(id)) { launchSingleTop = true } },
                 onPostAnnouncement = { showAnnouncement = true },
                 onConnectStripe = {
                     tournamentViewModel.startStripeOnboard { url ->
@@ -154,7 +156,7 @@ fun NavGraphBuilder.tournamentPlayerRoutes(
                     TournamentJoinPrefill.groupName = null
                     nav.safePopBack(fallbackRoute)
                 },
-                onRegister = { productIds, teammates, groupName, teamName ->
+                onRegister = { productIds, teammates, groupName, teamName, joinSkins ->
                     TournamentJoinPrefill.groupName = null
                     tournamentViewModel.registerJoin(
                         id = id,
@@ -162,6 +164,7 @@ fun NavGraphBuilder.tournamentPlayerRoutes(
                         teammates = teammates,
                         groupName = groupName,
                         teamName = teamName,
+                        joinSkins = joinSkins,
                     ) { waitlisted, participant ->
                         if (waitlisted) {
                             Toast.makeText(context, "You’re on the waitlist.", Toast.LENGTH_SHORT).show()
@@ -176,9 +179,9 @@ fun NavGraphBuilder.tournamentPlayerRoutes(
                         }
                     }
                 },
-                onStartPayment = { productIds, teammates, groupName, teamName ->
+                onStartPayment = { productIds, teammates, groupName, teamName, joinSkins ->
                     TournamentJoinPrefill.groupName = null
-                    tournamentViewModel.startPayment(id, productIds, groupName, teamName, teammates)
+                    tournamentViewModel.startPayment(id, productIds, groupName, teamName, teammates, joinSkins)
                 },
                 onPaymentCompleted = {
                     val teammates = tournamentState.pendingPayment?.teammates.orEmpty()
@@ -508,6 +511,23 @@ fun NavGraphBuilder.tournamentPlayerRoutes(
         } else {
             LoadingWithBack(onBack = { nav.popBackStack() })
         }
+    }
+    composable(
+        route = Routes.TournamentSkins,
+        arguments = listOf(navArgument("id") { type = NavType.StringType }),
+    ) { entry ->
+        val tournamentState by tournamentViewModel.uiState.collectAsStateWithLifecycle()
+        val id = entry.arguments?.getString("id").orEmpty().decodeRoute()
+        val tournament = tournamentState.selected?.takeIf { it.id == id }
+            ?: tournamentState.tournaments.firstOrNull { it.id == id }
+        TournamentSkinsScreen(
+            tournamentId = id,
+            canManage = tournament?.isCreator(user.id) == true,
+            onBack = {
+                tournamentViewModel.loadTournament(id)
+                nav.popBackStack()
+            },
+        )
     }
 }
 

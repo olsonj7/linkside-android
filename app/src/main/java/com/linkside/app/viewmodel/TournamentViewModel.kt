@@ -121,6 +121,7 @@ class TournamentViewModel(
         groupName: String? = null,
         teamName: String? = null,
         paymentIntentId: String? = null,
+        joinSkins: Boolean = false,
         onSuccess: (waitlisted: Boolean, participant: TournamentParticipant?) -> Unit = { _, _ -> },
     ) {
         viewModelScope.launch {
@@ -133,6 +134,7 @@ class TournamentViewModel(
                     groupName = groupName,
                     teamName = teamName,
                     paymentIntentId = paymentIntentId,
+                    joinSkins = if (joinSkins) true else null,
                 )
                 val participant = response.participant ?: repository.fetchMyParticipant(id)
                 _uiState.update {
@@ -157,6 +159,7 @@ class TournamentViewModel(
         groupName: String?,
         teamName: String?,
         teammates: List<TeamInvitePayload>,
+        joinSkins: Boolean = false,
     ) {
         viewModelScope.launch {
             _uiState.update { it.copy(isRegistering = true, errorMessage = null) }
@@ -172,6 +175,7 @@ class TournamentViewModel(
                             groupName = groupName,
                             teamName = teamName,
                             teammates = teammates,
+                            joinSkins = joinSkins,
                         ),
                         myParticipant = it.myParticipant?.let { me ->
                             me.copy(teamId = intent.teamId ?: me.teamId)
@@ -193,6 +197,7 @@ class TournamentViewModel(
             groupName = pending.groupName,
             teamName = pending.teamName,
             paymentIntentId = paymentIntentIdFromClientSecret(pending.clientSecret),
+            joinSkins = pending.joinSkins,
             onSuccess = onSuccess,
         )
     }

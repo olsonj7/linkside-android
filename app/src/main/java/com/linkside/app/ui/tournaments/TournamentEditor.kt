@@ -40,9 +40,12 @@ import androidx.compose.ui.unit.dp
 import com.linkside.app.data.model.CreateTournamentRequest
 import com.linkside.app.data.model.GolfCourse
 import com.linkside.app.data.model.SELECTABLE_TOURNAMENT_FORMATS
+import com.linkside.app.data.model.SKINS_SIDE_GAME_FORMATS
 import com.linkside.app.data.model.Tournament
 import com.linkside.app.data.model.TournamentGrouping
 import com.linkside.app.data.model.UpdateTournamentRequest
+import com.linkside.app.data.model.skinsCentsFromDollars
+import com.linkside.app.data.model.skinsDollarsText
 import com.linkside.app.data.model.tournamentFormatLabel
 import com.linkside.app.data.model.tournamentStatusLabel
 import com.linkside.app.ui.theme.LinksideColors
@@ -70,6 +73,10 @@ data class TournamentFormState(
     val startMinute: Int = 0,
     val paymentMode: String = "linkside",
     val status: String = "draft",
+    val skinsEnabled: Boolean = false,
+    val skinsHoles: Int = 18,
+    val skinsBuyInDollars: String = "",
+    val skinsVenmoHandle: String = "",
 ) {
     val canSubmit: Boolean
         get() = name.trim().isNotEmpty() && courseName.trim().isNotEmpty()
@@ -79,10 +86,34 @@ data class TournamentFormState(
 
     val canOpen: Boolean get() = canSubmit && !linksidePayNeedsFee
 
+    val resolvedSkinsBuyInCents: Int?
+        get() = skinsCentsFromDollars(skinsBuyInDollars)
+
+    val skinsSideGameActive: Boolean
+        get() = format == "skins" || (format in SKINS_SIDE_GAME_FORMATS && skinsEnabled)
+
     fun startTimeLabel(): String? {
         if (!hasStartTime) return null
         val time = LocalTime.of(startHour, startMinute)
         return DateTimeFormatter.ofPattern("h:mm a", Locale.US).format(time)
+    }
+
+    private fun skinsPayloadEnabled(): Boolean? = when {
+        format == "skins" -> true
+        format in SKINS_SIDE_GAME_FORMATS -> skinsEnabled
+        else -> false
+    }
+
+    private fun skinsPayloadHoles(): Int? =
+        if (skinsSideGameActive || format == "skins") skinsHoles else null
+
+    private fun skinsPayloadBuyIn(): Int? =
+        if (skinsSideGameActive || format == "skins") resolvedSkinsBuyInCents else null
+
+    private fun skinsPayloadVenmo(): String? {
+        if (!(skinsSideGameActive || format == "skins")) return null
+        val handle = skinsVenmoHandle.trim().removePrefix("@")
+        return handle.ifEmpty { null }
     }
 
     fun toCreateRequest(status: String): CreateTournamentRequest =
@@ -101,6 +132,10 @@ data class TournamentFormState(
             status = status,
             startTime = startTimeLabel(),
             paymentMode = paymentMode,
+            skinsEnabled = skinsPayloadEnabled(),
+            skinsHoles = skinsPayloadHoles(),
+            skinsBuyInCents = skinsPayloadBuyIn(),
+            skinsVenmoHandle = skinsPayloadVenmo(),
         )
 
     fun toUpdateRequest(): UpdateTournamentRequest =
@@ -119,6 +154,10 @@ data class TournamentFormState(
             status = status,
             startTime = startTimeLabel(),
             paymentMode = paymentMode,
+            skinsEnabled = skinsPayloadEnabled(),
+            skinsHoles = skinsPayloadHoles(),
+            skinsBuyInCents = skinsPayloadBuyIn(),
+            skinsVenmoHandle = skinsPayloadVenmo(),
         )
 }
 
@@ -145,6 +184,10 @@ fun Tournament.toFormState(): TournamentFormState {
         startMinute = parsed?.minute ?: 0,
         paymentMode = paymentMode ?: "linkside",
         status = status,
+        skinsEnabled = hasSkins && format != "skins",
+        skinsHoles = skinsHoles ?: 18,
+        skinsBuyInDollars = if ((skinsBuyInCents ?: 0) > 0) skinsDollarsText(skinsBuyInCents!!) else "",
+        skinsVenmoHandle = skinsVenmoHandle.orEmpty(),
     )
 }
 
@@ -232,6 +275,56 @@ fun TournamentEditorFields(
             },
             onSelect = { onChange(state.copy(handicapFormat = it)) },
         )
+        if (state.format in SKINS_SIDE_GAME_FORMATS || state.format == "skins") {
+            FieldLabel("Skins")
+            if (state.format in SKINS_SIDE_GAME_FORMATS) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(LinksideColors.Card)
+                        .clickable { onChange(state.copy(skinsEnabled = !state.skinsEnabled)) }
+                        .padding(14.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("Skins side game", color = LinksideColors.TextPrimary)
+                    Switch(
+                        checked = state.skinsEnabled,
+                        onCheckedChange = { onChange(state.copy(skinsEnabled = it)) },
+                    )
+                }
+            }
+            if (state.format == "skins" || state.skinsEnabled) {
+                FieldLabel("Skins holes")
+                OptionPicker(
+                    options = listOf("9", "18"),
+                    selected = state.skinsHoles.toString(),
+                    label = { it },
+                    onSelect = { onChange(state.copy(skinsHoles = it.toIntOrNull() ?: 18)) },
+                )
+                FieldLabel("Buy-in per ${if (state.format == "scramble") "team" else "golfer"}")
+                OutlinedTextField(
+                    value = state.skinsBuyInDollars,
+                    onValueChange = {
+                        onChange(state.copy(skinsBuyInDollars = it.filter { ch -> ch.isDigit() || ch == '.' }))
+                    },
+                    prefix = { Text("$") },
+                    placeholder = { Text("0") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    supportingText = { Text("0 for a free skins game. Max $1,000.") },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                FieldLabel("Venmo handle (optional)")
+                OutlinedTextField(
+                    value = state.skinsVenmoHandle,
+                    onValueChange = { onChange(state.copy(skinsVenmoHandle = it)) },
+                    prefix = { Text("@") },
+                    placeholder = { Text("handle") },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
     }
     if (EditorSection.Capacity in sections) {
         FieldLabel("Max Players (optional)")

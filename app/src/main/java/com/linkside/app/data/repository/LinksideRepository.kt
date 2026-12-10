@@ -1249,6 +1249,7 @@ class LinksideRepository(
         groupName: String? = null,
         teamName: String? = null,
         paymentIntentId: String? = null,
+        joinSkins: Boolean? = null,
     ): TournamentRegisterResponse {
         val response = runApi {
             api.registerForTournament(
@@ -1259,6 +1260,7 @@ class LinksideRepository(
                     groupName = groupName,
                     teamName = teamName,
                     paymentIntentId = paymentIntentId,
+                    joinSkins = joinSkins,
                 ),
             )
         }
@@ -1266,6 +1268,65 @@ class LinksideRepository(
             throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to register")
         }
         return response
+    }
+
+    suspend fun fetchSkinsGame(id: String): com.linkside.app.data.model.SkinsGame {
+        val response = runApi { api.fetchSkinsGame(id) }
+        if (!response.ok && response.error != null) {
+            throw com.linkside.app.data.api.ApiException(response.error)
+        }
+        return response
+    }
+
+    suspend fun joinSkinsGame(id: String, entrantId: String? = null) {
+        val response = runApi {
+            api.joinSkinsGame(id, com.linkside.app.data.model.JoinSkinsRequest(entrantId))
+        }
+        if (!response.ok) {
+            throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to join skins")
+        }
+    }
+
+    suspend fun markSkinsEntryPaid(id: String, entryId: String, paid: Boolean, method: String = "venmo") {
+        val response = runApi {
+            api.markSkinsEntryPaid(
+                id,
+                entryId,
+                com.linkside.app.data.model.MarkSkinsPaidRequest(paid = paid, paymentMethod = method),
+            )
+        }
+        if (!response.ok) {
+            throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to update payment")
+        }
+    }
+
+    suspend fun removeSkinsEntry(id: String, entryId: String): Boolean {
+        val response = runApi { api.removeSkinsEntry(id, entryId) }
+        if (!response.ok) {
+            throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to remove entry")
+        }
+        return response.refunded == true
+    }
+
+    suspend fun createSkinsPaymentIntent(id: String, entryId: String): com.linkside.app.data.model.SkinsPaymentIntentResponse {
+        val response = runApi { api.createSkinsPaymentIntent(id, entryId) }
+        if (!response.ok || response.clientSecret.isNullOrBlank() || response.paymentIntentId.isNullOrBlank()) {
+            throw com.linkside.app.data.api.ApiException(response.error ?: "Failed to start payment")
+        }
+        return response
+    }
+
+    suspend fun confirmSkinsPayment(id: String, entryId: String, paymentIntentId: String) {
+        val response = runApi {
+            api.confirmSkinsPayment(
+                id,
+                entryId,
+                com.linkside.app.data.model.ConfirmSkinsPaymentRequest(paymentIntentId),
+            )
+        }
+        if (!response.ok) {
+            throw com.linkside.app.data.api.ApiException(response.error ?: "Payment not confirmed yet")
+        }
     }
 
     suspend fun fetchTournamentGroups(id: String): List<TournamentParticipant> {
