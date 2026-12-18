@@ -414,7 +414,7 @@ private fun WolfScorecardLinksCard(
                             }
                             if (player.linkedManually == true) {
                                 DropdownMenuItem(
-                                    text = { Text("Match by name automatically") },
+                                    text = { Text("Match automatically") },
                                     onClick = {
                                         expanded = false
                                         onLink(player.id, null)

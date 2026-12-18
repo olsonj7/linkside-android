@@ -80,6 +80,7 @@ fun HoleByHoleEntryScreen(
         total: Int,
         courseRating: Double?,
         courseSlope: Double?,
+        golferKey: String?,
     ) -> Unit,
 ) {
     val roundHoles = (teeTime.holesCount ?: 18).coerceIn(9, 18)
@@ -92,11 +93,13 @@ fun HoleByHoleEntryScreen(
             .sortedByDescending { it.isHost == true }
     }
     var selectedIndex by remember { mutableIntStateOf(0) }
+    val selectedInvite = yesPlayers.getOrNull(selectedIndex)
     val playerName = if (isTeamFormat) {
         teamLabel
     } else {
-        yesPlayers.getOrNull(selectedIndex)?.name ?: user.displayName
+        selectedInvite?.name ?: user.displayName
     }
+    val golferKey = if (isTeamFormat) null else (selectedInvite?.golferKey ?: user.id.takeIf { it.isNotBlank() }?.let { "user:$it" })
 
     var scoresByPlayer by remember { mutableStateOf(List(maxOf(yesPlayers.size, 1)) { mutableMapOf<Int, String>() }) }
     var totalOverride by remember { mutableStateOf(List(maxOf(yesPlayers.size, 1)) { "" }) }
@@ -154,7 +157,12 @@ fun HoleByHoleEntryScreen(
             if (slope != null) slopeText = slope.toInt().toString()
         }
         yesPlayers.forEachIndexed { index, invite ->
-            val card = scorecards.firstOrNull { it.playerName == invite.name && it.playerName != "_specs_" }
+            val key = invite.golferKey
+            val keyed = key?.let { k -> scorecards.lastOrNull { it.golferKey == k } }
+            val card = keyed
+                ?: scorecards.lastOrNull {
+                    it.golferKey == null && it.playerName == invite.name && it.playerName != "_specs_"
+                }
             if (card != null && scoresByPlayer.indices.contains(index)) {
                 val map = scoresByPlayer[index].toMutableMap()
                 card.holes.orEmpty().forEach { hole ->
@@ -222,6 +230,7 @@ fun HoleByHoleEntryScreen(
                                     total,
                                     ratingText.toDoubleOrNull(),
                                     slopeText.toDoubleOrNull(),
+                                    golferKey,
                                 )
                             },
                             enabled = !isSaving,
@@ -382,7 +391,16 @@ fun HoleByHoleEntryScreen(
                     val holes = (1..roundHoles).map { hole ->
                         ScorecardHole(hole, holePars[hole], strokes(hole), holeHandicaps[hole])
                     }
-                    onSave(playerName, holes, front9, back9, total, ratingText.toDoubleOrNull(), slopeText.toDoubleOrNull())
+                    onSave(
+                        playerName,
+                        holes,
+                        front9,
+                        back9,
+                        total,
+                        ratingText.toDoubleOrNull(),
+                        slopeText.toDoubleOrNull(),
+                        golferKey,
+                    )
                 },
             )
             Spacer(Modifier.height(16.dp))

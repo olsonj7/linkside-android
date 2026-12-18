@@ -118,4 +118,29 @@ class WolfLogicTest {
         assertEquals(true, game.players[1].linkedManually)
         assertEquals("Back 9", WolfHoleSpan.fromGame(game))
     }
+
+    @Test
+    fun decodesLinkedByKey() {
+        val json = """
+        {
+          "ok": true,
+          "game": {
+            "id": "wg1",
+            "teeTimeId": "42",
+            "holeCount": 9,
+            "startHole": 10,
+            "revision": 1,
+            "players": [
+              {"id":"p1","name":"Mike Smith","scorecardName":"Mikey","linkedManually":false,"linkedByKey":true}
+            ],
+            "holes": [],
+            "totals": {},
+            "completedHoles": 0
+          }
+        }
+        """.trimIndent()
+        val response = moshi.adapter(WolfGameResponse::class.java).fromJson(json)!!
+        assertEquals(true, response.game!!.players[0].linkedByKey)
+        assertEquals("Mikey", response.game!!.players[0].scorecardName)
+    }
 }

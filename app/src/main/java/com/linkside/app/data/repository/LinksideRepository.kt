@@ -997,6 +997,7 @@ class LinksideRepository(
         total: Int,
         courseRating: Double? = null,
         courseSlope: Double? = null,
+        golferKey: String? = null,
     ): TeeTimeScorecard {
         val response = runApi {
             api.addManualScorecard(
@@ -1009,6 +1010,7 @@ class LinksideRepository(
                     total = total,
                     courseRating = courseRating,
                     courseSlope = courseSlope,
+                    golferKey = golferKey,
                 ),
             )
         }

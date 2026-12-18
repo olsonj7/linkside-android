@@ -10,6 +10,8 @@ data class WolfPlayer(
     /** Linked round scorecard name; null = unmatched. */
     val scorecardName: String? = null,
     val linkedManually: Boolean? = null,
+    /** True when the server matched via golfer_key (not shown to the user). */
+    val linkedByKey: Boolean? = null,
 )
 
 data class WolfHole(

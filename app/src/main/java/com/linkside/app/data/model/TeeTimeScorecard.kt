@@ -14,6 +14,8 @@ data class TeeTimeScorecard(
     @Json(name = "tee_time_id") val teeTimeId: String = "",
     @Json(name = "uploaded_by") val uploadedBy: String = "",
     @Json(name = "player_name") val playerName: String? = null,
+    /** `user:<id>` / `phone:<E.164>`; null for older, team, or guest cards. */
+    @Json(name = "golfer_key") val golferKey: String? = null,
     val holes: List<ScorecardHole>? = null,
     val front9: Int? = null,
     val back9: Int? = null,

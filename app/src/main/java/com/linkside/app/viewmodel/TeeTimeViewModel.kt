@@ -552,13 +552,14 @@ class TeeTimeViewModel(
         total: Int,
         courseRating: Double? = null,
         courseSlope: Double? = null,
+        golferKey: String? = null,
         onSuccess: () -> Unit = {},
     ) {
         viewModelScope.launch {
             _uiState.update { it.copy(isSavingScorecard = true, errorMessage = null) }
             try {
                 repository.addManualScorecard(
-                    teeTimeId, playerName, holes, front9, back9, total, courseRating, courseSlope,
+                    teeTimeId, playerName, holes, front9, back9, total, courseRating, courseSlope, golferKey,
                 )
                 val cards = repository.fetchTeeTimeScorecards(teeTimeId)
                 _uiState.update {

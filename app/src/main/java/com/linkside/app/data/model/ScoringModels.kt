@@ -8,6 +8,8 @@ data class ManualScorecardRequest(
     val total: Int,
     val courseRating: Double? = null,
     val courseSlope: Double? = null,
+    /** Omit for team-format / guest cards. */
+    val golferKey: String? = null,
 )
 
 data class ScorecardResponse(
@@ -44,7 +46,62 @@ data class ScorecardPlayerDraft(
     val back9: Int? = null,
     val total: Int? = null,
     val illegibleHoles: List<Int> = emptyList(),
+    /** Which tee-time golfer this scanned card belongs to; null = Guest. */
+    val golferKey: String? = null,
 )
+
+/** Tee-time golfer a scanned card can be assigned to (iOS ScorecardGolfer). */
+data class ScorecardGolfer(
+    val key: String,
+    val name: String,
+)
+
+/**
+ * Pre-picks [ScorecardPlayerDraft.golferKey] when the name on the card matches exactly one
+ * golfer (full name, else first name) and no other card claims them.
+ */
+fun prefillScanDraftGolferKeys(
+    drafts: List<ScorecardPlayerDraft>,
+    golfers: List<ScorecardGolfer>,
+): List<ScorecardPlayerDraft> {
+    fun norm(s: String) = s.lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() }.joinToString(" ")
+    fun first(s: String) = norm(s).substringBefore(' ')
+    val guesses: List<String?> = drafts.map { draft ->
+        val name = norm(draft.playerName)
+        if (name.isEmpty()) return@map null
+        val exact = golfers.filter { norm(it.name) == name }
+        when {
+            exact.size == 1 -> exact[0].key
+            exact.isNotEmpty() -> null
+            else -> {
+                val byFirst = golfers.filter { first(it.name) == first(name) }
+                if (byFirst.size == 1) byFirst[0].key else null
+            }
+        }
+    }
+    return drafts.mapIndexed { idx, draft ->
+        if (draft.golferKey != null) return@mapIndexed draft
+        val key = guesses[idx] ?: return@mapIndexed draft
+        if (guesses.count { it == key } != 1) return@mapIndexed draft
+        draft.copy(golferKey = key)
+    }
+}
+
+fun Invite.toScorecardGolfer(): ScorecardGolfer? {
+    val key = golferKey ?: return null
+    if (name.isBlank()) return null
+    return ScorecardGolfer(key = key, name = name)
+}
+
+/** Unique golfers for the scan review picker (first occurrence of each key wins). */
+fun List<Invite>.toScorecardGolfers(): List<ScorecardGolfer> {
+    val seen = linkedSetOf<String>()
+    return mapNotNull { invite ->
+        val g = invite.toScorecardGolfer() ?: return@mapNotNull null
+        if (!seen.add(g.key)) return@mapNotNull null
+        g
+    }
+}
 
 data class ScorecardSpecsResponse(
     val ok: Boolean,

@@ -55,6 +55,7 @@ import com.linkside.app.data.location.LocationHelper
 import com.linkside.app.data.model.Friend
 import com.linkside.app.data.model.ManualInvite
 import com.linkside.app.data.model.User
+import com.linkside.app.data.model.toScorecardGolfers
 import com.linkside.app.data.prefs.ProfilePreferences
 import com.linkside.app.auth.GoogleSignInHelper
 import android.os.Build
@@ -1262,6 +1263,7 @@ fun MainTabShell(
                         onSaveScanDrafts = { drafts -> teeTimeViewModel.saveScanDrafts(id, drafts) },
                         onDismissScanDrafts = { teeTimeViewModel.clearScanDrafts() },
                         scanDrafts = teeTimeState.scanDrafts,
+                        golfers = teeTime?.invites.orEmpty().toScorecardGolfers(),
                         currentUserId = user.id,
                         user = user,
                         isScanning = teeTimeState.isScanningScorecard,
@@ -1286,7 +1288,7 @@ fun MainTabShell(
                             repository = app.linksideRepository,
                             isSaving = teeTimeState.isSavingScorecard,
                             onBack = { homeNav.safePopBack(Routes.HomeMain) },
-                            onSave = { name, holes, front9, back9, total, rating, slope ->
+                            onSave = { name, holes, front9, back9, total, rating, slope, golferKey ->
                                 teeTimeViewModel.saveManualScorecard(
                                     teeTimeId = id,
                                     playerName = name,
@@ -1296,6 +1298,7 @@ fun MainTabShell(
                                     total = total,
                                     courseRating = rating,
                                     courseSlope = slope,
+                                    golferKey = golferKey,
                                 ) { homeNav.safePopBack(Routes.HomeMain) }
                             },
                         )
@@ -2001,6 +2004,7 @@ fun MainTabShell(
                         onSaveScanDrafts = { drafts -> teeTimeViewModel.saveScanDrafts(id, drafts) },
                         onDismissScanDrafts = { teeTimeViewModel.clearScanDrafts() },
                         scanDrafts = teeTimeState.scanDrafts,
+                        golfers = teeTime?.invites.orEmpty().toScorecardGolfers(),
                         currentUserId = user.id,
                         user = user,
                         isScanning = teeTimeState.isScanningScorecard,
@@ -2025,7 +2029,7 @@ fun MainTabShell(
                             repository = app.linksideRepository,
                             isSaving = teeTimeState.isSavingScorecard,
                             onBack = { profileNav.safePopBack("profile_main") },
-                            onSave = { name, holes, front9, back9, total, rating, slope ->
+                            onSave = { name, holes, front9, back9, total, rating, slope, golferKey ->
                                 teeTimeViewModel.saveManualScorecard(
                                     teeTimeId = id,
                                     playerName = name,
@@ -2035,6 +2039,7 @@ fun MainTabShell(
                                     total = total,
                                     courseRating = rating,
                                     courseSlope = slope,
+                                    golferKey = golferKey,
                                 ) { profileNav.safePopBack("profile_main") }
                             },
                         )
