@@ -55,6 +55,7 @@ import com.linkside.app.data.location.LocationHelper
 import com.linkside.app.data.model.Friend
 import com.linkside.app.data.model.ManualInvite
 import com.linkside.app.data.model.User
+import com.linkside.app.data.model.toScorecardGolfers
 import com.linkside.app.data.prefs.ProfilePreferences
 import com.linkside.app.auth.GoogleSignInHelper
 import android.os.Build
@@ -109,6 +110,9 @@ import com.linkside.app.ui.teetimes.RoundSummaryScreen
 import com.linkside.app.ui.teetimes.ScorecardViewerScreen
 import com.linkside.app.ui.teetimes.TeeTimeChatScreen
 import com.linkside.app.ui.teetimes.TeeTimeDetailScreen
+import com.linkside.app.ui.teetimes.WolfGameScreen
+import com.linkside.app.viewmodel.WolfGameViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.linkside.app.ui.tournaments.TournamentJoinPrefill
 import com.linkside.app.ui.tournaments.TournamentsScreen
 import com.linkside.app.ui.trips.TripChatScreen
@@ -897,6 +901,7 @@ fun MainTabShell(
                             },
                             onViewScorecards = { homeNav.navigate(Routes.scorecards(id)) },
                             onEnterScores = { homeNav.navigate(Routes.enterScores(id)) },
+                            onWolf = { homeNav.navigate(Routes.wolfGame(id)) },
                             handicaps = teeTimeState.teeTimeHandicaps[id].orEmpty(),
                             onShareRound = { homeNav.navigate(Routes.roundSummary(id)) },
                             onCancelTeeTime = {
@@ -1258,6 +1263,7 @@ fun MainTabShell(
                         onSaveScanDrafts = { drafts -> teeTimeViewModel.saveScanDrafts(id, drafts) },
                         onDismissScanDrafts = { teeTimeViewModel.clearScanDrafts() },
                         scanDrafts = teeTimeState.scanDrafts,
+                        golfers = teeTime?.invites.orEmpty().toScorecardGolfers(),
                         currentUserId = user.id,
                         user = user,
                         isScanning = teeTimeState.isScanningScorecard,
@@ -1282,7 +1288,7 @@ fun MainTabShell(
                             repository = app.linksideRepository,
                             isSaving = teeTimeState.isSavingScorecard,
                             onBack = { homeNav.safePopBack(Routes.HomeMain) },
-                            onSave = { name, holes, front9, back9, total, rating, slope ->
+                            onSave = { name, holes, front9, back9, total, rating, slope, golferKey ->
                                 teeTimeViewModel.saveManualScorecard(
                                     teeTimeId = id,
                                     playerName = name,
@@ -1292,12 +1298,32 @@ fun MainTabShell(
                                     total = total,
                                     courseRating = rating,
                                     courseSlope = slope,
+                                    golferKey = golferKey,
                                 ) { homeNav.safePopBack(Routes.HomeMain) }
                             },
                         )
                     } else {
                         LoadingWithBack(onBack = { homeNav.safePopBack(Routes.HomeMain) })
                     }
+                }
+                composable(
+                    route = Routes.WolfGame,
+                    arguments = listOf(navArgument("id") { type = NavType.StringType }),
+                ) { entry ->
+                    val id = entry.arguments?.getString("id").orEmpty().decodeRoute()
+                    val teeTime = teeTimeState.teeTimes.firstOrNull { it.id == id }
+                    LaunchedEffect(id) {
+                        if (teeTime == null) teeTimeViewModel.refreshTeeTime(id)
+                    }
+                    val wolfVm: WolfGameViewModel = viewModel(
+                        key = "wolf-$id",
+                        factory = WolfGameViewModel.Factory(app.linksideRepository, id),
+                    )
+                    WolfGameScreen(
+                        viewModel = wolfVm,
+                        holesCount = teeTime?.holesCount ?: 18,
+                        onBack = { homeNav.popBackStack() },
+                    )
                 }
                 composable(
                     route = Routes.RoundSummary,
@@ -1922,6 +1948,7 @@ fun MainTabShell(
                             },
                             onViewScorecards = { profileNav.navigate(Routes.scorecards(id)) },
                             onEnterScores = { profileNav.navigate(Routes.enterScores(id)) },
+                            onWolf = { profileNav.navigate(Routes.wolfGame(id)) },
                             handicaps = teeTimeState.teeTimeHandicaps[id].orEmpty(),
                             onShareRound = { profileNav.navigate(Routes.roundSummary(id)) },
                             onBumpInvite = { invite ->
@@ -1977,6 +2004,7 @@ fun MainTabShell(
                         onSaveScanDrafts = { drafts -> teeTimeViewModel.saveScanDrafts(id, drafts) },
                         onDismissScanDrafts = { teeTimeViewModel.clearScanDrafts() },
                         scanDrafts = teeTimeState.scanDrafts,
+                        golfers = teeTime?.invites.orEmpty().toScorecardGolfers(),
                         currentUserId = user.id,
                         user = user,
                         isScanning = teeTimeState.isScanningScorecard,
@@ -2001,7 +2029,7 @@ fun MainTabShell(
                             repository = app.linksideRepository,
                             isSaving = teeTimeState.isSavingScorecard,
                             onBack = { profileNav.safePopBack("profile_main") },
-                            onSave = { name, holes, front9, back9, total, rating, slope ->
+                            onSave = { name, holes, front9, back9, total, rating, slope, golferKey ->
                                 teeTimeViewModel.saveManualScorecard(
                                     teeTimeId = id,
                                     playerName = name,
@@ -2011,12 +2039,32 @@ fun MainTabShell(
                                     total = total,
                                     courseRating = rating,
                                     courseSlope = slope,
+                                    golferKey = golferKey,
                                 ) { profileNav.safePopBack("profile_main") }
                             },
                         )
                     } else {
                         LoadingWithBack(onBack = { profileNav.safePopBack("profile_main") })
                     }
+                }
+                composable(
+                    route = Routes.WolfGame,
+                    arguments = listOf(navArgument("id") { type = NavType.StringType }),
+                ) { entry ->
+                    val id = entry.arguments?.getString("id").orEmpty().decodeRoute()
+                    val teeTime = teeTimeState.teeTimes.firstOrNull { it.id == id }
+                    LaunchedEffect(id) {
+                        if (teeTime == null) teeTimeViewModel.refreshTeeTime(id)
+                    }
+                    val wolfVm: WolfGameViewModel = viewModel(
+                        key = "wolf-profile-$id",
+                        factory = WolfGameViewModel.Factory(app.linksideRepository, id),
+                    )
+                    WolfGameScreen(
+                        viewModel = wolfVm,
+                        holesCount = teeTime?.holesCount ?: 18,
+                        onBack = { profileNav.popBackStack() },
+                    )
                 }
                 composable(
                     route = Routes.RoundSummary,

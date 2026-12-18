@@ -44,6 +44,18 @@ data class Invite(
         val invitePhone = phone?.let { com.linkside.app.data.api.PhoneUtils.normalizePhone(it) }
         return userPhone != null && invitePhone != null && userPhone == invitePhone
     }
+
+    /**
+     * Stable identity for this golfer on the tee time (`user:<id>` or `phone:<E.164>`),
+     * saved on their scorecards so Wolf (and similar) match by golfer instead of card name.
+     */
+    val golferKey: String?
+        get() {
+            val uid = userId?.takeIf { it.isNotBlank() }
+            if (uid != null) return "user:$uid"
+            val p = phone?.takeIf { it.isNotBlank() } ?: return null
+            return "phone:${com.linkside.app.data.api.PhoneUtils.normalizePhone(p)}"
+        }
 }
 
 data class TeeTime(

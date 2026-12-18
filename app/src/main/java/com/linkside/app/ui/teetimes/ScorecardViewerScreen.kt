@@ -5,6 +5,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,12 +17,15 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,10 +36,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.linkside.app.data.model.ScorecardGolfer
 import com.linkside.app.data.model.ScorecardHole
 import com.linkside.app.data.model.ScorecardPlayerDraft
 import com.linkside.app.data.model.TeeTimeScorecard
 import com.linkside.app.data.model.User
+import com.linkside.app.data.model.prefillScanDraftGolferKeys
 import com.linkside.app.ui.components.LinksideTopAppBar
 import com.linkside.app.ui.components.PrimaryButton
 import com.linkside.app.ui.components.SecondaryButton
@@ -59,6 +65,7 @@ fun ScorecardViewerScreen(
     onSaveScanDrafts: ((List<ScorecardPlayerDraft>) -> Unit)? = null,
     onDismissScanDrafts: () -> Unit = {},
     scanDrafts: List<ScorecardPlayerDraft> = emptyList(),
+    golfers: List<ScorecardGolfer> = emptyList(),
     currentUserId: String? = null,
     user: User? = null,
     isScanning: Boolean = false,
@@ -216,22 +223,63 @@ fun ScorecardViewerScreen(
     }
 
     if (scanDrafts.isNotEmpty()) {
+        var editableDrafts by remember(scanDrafts, golfers) {
+            mutableStateOf(prefillScanDraftGolferKeys(scanDrafts, golfers))
+        }
+        LaunchedEffect(scanDrafts, golfers) {
+            editableDrafts = prefillScanDraftGolferKeys(scanDrafts, golfers)
+        }
         AlertDialog(
             onDismissRequest = onDismissScanDrafts,
             title = { Text("Review scanned scores") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    scanDrafts.forEach { draft ->
-                        Text(
-                            "${draft.playerName.ifBlank { "Player" }} — ${draft.total ?: "?"} (${draft.illegibleHoles.size} unclear holes)",
-                            color = LinksideColors.TextPrimary,
-                        )
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        if (editableDrafts.size == 1) {
+                            "Found 1 player. Pick the golfer so Wolf can match the card."
+                        } else {
+                            "Found ${editableDrafts.size} players. Assign each card to a golfer before saving."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = LinksideColors.TextSecondary,
+                    )
+                    editableDrafts.forEachIndexed { index, draft ->
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                "${draft.playerName.ifBlank { "Player" }} — ${draft.total ?: "?"} (${draft.illegibleHoles.size} unclear holes)",
+                                color = LinksideColors.TextPrimary,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            if (golfers.isNotEmpty()) {
+                                ScanGolferPicker(
+                                    selectedKey = draft.golferKey,
+                                    golfers = golfers,
+                                    takenKeys = editableDrafts.mapIndexedNotNull { i, d ->
+                                        if (i != index) d.golferKey else null
+                                    }.toSet(),
+                                    onSelect = { key ->
+                                        editableDrafts = editableDrafts.toMutableList().also { list ->
+                                            val updated = list[index].copy(golferKey = key)
+                                            list[index] = if (
+                                                key != null &&
+                                                list[index].playerName.isBlank()
+                                            ) {
+                                                val name = golfers.firstOrNull { it.key == key }?.name
+                                                if (name != null) updated.copy(playerName = name) else updated
+                                            } else {
+                                                updated
+                                            }
+                                        }
+                                    },
+                                )
+                            }
+                        }
                     }
                 }
             },
             confirmButton = {
                 TextButton(
-                    onClick = { onSaveScanDrafts?.invoke(scanDrafts) },
+                    onClick = { onSaveScanDrafts?.invoke(editableDrafts) },
                     enabled = !isSaving && onSaveScanDrafts != null,
                 ) { Text(if (isSaving) "Saving…" else "Save", color = LinksideColors.AccentLabel) }
             },
@@ -239,6 +287,48 @@ fun ScorecardViewerScreen(
                 TextButton(onClick = onDismissScanDrafts) { Text("Cancel", color = LinksideColors.TextSecondary) }
             },
         )
+    }
+}
+
+@Composable
+private fun ScanGolferPicker(
+    selectedKey: String?,
+    golfers: List<ScorecardGolfer>,
+    takenKeys: Set<String>,
+    onSelect: (String?) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val label = when {
+        selectedKey == null -> "Guest (not on this tee time)"
+        else -> golfers.firstOrNull { it.key == selectedKey }?.name ?: "Golfer"
+    }
+    Box {
+        Text(
+            "Golfer: $label",
+            color = LinksideColors.AccentLabel,
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier
+                .clickable { expanded = true }
+                .padding(vertical = 4.dp),
+        )
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenuItem(
+                text = { Text("Guest (not on this tee time)") },
+                onClick = {
+                    expanded = false
+                    onSelect(null)
+                },
+            )
+            golfers.filter { it.key == selectedKey || it.key !in takenKeys }.forEach { golfer ->
+                DropdownMenuItem(
+                    text = { Text(golfer.name) },
+                    onClick = {
+                        expanded = false
+                        onSelect(golfer.key)
+                    },
+                )
+            }
+        }
     }
 }
 

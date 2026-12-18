@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.EventAvailable
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.SportsGolf
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Divider
@@ -117,6 +118,7 @@ fun TeeTimeDetailScreen(
     onSendPendingInvites: (() -> Unit)? = null,
     onViewScorecards: (() -> Unit)? = null,
     onEnterScores: (() -> Unit)? = null,
+    onWolf: (() -> Unit)? = null,
     handicaps: Map<String, Double> = emptyMap(),
     onShareRound: (() -> Unit)? = null,
     onCancelTeeTime: (() -> Unit)? = null,
@@ -143,9 +145,10 @@ fun TeeTimeDetailScreen(
     val isHost = teeTime.creatorId == user.id
     val isTripTeeTime = !teeTime.tripId.isNullOrBlank()
     val canEdit = isHost && onEdit != null
-    val canManageInvitees = isHost && onManageInvitees != null && (!teeTime.isPast() || isTripTeeTime)
-    // Host can act on each invitee (bump / delegate / re-invite / remove) on standalone tee times.
-    val canActOnInvites = isHost && !isTripTeeTime && !teeTime.isPast()
+    // Host Edit stays after the start so late YESes / walk-ons can be fixed for scoring and Wolf (iOS parity).
+    val canManageInvitees = isHost && onManageInvitees != null
+    // Host can act on each invitee (bump / delegate / re-invite / remove) on standalone tee times, including after start.
+    val canActOnInvites = isHost && !isTripTeeTime
     var showCancelConfirm by remember { mutableStateOf(false) }
     var showDisableAutopilotAlert by remember { mutableStateOf(false) }
     var rsvpNoteStatus by remember { mutableStateOf<InviteStatus?>(null) }
@@ -506,6 +509,16 @@ fun TeeTimeDetailScreen(
                         title = "Share Your Round",
                         icon = Icons.Default.EmojiEvents,
                         onClick = onShareRound,
+                    )
+                }
+            }
+
+            if (onWolf != null) {
+                item {
+                    ActionRow(
+                        title = "Wolf · 4-player side game",
+                        icon = Icons.Default.SportsGolf,
+                        onClick = onWolf,
                     )
                 }
             }
