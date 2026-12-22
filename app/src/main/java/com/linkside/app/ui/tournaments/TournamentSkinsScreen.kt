@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -22,6 +24,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -50,8 +54,13 @@ import com.linkside.app.data.model.SKINS_SIDE_GAME_FORMATS
 import com.linkside.app.data.model.SkinsEntrant
 import com.linkside.app.data.model.SkinsEntry
 import com.linkside.app.data.model.SkinsGame
+import com.linkside.app.data.model.SkinsPaymentFilter
+import com.linkside.app.data.model.SkinsPayments
 import com.linkside.app.data.model.TournamentSkins
+import com.linkside.app.data.model.skinsEntrantClaimed
 import com.linkside.app.data.model.skinsEntrantStatusLabel
+import com.linkside.app.data.model.skinsFilteredEntrants
+import com.linkside.app.data.model.skinsMethodWord
 import com.linkside.app.data.model.skinsMoney
 import com.linkside.app.ui.components.LinksideTopAppBar
 import com.linkside.app.ui.components.PrimaryButton
@@ -77,6 +86,7 @@ fun TournamentSkinsScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var entryToRemove by remember { mutableStateOf<SkinsEntry?>(null) }
+    var paymentFilter by remember { mutableStateOf(SkinsPaymentFilter.ALL) }
 
     LaunchedEffect(tournamentId) { viewModel.load() }
 
@@ -170,15 +180,30 @@ fun TournamentSkinsScreen(
                                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                                 }
                             },
+                            onClaimPaid = { entryId, claimed, method ->
+                                viewModel.claimPaid(entryId, claimed, method)
+                            },
                             venmoUrl = { note -> viewModel.venmoUrl(note) },
                         )
                     }
                 }
                 game != null && game.isHost -> {
+                    game.payments?.takeIf { it.joinedCount > 0 && game.settings.buyInCents > 0 }?.let { payments ->
+                        item {
+                            HostPaymentsCard(
+                                payments = payments,
+                                filter = paymentFilter,
+                                isBusy = state.isBusy,
+                                onFilter = { paymentFilter = it },
+                                onRemind = { viewModel.remindUnpaid() },
+                            )
+                        }
+                    }
                     item {
                         HostEntrantsCard(
                             game = game,
                             unitWord = unitWord,
+                            filter = paymentFilter,
                             isBusy = state.isBusy,
                             onAdd = { viewModel.join(it) },
                             onMarkPaid = { entryId, paid, method -> viewModel.markPaid(entryId, paid, method) },
@@ -375,6 +400,7 @@ private fun MyEntryCard(
     onLeave: (SkinsEntry) -> Unit,
     onPayCard: (String) -> Unit,
     onPayVenmo: (String) -> Unit,
+    onClaimPaid: (entryId: String, claimed: Boolean, method: String) -> Unit,
     venmoUrl: (String) -> String?,
 ) {
     SkinsCard {
@@ -409,11 +435,39 @@ private fun MyEntryCard(
                         Text("Pay on Venmo (@${game.settings.venmoHandle.orEmpty()})")
                     }
                 }
+                if (entry.claimedPaid == true) {
+                    Text(
+                        "You told the organizer you paid (${skinsMethodWord(entry.claimedMethod)}). Waiting for them to confirm.",
+                        color = LinksideColors.Terracotta,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    TextButton(
+                        onClick = { onClaimPaid(entry.id, false, "venmo") },
+                        enabled = !isBusy,
+                    ) {
+                        Text("I haven't paid after all")
+                    }
+                } else {
+                    if (!game.settings.venmoHandle.isNullOrBlank()) {
+                        TextButton(
+                            onClick = { onClaimPaid(entry.id, true, "venmo") },
+                            enabled = !isBusy,
+                        ) {
+                            Text("I paid on Venmo")
+                        }
+                    }
+                    TextButton(
+                        onClick = { onClaimPaid(entry.id, true, "cash") },
+                        enabled = !isBusy,
+                    ) {
+                        Text("I paid cash")
+                    }
+                }
                 Text(
                     if (game.settings.payInApp) {
-                        "Paying by card adds a small processing fee. Venmo or cash payments are marked paid by the organizer."
+                        "Paying by card adds a small processing fee. Venmo or cash payments are marked paid by the organizer. Tap \"I paid\" after you send it so they know to check."
                     } else {
-                        "Pay the organizer directly; they'll mark you paid."
+                        "Pay the organizer directly, then tap \"I paid\" so they know to check. They'll mark you paid."
                     },
                     color = LinksideColors.TextSecondary,
                     style = MaterialTheme.typography.bodySmall,
@@ -448,9 +502,67 @@ private fun MyEntryCard(
 }
 
 @Composable
+private fun HostPaymentsCard(
+    payments: SkinsPayments,
+    filter: SkinsPaymentFilter,
+    isBusy: Boolean,
+    onFilter: (SkinsPaymentFilter) -> Unit,
+    onRemind: () -> Unit,
+) {
+    SkinsCard {
+        Text("Buy-ins", fontWeight = FontWeight.SemiBold, color = LinksideColors.TextPrimary)
+        ResultRow("Paid", "${payments.paidCount} of ${payments.joinedCount}")
+        ResultRow("Collected", skinsMoney(payments.collectedCents))
+        if (payments.outstandingCents > 0) {
+            ResultRow("Still out", skinsMoney(payments.outstandingCents))
+        }
+        if (payments.claimedCount > 0) {
+            Text(
+                "${payments.claimedCount} ${if (payments.claimedCount == 1) "says" else "say"} they paid. Confirm them in the list below.",
+                color = LinksideColors.Terracotta,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            listOf(
+                SkinsPaymentFilter.ALL to "All",
+                SkinsPaymentFilter.UNPAID to "Unpaid",
+                SkinsPaymentFilter.CLAIMED to "Says paid",
+                SkinsPaymentFilter.PAID to "Paid",
+            ).forEach { (option, label) ->
+                FilterChip(
+                    selected = option == filter,
+                    onClick = { onFilter(option) },
+                    enabled = !isBusy,
+                    label = { Text(label) },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = LinksideColors.Accent,
+                        selectedLabelColor = LinksideColors.OnGold,
+                    ),
+                )
+            }
+        }
+        if (payments.unpaidCount > 0) {
+            PrimaryButton(
+                title = "Remind ${payments.unpaidCount} unpaid",
+                onClick = onRemind,
+                enabled = !isBusy,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
+@Composable
 private fun HostEntrantsCard(
     game: SkinsGame,
     unitWord: String,
+    filter: SkinsPaymentFilter,
     isBusy: Boolean,
     onAdd: (String) -> Unit,
     onMarkPaid: (entryId: String, paid: Boolean, method: String) -> Unit,
@@ -458,12 +570,16 @@ private fun HostEntrantsCard(
 ) {
     SkinsCard {
         val playing = game.entrants.count { it.competing }
+        val shown = skinsFilteredEntrants(game.entrants, game.settings.buyInCents, filter)
         Text(
             "Entries · $playing playing",
             fontWeight = FontWeight.SemiBold,
             color = LinksideColors.TextPrimary,
         )
-        game.entrants.forEach { entrant ->
+        if (shown.isEmpty()) {
+            Text("No one in this group.", color = LinksideColors.TextSecondary)
+        }
+        shown.forEach { entrant ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -551,6 +667,24 @@ private fun EntrantActions(
                         },
                     )
                 } else {
+                    if (skinsEntrantClaimed(entrant) || entry.claimedPaid == true) {
+                        val claimedMethod = entry.claimedMethod ?: "venmo"
+                        val claimedWord = skinsMethodWord(claimedMethod).replaceFirstChar { it.uppercase() }
+                        DropdownMenuItem(
+                            text = { Text("Confirm paid · $claimedWord") },
+                            onClick = {
+                                expanded = false
+                                onMarkPaid(entry.id, true, claimedMethod)
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Didn't get it") },
+                            onClick = {
+                                expanded = false
+                                onMarkPaid(entry.id, false, "venmo")
+                            },
+                        )
+                    }
                     DropdownMenuItem(
                         text = { Text("Mark paid · Venmo") },
                         onClick = {
