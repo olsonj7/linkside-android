@@ -50,6 +50,29 @@ class SkinsModelsTest {
 
         val notJoined = SkinsEntrant(entrantId = "participant:3", name = "Kim")
         assertEquals("Not joined" to false, skinsEntrantStatusLabel(notJoined, 0))
+
+        val claimed = unpaid.copy(
+            entries = listOf(SkinsEntry(id = "e1", paid = false, claimedPaid = true, claimedMethod = "cash")),
+        )
+        assertEquals("Says paid (cash) · confirm" to true, skinsEntrantStatusLabel(claimed, 2000))
+        assertEquals("Venmo", skinsMethodWord("venmo"))
+        assertEquals("another way", skinsMethodWord("other"))
+        assertTrue(skinsEntrantClaimed(claimed))
+        assertEquals(SkinsPaymentFilter.CLAIMED, skinsEntrantPaymentState(claimed))
+        assertEquals(SkinsPaymentFilter.UNPAID, skinsEntrantPaymentState(unpaid))
+        assertEquals(SkinsPaymentFilter.PAID, skinsEntrantPaymentState(playing))
+        assertNull(skinsEntrantPaymentState(notJoined))
+        val field = listOf(unpaid, claimed, playing, notJoined)
+        assertEquals(listOf(unpaid), skinsFilteredEntrants(field, 2000, SkinsPaymentFilter.UNPAID))
+        assertEquals(listOf(claimed), skinsFilteredEntrants(field, 2000, SkinsPaymentFilter.CLAIMED))
+        assertEquals(listOf(playing), skinsFilteredEntrants(field, 2000, SkinsPaymentFilter.PAID))
+        assertEquals(field, skinsFilteredEntrants(field, 2000, SkinsPaymentFilter.ALL))
+        assertEquals(field, skinsFilteredEntrants(field, 0, SkinsPaymentFilter.UNPAID))
+        assertEquals(
+            "Reminded 1 golfer. 2 already reminded in the last 12 hours. No Linkside account, so text them yourself: Aces.",
+            skinsReminderNotice(1, 2, listOf("Aces")),
+        )
+        assertEquals("Reminded 0 golfers.", skinsReminderNotice(0, 0, emptyList()))
     }
 
     @Test

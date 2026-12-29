@@ -1392,6 +1392,30 @@ class LinksideRepository(
         }
     }
 
+    suspend fun claimSkinsPaid(id: String, entryId: String, claimed: Boolean, method: String = "venmo") {
+        val response = runApi {
+            api.claimSkinsPaid(
+                id,
+                entryId,
+                com.linkside.app.data.model.ClaimSkinsPaidRequest(
+                    claimed = claimed,
+                    method = if (claimed) method else null,
+                ),
+            )
+        }
+        if (!response.ok) {
+            throw com.linkside.app.data.api.ApiException(response.error ?: "Could not save that")
+        }
+    }
+
+    suspend fun remindUnpaidSkins(id: String): com.linkside.app.data.model.SkinsReminderResponse {
+        val response = runApi { api.remindUnpaidSkins(id) }
+        if (!response.ok) {
+            throw com.linkside.app.data.api.ApiException(response.error ?: "Could not send reminders")
+        }
+        return response
+    }
+
     suspend fun fetchTournamentGroups(id: String): List<TournamentParticipant> {
         val response = runCatching { runApi { api.fetchTournamentGroups(id) } }.getOrNull() ?: return emptyList()
         if (!response.ok) return emptyList()

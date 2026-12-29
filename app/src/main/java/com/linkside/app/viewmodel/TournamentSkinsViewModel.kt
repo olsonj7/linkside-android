@@ -9,6 +9,7 @@ import com.linkside.app.data.model.Tournament
 import com.linkside.app.data.model.UpdateTournamentRequest
 import com.linkside.app.data.model.skinsCentsFromDollars
 import com.linkside.app.data.model.skinsDollarsText
+import com.linkside.app.data.model.skinsReminderNotice
 import com.linkside.app.data.model.skinsVenmoPayUrl
 import com.linkside.app.data.repository.LinksideRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -116,6 +117,26 @@ class TournamentSkinsViewModel(
 
     fun markPaid(entryId: String, paid: Boolean, method: String = "venmo") {
         runAction { repository.markSkinsEntryPaid(tournamentId, entryId, paid, method) }
+    }
+
+    fun claimPaid(entryId: String, claimed: Boolean, method: String = "venmo") {
+        runAction {
+            repository.claimSkinsPaid(tournamentId, entryId, claimed, method)
+            if (claimed) {
+                _uiState.update { it.copy(notice = "Sent. The organizer will confirm your payment.") }
+            }
+        }
+    }
+
+    fun remindUnpaid() {
+        runAction {
+            val result = repository.remindUnpaidSkins(tournamentId)
+            _uiState.update {
+                it.copy(
+                    notice = skinsReminderNotice(result.reminded, result.skippedRecently, result.noAccount),
+                )
+            }
+        }
     }
 
     fun venmoUrl(note: String): String? {

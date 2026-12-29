@@ -137,12 +137,14 @@ import com.linkside.app.data.model.TournamentRegisterRequest
 import com.linkside.app.data.model.TournamentRegisterResponse
 import com.linkside.app.data.model.TournamentSponsorsResponse
 import com.linkside.app.data.model.TournamentsListResponse
+import com.linkside.app.data.model.ClaimSkinsPaidRequest
 import com.linkside.app.data.model.ConfirmSkinsPaymentRequest
 import com.linkside.app.data.model.JoinSkinsRequest
 import com.linkside.app.data.model.MarkSkinsPaidRequest
 import com.linkside.app.data.model.SkinsGame
 import com.linkside.app.data.model.SkinsJoinResponse
 import com.linkside.app.data.model.SkinsPaymentIntentResponse
+import com.linkside.app.data.model.SkinsReminderResponse
 import com.linkside.app.data.model.SkinsRemoveResponse
 import com.linkside.app.data.model.MyTeamResponse
 import com.linkside.app.data.model.TeamInviteRequest
@@ -863,6 +865,19 @@ interface LinksideApi {
         @Path("entryId") entryId: String,
         @Body body: ConfirmSkinsPaymentRequest,
     ): OkResponse
+
+    @POST("tournaments/{id}/skins/entries/{entryId}/claim-paid")
+    suspend fun claimSkinsPaid(
+        @Path("id") id: String,
+        @Path("entryId") entryId: String,
+        @Body body: ClaimSkinsPaidRequest,
+    ): OkResponse
+
+    @POST("tournaments/{id}/skins/remind-unpaid")
+    suspend fun remindUnpaidSkins(
+        @Path("id") id: String,
+        @Body body: Map<String, String> = emptyMap(),
+    ): SkinsReminderResponse
 
     @POST("tournaments/{id}/announcements")
     suspend fun postTournamentAnnouncement(
